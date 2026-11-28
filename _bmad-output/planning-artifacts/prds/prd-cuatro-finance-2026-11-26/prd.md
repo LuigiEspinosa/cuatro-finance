@@ -2,7 +2,7 @@
 title: Cuatro Finance
 status: final
 created: 2026-11-26
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # PRD: Cuatro Finance
@@ -160,9 +160,9 @@ Downstream workflows and readers use these terms exactly. No other section intro
 - **Likely duplicate**: a transaction on the same account with the same amount inside the match window (A-5), which manual entry and a Claude record call show before storing a new one (FR-11, FR-56).
 - **Cleared**: said of a transaction a statement row has confirmed, by a match or by posting from that row. The cleared balance is the opening balance or starting debt, plus the adjustments in force, plus the cleared transactions, each placed by the date of the row that cleared it (FR-29).
 - **Reconciliation**: comparing a statement's closing balance with the account's cleared balance at the statement's closing date, each cleared transaction placed by the date of the row that cleared it; uncleared transactions in the statement period show as pending, not as a difference (FR-29).
-- **Current through date**: the closing date of an account's last reconciled statement, shown beside the date of the newest transaction Claude or the owner captured on it (FR-45).
+- **Current through date**: for an account that receives statements, the closing date of its last reconciled statement, or its opening date before its first reconciliation, shown beside the date of the newest transaction Claude or the owner captured on it (FR-45). An account that receives no statements has no current through date and is never flagged; its newest capture date stands alone. An archived account leaves the dashboard's list and the compute responses' check (FR-45, FR-53).
 - **Review queue**: the items waiting for the owner's decision, listed with their resolutions in FR-32: uncategorized transactions, near duplicates, matches to confirm, unmatched Claude captures, unmatched transfer candidates, Claude-entered inputs awaiting the owner's confirmation (FR-65), expected statements, re-locked rates, loan and mortgage payments awaiting their split, statement rows whose matched transaction Claude voided, and, from Release 2, occurrences to fulfil or to confirm as missed and, once FR-42 starts, subscription price changes.
-- **Category**: a label for spending or income.
+- **Category**: a label for spending or income; each category is one or the other (FR-30). A credit in a spending category, such as a refund, nets against that category's spending for its period (a reversal instead lowers its purchase month's spending, FR-36), so budgets, the spending report, and spending by category show the net figure (FR-33, FR-47, FR-53).
 - **Rule**: a stored pattern that assigns a category to matching transactions.
 
 **Planning**
@@ -353,7 +353,7 @@ The owner can add a transaction to an account in the app. (assessment §5, §6) 
 - A debit lowers an asset account's balance and raises a liability account's debt; a credit does the opposite.
 - A transaction entered at 21:00 in Bogotá keeps that Bogotá date.
 - Amount and date text parse under R-13, and text R-13 rejects is refused with its reason.
-- Before saving, the app runs the likely-duplicate check of FR-56 (A-5) and shows any candidate; the owner then saves anyway or cancels.
+- Before saving, the app runs the likely-duplicate check of FR-56 (A-5) and shows any candidate, and it also catches a date on or before the account's opening date, since the opening balance already holds that day (FR-18); in either case the owner then saves anyway or cancels.
 
 #### FR-12: Account edits and closing [built but broken]
 
@@ -469,6 +469,7 @@ The owner can hold a crypto asset in a crypto account, one asset per account, as
 **Consequences (testable):**
 - A crypto quantity keeps its asset's precision: an asset held to 8 decimal places is stored and shown exactly, never rounded to zero.
 - Each crypto account is valued at its asset's latest USD price, converted to COP at the latest TRM, with the price date shown.
+- A crypto account's opening value takes its quantity and that holding's COP cost together, so the average cost exists from the start (UJ-1); that COP cost is part of its opening balance, so Claude's entry of it waits for the owner's confirmation with the quantity (FR-65), and a later change to it is an adjustment with a reason (FR-18).
 - A buy records the quantity and its COP cost, and a sell the quantity and its COP proceeds. Each crypto account shows its cost basis as the average cost per unit in COP, and its unrealized gain or loss.
 - A sell records its realized gain or loss against the average cost in COP, on the crypto account, never as spending or income.
 - A fee paid in the asset lowers the quantity and leaves the total COP cost unchanged, so the average cost per unit rises.
@@ -508,6 +509,7 @@ The owner can see every transaction across accounts in one feed. (assessment §5
 - The text filter matches a substring, ignoring case and accents.
 - Each row shows the date, description, account, category, signed amount with currency, and source.
 - Voided transactions stay hidden unless the status filter shows them.
+- A spending by category view groups the current filter's result by category, for any period, transfers excluded, each row filtering the feed; it is the in-app figure for FR-53's Release 1 tool, and FR-47's report adds the comparison in Release 2.
 
 #### FR-25: Edit, void, and notes [new]
 
@@ -542,7 +544,8 @@ The owner, or Claude with write scope, can edit a transaction's description, cat
 The owner can import a statement file for one account. (assessment §5, S8-22)
 
 **Consequences (testable):**
-- Steps: upload, preview the parsed rows, map columns on first use, review duplicates, near duplicates, and matches, then confirm.
+- Steps, in UJ-5's order: upload; on first use, map columns beside the file's first rows as read; preview the parsed rows and review duplicates, near duplicates, and matches; then confirm.
+- An account holds at most one staged batch awaiting confirmation, whether the owner or Claude staged it. A new upload or staging call for that account is refused, naming the waiting batch, until that batch is confirmed or discarded; discarding posts nothing and is logged. Undoing a discard is refused while another batch waits on that account, naming that batch.
 - The column mapping is saved per account and reused. It holds the date, description, and amount columns (or separate debit and credit columns), any cuota count and cuota number columns, the sign convention, the lines to skip above and below the table, and the number and date formats.
 - The preview shows the category each row will get from the rules, and the owner can change it before confirming.
 - Nothing posts until the owner, or Claude with write scope, confirms; posted rows get source import.
@@ -572,16 +575,17 @@ The owner can import a statement file for one account. (assessment §5, S8-22)
 
 #### FR-29: Statement reconciliation [new]
 
-The owner, or Claude with write scope, can reconcile an account against a statement. Reconciliation is in the MVP because SM-1 measures it (A-6).
+The owner, or Claude with write scope, can reconcile an account that receives statements against a statement. Reconciliation is in the MVP because SM-1 measures it (A-6).
 
 **Consequences (testable):**
+- Statement entry and reconciliation apply only to an account that receives statements; a statement entered for any other account is refused, naming the reason.
 - For a statement, the owner or Claude enters its closing balance and closing date and, for a card, its minimum payment and printed payment due date, which override the computed ones for that cycle (R-6).
 - A statement period runs from the day after the previous statement's closing date; the first runs from the day after the opening date.
 - The app compares the closing balance with the account's cleared balance at the closing date, at the statement's precision. The cleared balance is the opening balance or starting debt, plus each adjustment in force, counted from the opening date, plus each cleared transaction placed by the date of the row that cleared it; budgets and a transaction's locked rate keep its own date. The app lists the period's uncleared transactions, adjustments aside, as pending, not as a difference.
 - A difference of zero marks the account reconciled for that statement; any other difference stays open, with the pending list and any unmatched Claude captures beside it.
 - The reconciliation records who entered the closing balance and who confirmed it. A closing balance and date, minimum payment, or printed payment due date that Claude enters takes effect only once the owner confirms the statement entry, with one confirmation for all of them (FR-65).
 - From the moment a statement is entered, through the owner's confirmation, and for as long as its difference is not zero, the reconciliation records each write that creates, changes, or voids a transaction in its statement period, placing a cleared transaction by its row's date and any other by its own. Once the difference reaches zero, the reconciliation shows those writes beside the result, in the confirmation item too, so how a difference closed stays visible.
-- A write that changes or voids a cleared transaction placed in a reconciled period by its row's date warns first and removes the reconciled mark until that statement reconciles again. An adjustment that takes effect, changes, or is voided warns first in the same way and removes the reconciled mark from each of the account's statements whose cleared balance it changes, until each reconciles again.
+- A write that changes a reconciled statement's cleared balance warns first and removes the reconciled mark from each statement whose cleared balance it changes, until each reconciles again. Such writes include a change to the amount of a cleared transaction placed on or before that statement's closing date by its row's date, its void, a row posted or matched with a date on or before that closing date, and a cleared transaction returned to uncleared (FR-55). An edit to a cleared transaction's notes, category, description, or own date leaves the mark. An adjustment that takes effect, changes, or is voided warns first in the same way and removes the reconciled mark from each of the account's statements whose cleared balance it changes, until each reconciles again.
 - For an account that receives statements, when no reconciliation follows a card's statement cut day, or another account's last closing date plus one month, within the allowance the owner sets (A-12), a statement expected item joins the review queue.
 - (Release 2) The statement expected item also raises an alert (FR-48).
 
@@ -596,6 +600,7 @@ The owner, or Claude with write scope, can reconcile an account against a statem
 The owner can add, rename, merge, and archive categories; Claude with write scope can add and rename them. (assessment §5)
 
 **Consequences (testable):**
+- Each category is a spending or an income category, chosen when it is added and kept through a rename; each seeded category carries its own (§3, Category).
 - Merging moves every transaction, rule, and budget of the merged category to the surviving one; for a month where both held a budget, the surviving limit is their sum. The merge records what it moved, so undo can split it back (FR-55).
 - An archived category takes no new assignment, and its rules stop matching.
 - The seed is a fixed list covering Colombian spending and income, checked after a fresh install. It includes GMF (R-11), interest earned, withholding on returns, the card fee (cuota de manejo), card insurance, and Efectivo for cash. Seeded rules use current merchant names (F7.1-06) and never treat a transfer word alone as a transfer (F7.1-07).
@@ -648,7 +653,8 @@ The owner, or Claude with write scope, can set a monthly limit per category with
 
 **Consequences (testable):**
 - Progress is the month's spending in that category, transfers excluded, against the limit. A cuota purchase counts once, in full, in its purchase month, and a reversal lowers its purchase month's spending (FR-36).
-- Crossing the threshold and crossing the limit each raise one alert per category and level, and only for the current month (FR-48).
+- Crossing the threshold and crossing the limit raise alerts only for the current month: each check run raises at most one alert per level, counting the categories that crossed it, and each category counts at most once per level and month (FR-48).
+- A credit in a spending category, such as a refund, nets against that category's spending for the month, a reversal aside (FR-36; §3, Category).
 - A limit carries forward to later months until changed. The owner, or Claude once the owner agrees, can confirm a month's carried limits as they stand, which counts as setting that month's budgets (SM-4).
 - Budgets are monthly only: no weekly or custom periods, and no rollovers.
 
@@ -711,6 +717,7 @@ The owner, or Claude with write scope, can create a goal with a name, target amo
 - A payment due day beyond a month's length falls on that month's last day (FR-41), and a derived payment due date takes the shift in the loan's terms, the previous business day by default.
 - (Release 2) The app shows the installment schedule, by the loan's amortization method (equal principal by default, level installment the alternative) with a partial first period under its day-count rule (A-11), and the payoff date. The computed schedule is a labeled estimate, and a lender's split replaces it for its installment.
 - (Release 2) The computed schedule supplies the split until a lender's split replaces it.
+- (Release 2) A payment still awaiting its split when Release 2 launches keeps its review queue item until the owner or Claude resolves it; the computed schedule does not supply its split.
 - (Release 2) When the installment or remaining term the owner entered differs from what the debt and EA rate compute, the app shows both and the owner picks which the schedule uses.
 - (Release 2) A payment covers the charges and interest due first, then principal, then any excess under the extra payment rule. A short or missed payment leaves the rest due and is flagged, and the schedule recomputes from the remaining principal after each payment.
 
@@ -814,7 +821,7 @@ Gated: detection starts when the ledger holds six months of card and account his
 **Consequences (testable):**
 - The dashboard is the landing screen after sign-in; with no accounts, it shows only a pointer to create one.
 - Net worth converts every currency to COP before adding (USD at the latest TRM, crypto at the latest price), subtracts debts, and shows the conversion dates.
-- The dashboard shows a debt summary (total debt, next payment due dates, the minimum payments of the latest statements), the review queue count, and each account's current through date.
+- The dashboard shows a debt summary (total debt, next payment due dates, the minimum payments of the latest statements), the review queue count, and each account's current through date, archived accounts (FR-12) aside. A liability that is archived or holds no debt shows no next payment due date.
 - (Release 2) The dashboard also shows this month's budget status, listing each budgeted category with spent, limit, and percent, and the forecast's lowest balance in the next 90 days with that day's confidence level and what the forecast leaves out (FR-44).
 
 #### FR-46: Balance snapshots and net worth history [new]
@@ -834,7 +841,7 @@ Gated: detection starts when the ledger holds six months of card and account his
 **Consequences (testable):**
 - For a chosen period, the report ranks spending by category against the previous period, with drill-down to transactions: a calendar month against the previous calendar month, and any other range against the same number of days just before it.
 - The report also shows income against spending per month.
-- Transfers never count as spending or income.
+- Transfers never count as spending or income, and a credit in a spending category nets against it (§3, Category).
 
 ### 5.10 Alerts
 
@@ -850,6 +857,7 @@ Gated: detection starts when the ledger holds six months of card and account his
 - Alert types: payment due, 3 days ahead and on the day (A-9); new connected client (FR-51); failed backup or restore check (FR-15); repeated failed attempts (FR-64); write limit reached (FR-54); budget threshold or limit (FR-33); and statement expected (FR-29).
 - Release 1 ships the email channel and the alert list together with FR-15, and five alert types, always on with no per-type setting: payment due, new connected client, failed backup or restore check, repeated failed attempts (FR-64), and write limit reached (FR-54).
 - In Release 1, before the recurring calendar exists, a payment due alert is skipped once a payment to that liability account (a transfer into it, never a refund or a reversal) has posted since the last statement cut day for a card, the previous payment due date for a loan or the mortgage, and, before the first such date, the account's opening date.
+- A liability that is archived or holds no debt raises no payment due alert; the type itself stays always on.
 - (Release 2) The budget and statement expected types arrive with a per-type on or off setting that covers only those two types; the five Release 1 types stay always on.
 - An alert email holds the alert type, the client's name for a new connected client or a write limit alert, a count for the types that carry one (how many categories crossed, for a budget alert; how many accounts, for statement expected), and a link to the app, and nothing NFR-7 excludes.
 - A new connected client alert is sent within 5 minutes, and a scheduled alert within 1 hour of its job (A-13); a failed send shows in the app (NFR-11).
@@ -883,7 +891,7 @@ Gated: detection starts when the ledger holds six months of card and account his
 (S8-35)
 
 **Consequences (testable):**
-- Connecting a client needs the owner's sign-in with password and TOTP; the consent screen names the client, and the owner grants read scope, or read and write scope.
+- Connecting a client needs the owner's sign-in with password and TOTP, asked even while a session is open; the consent screen names the client, and the owner grants read scope, or read and write scope.
 - Authorization accepts only the client identities of the three acceptance apps (claude.ai web, Claude Desktop, and Claude Code); any other client is refused.
 - Claude Code completes sign-in through its loopback redirect, shown in the recorded FR-50 check (UJ-2).
 - A connected-clients page lists each connected client with its scopes, connection date, last use, and the date each scope's grant lapses; the owner can revoke any of them, and revocation and lapse follow NFR-5.
@@ -901,13 +909,13 @@ With read scope, Claude can read accounts and balances, transactions with the fe
 
 #### FR-53: Compute tools [new]
 
-With read scope, Claude can ask the app for this month's payment plan, payoff comparisons, payment scenarios, the forecast, a goal plan, and spending by category for a period. Release 1 ships spending by category for a period, so Claude never totals transactions itself (A-1); the other compute tools arrive with Release 2.
+With read scope, Claude can ask the app for this month's payment plan, payoff comparisons, payment scenarios, the forecast, a goal plan, and spending by category for a period. Release 1 ships spending by category for a period, with refunds netted (§3, Category), so Claude never totals transactions itself (A-1); the other compute tools arrive with Release 2.
 
 **Consequences (testable):**
 - Every figure in a compute response comes from the money layer, and a compute tool changes nothing; a contract test compares each response with the money layer's result for the same input (FR-19).
 - Each response carries a short provenance line Claude can quote: its source, and the dates of the rates and prices it used.
 - Each response names every Claude-entered input it used that the owner has not confirmed, and any still awaiting confirmation on the accounts it covers (FR-65).
-- Each response states the oldest current through date among the accounts it used, and flags any older than the limit the owner sets (A-12).
+- Each response states the oldest current through date among the accounts it used, and flags any older than the limit the owner sets (A-12); an archived account (FR-12), or one with no current through date (§3), is left out of that check.
 - Every forecast figure in a compute response carries its confidence level, and a lowest balance carries the confidence of its day and what the forecast leaves out (FR-44).
 
 #### FR-54: Write tools [new]
@@ -921,7 +929,8 @@ With write scope, Claude can do only what this list names, and §7.2 and `addend
 - A deletion requested through Claude becomes a void; the void tool is the connection's only removal.
 - A write tool called with read scope changes nothing, returns a scope error, and is logged.
 - Amounts and dates arrive as text with a declared format; the money layer parses them under R-13, and the response returns the values stored. Text R-13 rejects is refused with its reason.
-- Rows Claude stages go through the same duplicate and match checks as file imports (FR-28) before they post.
+- Rows Claude stages go through the same duplicate and match checks as file imports (FR-28) before they post, and staging into an account that already holds a waiting batch is refused, naming that batch (FR-27).
+- A statement entered for an account that receives no statements changes nothing and returns the reason (FR-29).
 
 #### FR-55: Audit log and undo [new]
 
@@ -935,7 +944,8 @@ With write scope, Claude can do only what this list names, and §7.2 and `addend
 - Undoing a void warns when a transaction posted since is a likely duplicate of the restored one (A-5), and offers to void that transaction (whose clearing row, if any, then clears the restored one) or to keep both, so one charge never counts twice.
 - The owner can undo one connected client's writes over a chosen time range as one action. The range undo first lists every record it will change, undoes that client's writes newest first, lists and skips any single undo the rule above refuses, and applies only after the owner confirms, undoing only the listed writes; if a listed record changed after the list was made, it lists again first.
 - Undoing a merge splits it back from what the merge recorded (FR-30), and undoing one side of a transfer reverts both.
-- Undoing an import match states that the statement row will post as new, and applies only after the owner confirms (UJ-6).
+- Undoing a transaction that a later import matched states that the statement row will post as new, and applies only after the owner confirms (UJ-6).
+- Undoing a whole confirmed import voids what it posted, keeping those rows skipped (FR-25), returns its matched rows to skipped, and returns the transactions they cleared to uncleared with their own amounts; the undo lists those transactions apart before it applies. A row it linked as a transfer side is voided alone: the counterpart it linked to was not created by the import, so it returns to unlinked and is never voided, the one exception to FR-25's rule that voiding either side voids both.
 - An undo, a range undo included, is itself a logged write, and it can be undone.
 - The audit log filters by date.
 
@@ -949,6 +959,7 @@ When the owner reports a transaction in conversation, Claude records it with the
 - The currency comes from the account, and a USD transaction gets its locked rate (R-2).
 - Rules categorize the transaction; when none matches, the response says so, so Claude can propose a category.
 - A record call that finds a likely duplicate (same account and amount inside the match window, A-5) stores nothing and returns the candidates; the same call repeated with each candidate acknowledged by ID stores it.
+- A record call dated on or before the account's opening date stores nothing and says so, as the opening balance already holds that day (FR-18); the same call repeated with that date acknowledged stores it, as FR-11 lets the owner save anyway.
 - The response echoes the stored transaction (date, account, amount, currency, category) for Claude to show the owner.
 
 #### FR-57: Honest tool descriptions [new]
@@ -984,7 +995,7 @@ Every input that a figure rests on records who entered it, and the inputs with t
 - The UI uses only token roles, the contract fonts, and the contract motion tokens, and defines no raw palette values or local colours.
 - The UI is dark only.
 - The contract's component vocabulary is built natively in this repository; nothing else is imported from cuatro-portfolio.
-- The contract's floor checks pass (NFR-3), and a manual accessibility pass is recorded for each release, with pass or fail per screen for keyboard reach with visible focus, 360px wide, greyscale, and reduced motion forced.
+- The contract's floor checks pass (NFR-3), and a manual accessibility pass is recorded for each release, with pass or fail per screen for seven checks: keyboard reach and operation with visible focus, 360px wide, greyscale, reduced motion forced, 200 percent text at 360px, forced colors, and one pass on a real phone; the UX spine's Verification section defines each check.
 - Adoption lands in a commit the owner reviews, and the release record names the adoption commit and the owner's review date.
 
 #### FR-59: Meaning without hue [new]
@@ -1123,7 +1134,7 @@ The release sequence in §10 is binding. Release 1 is the working ledger, and it
 |---|---|---|---|
 | §5.1 Trustworthy baseline | FR-1 to FR-17, FR-63, FR-64 | | |
 | §5.2 Accounts and money | FR-18 to FR-22; FR-23 only if Open Question 1 resolves yes | | |
-| §5.3 Transactions and transfers | FR-24 to FR-26 | | |
+| §5.3 Transactions and transfers | FR-24 to FR-26, FR-24's spending by category view included | | |
 | §5.4 File import and reconciliation | FR-27 to FR-29 | FR-29, the statement expected alert | |
 | §5.5 Categorization | FR-30 to FR-32 | FR-32, the occurrence items and, once FR-42 starts, subscription price changes | |
 | §5.6 Budgets and goals | | FR-33 to FR-35 | |
@@ -1183,7 +1194,7 @@ Launch is Release 1's first deploy, and it starts the success clock. Baseline: t
 2. Do Claude's phone apps reach custom connectors? The architecture step verifies before the capture epic, since capture at the moment of spending decides how much conversational capture repeats the statement. It affects capture on the go, not the MVP scope.
 3. Are the match window of 3 business days (A-5) and the tolerances of A-11 right? Validate against real statements during the import epic.
 4. Which statement file formats does the import build first? The owner writes the git-excluded institution note before the import epic, and FR-27 builds only the parsers it names.
-5. How do debits, debt, categories, and chart series read without hue (FR-59)? The UX step decides, and raises a contract addition in cuatro-portfolio if hue proves necessary.
+5. Resolved on 2026-11-28: debits, debt, categories, and chart series read without hue, by sign, words, position, and structure, and no contract addition was needed (the UX spines, `ux-designs/ux-cuatro-finance-2026-11-27/`, calls 1a to 1f).
 6. Resolved on 2026-11-26: the product name is Cuatro Finance.
 7. Which parts of the deployment must be reachable from outside the host? The architecture step answers through `addendum.md` §3.1; until then decision 7's wording stands.
 
