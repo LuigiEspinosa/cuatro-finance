@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Menú abierto a 360 · Cuatro Finance</title>
+<style>
+/*
+  Key screen mock, Release 1: the narrow shell's Menú, closed over Resumen and then open, at 360 CSS px.
+  It illustrates the spines and decides nothing: EXPERIENCE.md and DESIGN.md win on any conflict. Every
+  figure is Mariana's fictional ledger from the shared fixture; today is 27/11/2026.
+
+  Governing spine sections
+    EXPERIENCE.md: Information Architecture (Navigation groups, the Release 1 column; Page titles);
+      Component Patterns, Shell and navigation (app-header, wordmark, nav-link, group-label, menu-dialog,
+      skip-link); State Patterns, Surface walk (Shell, Menú open; Resumen, Populated and Current through
+      past the limit); Interaction Primitives (Focus, Escape, Dialogs, Pointer and targets); Accessibility
+      Floor (2.4.11, 2.5.8, Forced colors); Responsive & Platform (the 360 row, On a phone browser);
+      Screens, Resumen; Voice and Tone (Fixed strings, Shell and Nav labels).
+    DESIGN.md: frontmatter tokens and the components app-header, sidebar-nav (the groups the dialog
+      repeats), nav-link, group-label, menu-dialog, control, skip-link; Layout & Spacing (The shell, The
+      one breakpoint, Layers); Elevation & Depth (Dialogs: no dimmed backdrop); Shapes (the focus ring,
+      the 4px dot); Recorded departures (the sidebar and the native modal Menú dialog; dialogs with no
+      dimmed backdrop).
+    .memlog.md: calls 2a to 2e, 6a, 6b, 7b, 7c; A20; Composition 3 and 5; Mock coverage; L191 (no dimmed
+      backdrop); L193 (Cerrar at the inline end of the dialog's sticky top, where Menú sits in the header).
+
+  Hex values, reference renders of the contract roles (the app reads var(--token-*) only):
+    bg #060509, bg-raised #0d0c13, text #eeeef2, text-secondary #98979f, border #282830,
+    border-interactive #656471, accent #8f7ef0, accent-hover #ada1ff, focus #c6bdff.
+
+  Mock conventions: the open dialog is drawn as a static element in the dialog's place (a native modal
+  dialog needs script to open), filling a 360 by 760 viewport; its focus ring is a static class at rest;
+  the page behind the open dialog is not drawn, since the dialog covers it whole. page-pad is 1.25rem and
+  the display size 2.25rem, the contract's clamps at a 360 viewport. The first frame's Resumen follows
+  mockups/key-resumen.html.
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: .6875rem; --t-2xs: .75rem; --t-sm: .875rem; --t-base: 1rem; --t-md: 1.25rem; --t-lg: 1.5625rem;
+  --s-2xs: .25rem; --s-xs: .5rem; --s-sm: .75rem; --s-md: 1rem; --s-lg: 1.5rem; --s-xl: 2.5rem; --s-2xl: 4rem; --s-3xl: 6rem;
+  --tap: 44px;
+  --hair: 1px; --emphasis: 2px; --ring: 2px; --ring-offset: 3px;
+  --dur-micro: 120ms; --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+}
+@media (prefers-reduced-motion: reduce) { :root { --dur-micro: 1ms; } }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--token-bg); }
+body { color: var(--token-text); font-family: var(--font-body); font-size: var(--t-sm); line-height: 1.6; font-variant-numeric: tabular-nums; padding: var(--s-xl) var(--s-lg) var(--s-3xl); }
+:focus-visible, .is-focus { outline: var(--ring) solid var(--token-focus); outline-offset: var(--ring-offset); }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Label role: mono, 11px, tracked, uppercase by the stylesheet */
+.label, .group-label, .chrome {
+  font-family: var(--font-mono); font-size: var(--t-3xs); font-weight: 400; line-height: 1.4;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.secondary, .freshness, .order-line { color: var(--token-text-secondary); }
+
+/* The mock sheet around the frames */
+.mock-head { max-width: 50rem; }
+.mock-title { margin-top: var(--s-xs); font-family: var(--font-display); font-weight: 800; font-size: var(--t-lg); line-height: 1.1; }
+.mock-lede { margin-top: var(--s-xs); max-width: 46rem; color: var(--token-text-secondary); }
+.mock-section { margin-top: var(--s-xl); padding-top: var(--s-xl); border-top: var(--hair) solid var(--token-border); }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-xl); }
+.fig { width: 362px; }
+.caption { margin-bottom: var(--s-sm); color: var(--token-text-secondary); }
+.frame { border: var(--hair) solid var(--token-border); background: var(--token-bg); }
+.chrome { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-md); padding: var(--s-xs) var(--s-md); background: var(--token-bg-raised); border-bottom: var(--hair) solid var(--token-border); color: var(--token-text-secondary); }
+
+/* Shell, narrow form: the header holds the wordmark and Menú */
+.app { position: relative; --pad: 1.25rem; --t-display: 2.25rem; }
+.skip-link { position: absolute; z-index: 600; inset-inline-start: var(--s-md); top: var(--s-xs); display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-md); background: var(--token-bg-raised); font-family: var(--font-mono); font-size: var(--t-2xs); letter-spacing: .09em; text-transform: uppercase; }
+.skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link span { border-bottom: var(--hair) solid var(--token-border-interactive); }
+.app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-xs) var(--s-lg); padding: var(--s-xs) var(--pad); background: var(--token-bg); border-bottom: var(--hair) solid var(--token-border); }
+.wordmark { display: inline-flex; align-items: center; min-height: var(--tap); font-family: var(--font-display); font-weight: 800; font-stretch: 75%; font-size: var(--t-sm); line-height: 1.1; letter-spacing: -0.015em; text-transform: uppercase; touch-action: manipulation; }
+.wordmark span { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: var(--hair) solid var(--token-border-interactive); color: var(--token-text); font-family: var(--font-mono); font-size: var(--t-2xs); line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.group-label { padding: 0 var(--s-sm) var(--s-xs); border-bottom: var(--hair) solid var(--token-border); color: var(--token-text-secondary); }
+.nav-list { margin: var(--s-2xs) 0 var(--s-xl); }
+.nav-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-sm); min-height: var(--tap); padding-inline: var(--s-sm); font-family: var(--font-mono); font-size: var(--t-2xs); line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; touch-action: manipulation; }
+.nav-link__text { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.nav-link[aria-current] .nav-link__text { padding-bottom: 0; border-bottom: var(--emphasis) solid var(--token-accent); }
+.count { font-variant-numeric: tabular-nums; }
+
+/* menu-dialog: fills the viewport on the raised ground inside the interactive boundary, no dimmed backdrop */
+.viewport { position: relative; height: 760px; }
+.menu-dialog { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s-md) var(--pad); background: var(--token-bg-raised); border: var(--hair) solid var(--token-border-interactive); }
+.menu-top { position: sticky; top: 0; display: flex; justify-content: flex-end; padding-bottom: var(--s-lg); background: var(--token-bg-raised); } /* Cerrar at the inline end, where Menú sits in the header (L193) */
+
+/* Resumen, as in mockups/key-resumen.html at 360 */
+.content { min-width: 0; padding: var(--s-xl) var(--pad) var(--s-3xl); }
+.page-title { margin-bottom: var(--s-lg); font-family: var(--font-display); font-size: var(--t-lg); font-weight: 700; font-stretch: 85%; line-height: 1.1; letter-spacing: -0.03em; text-transform: uppercase; }
+.amount { font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 0; height: 0; margin-inline-end: var(--s-xs); border: 2px solid var(--token-accent); vertical-align: 0.2em; }
+.headline { display: grid; gap: var(--s-xs); margin-bottom: var(--s-xl); }
+.headline-figure { font-family: var(--font-display); font-size: var(--t-display); font-weight: 800; font-stretch: 100%; line-height: 0.95; letter-spacing: -0.05em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.headline .freshness { margin-top: var(--s-2xs); }
+.text-link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; }
+.text-link > span { border-bottom: var(--emphasis) solid var(--token-accent); }
+.row-link { overflow-wrap: anywhere; touch-action: manipulation; }
+.row-link > span { border-bottom: var(--hair) solid var(--token-border-interactive); }
+.row-link::after { content: ""; position: absolute; inset: 0; }
+.rows { border-top: var(--hair) solid var(--token-border); }
+.list-row { position: relative; min-height: var(--tap); padding-block: var(--s-sm); border-bottom: var(--hair) solid var(--token-border); }
+.debt-summary { margin-bottom: var(--s-lg); }
+.debt-total { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-lg); align-items: baseline; }
+.debt-summary .order-line { margin: var(--s-2xs) 0 var(--s-xs); }
+.debt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-lg); row-gap: var(--s-2xs); align-items: baseline; }
+.debt-row__name { grid-column: 1; grid-row: 1; }
+.debt-row__debt { grid-column: 2; grid-row: 1; text-align: end; }
+.debt-row__pay { grid-column: 1 / -1; grid-row: 2; }
+.review-count { margin-bottom: var(--s-lg); }
+.list-block .order-line { margin-bottom: var(--s-xs); }
+.ct-row { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--s-2xs); align-items: baseline; }
+
+/* Hover, only under a hovering fine pointer: recolour, never add */
+@media (hover: hover) and (pointer: fine) {
+  .control { transition: border-color var(--dur-micro) var(--ease-toggle); }
+  .control:hover { border-color: var(--token-accent-hover); }
+  .wordmark:hover span, .skip-link:hover span, .nav-link:hover .nav-link__text, .text-link:hover > span, .list-row:hover .row-link > span { border-bottom-color: var(--token-accent-hover); }
+}
+
+/* Forced colors (call 8b): the current page, the dot, and the ring survive as borders and outlines */
+@media (forced-colors: active) {
+  .dot, .nav-link[aria-current] .nav-link__text { border-color: Highlight; }
+  :focus-visible, .is-focus { outline-color: Highlight; }
+}
+</style>
+</head>
+<body>
+<header class="mock-head">
+<p class="label secondary">Cuatro Finance · diseño UX · Release 1 · 27/11/2026</p>
+<p class="mock-title">Menú a 360</p>
+<p class="mock-lede">Dibujado desde EXPERIENCE.md y DESIGN.md, que ganan ante este mock. Datos ficticios de Mariana, la protagonista inventada del PRD: ninguna cifra es real, y hoy es 27/11/2026. Debajo de 47.5em la barra lateral se va: el encabezado lleva la marca y Menú, que abre un diálogo modal nativo con los grupos de Release 1 y Salir.</p>
+</header>
+<section class="mock-section">
+<div class="canvas">
+
+<div class="fig">
+<p class="caption">Cerrado. El encabezado angosto con Cuatro Finance y Menú; detrás, Resumen como en su mock de Release 1.</p>
+<div class="frame">
+<p class="chrome"><span>Resumen · Cuatro Finance</span><span>360 CSS px</span></p>
+<div class="app">
+<a class="skip-link" href="#n1-main"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#n1-main"><span>Cuatro Finance</span></a>
+<button class="control" type="button" aria-haspopup="dialog">Menú</button>
+</header>
+<main class="content" id="n1-main" tabindex="-1">
+<h1 class="page-title">Resumen</h1>
+<div class="headline">
+<p class="label">Patrimonio neto</p>
+<p class="headline-figure">COP 6.743.000</p>
+<p class="freshness">TRM del 27/11/2026<span aria-hidden="true"> · </span>precio del 26/11/2026</p>
+</div>
+<div class="debt-summary">
+<p class="debt-total"><span>Deuda total</span><span class="amount">COP 23.400.000</span></p>
+<p class="debt-total"><span>Pagos mínimos</span><span class="amount">COP 1.960.000</span></p>
+<p class="order-line">Por fecha límite de pago</p>
+<ul class="rows">
+<li class="list-row debt-row"><a class="row-link debt-row__name" href="#n1-main"><span>Tarjeta 1</span></a><span class="debt-row__pay">Pago mínimo <span class="amount">COP 410.000</span><span aria-hidden="true"> · </span>fecha límite de pago 05/12/2026</span><span class="amount debt-row__debt">Deuda COP 3.100.000</span></li>
+<li class="list-row debt-row"><a class="row-link debt-row__name" href="#n1-main"><span>Tarjeta 2</span></a><span class="debt-row__pay">Pago mínimo <span class="amount">COP 150.000</span><span aria-hidden="true"> · </span>fecha límite de pago 12/12/2026</span><span class="amount debt-row__debt">Deuda COP 1.300.000</span></li>
+<li class="list-row debt-row"><a class="row-link debt-row__name" href="#n1-main"><span>Crédito vehículo</span></a><span class="debt-row__pay">Cuota <span class="amount">COP 620.000</span><span aria-hidden="true"> · </span>fecha límite de pago 15/12/2026</span><span class="amount debt-row__debt">Deuda COP 7.200.000</span></li>
+<li class="list-row debt-row"><a class="row-link debt-row__name" href="#n1-main"><span>Hipoteca</span></a><span class="debt-row__pay">Cuota <span class="amount">COP 780.000</span><span aria-hidden="true"> · </span>fecha límite de pago 20/12/2026</span><span class="amount debt-row__debt">Deuda COP 11.800.000</span></li>
+</ul>
+</div>
+<p class="review-count"><a class="text-link" href="#n1-main"><span><span class="count">4</span> por revisar</span></a></p>
+<div class="list-block">
+<p class="order-line">Por grupo y por nombre</p>
+<ul class="rows">
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Ahorros principal</span></a><span class="freshness">Al día hasta 31/10/2026<span aria-hidden="true"> · </span>último movimiento 27/11/2026</span></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Ahorros USD</span></a><span class="freshness">Último movimiento 27/11/2026</span></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Bolsillo</span></a><span class="freshness">Último movimiento 15/11/2026</span></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Cripto</span></a></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Crédito vehículo</span></a></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Hipoteca</span></a></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Tarjeta 1</span></a><span class="freshness">Al día hasta 10/11/2026<span aria-hidden="true"> · </span>último movimiento 26/11/2026</span></li>
+<li class="list-row ct-row"><a class="row-link" href="#n1-main"><span>Tarjeta 2</span></a><span class="freshness"><span class="dot"><span class="vh">requiere atención</span></span>Al día hasta 15/10/2026, hace más de 35 días<span aria-hidden="true"> · </span>último movimiento 20/11/2026</span></li>
+</ul>
+</div>
+</main>
+</div>
+</div>
+</div>
+
+<div class="fig">
+<p class="caption">Abierto. El diálogo llena la ventana visible sobre la superficie elevada y dentro del borde interactivo, sin fondo atenuado, así que nada de la página inerte se ve. Cerrar va primero y tiene el foco al abrir; está en el extremo derecho de la franja fija de arriba, el mismo lugar de Menú en el encabezado, así que un solo punto abre y cierra el menú (L193); luego los dos grupos de Release 1, con Resumen marcado; Salir al final.</p>
+<div class="frame">
+<p class="chrome"><span>Resumen · Cuatro Finance</span><span>360 por 760 CSS px</span></p>
+<div class="app viewport">
+<div class="menu-dialog" role="dialog" aria-modal="true" aria-label="Menú">
+<div class="menu-top"><button class="control is-focus" type="button">Cerrar</button></div>
+<nav aria-label="Principal">
+<p class="group-label" id="m-g1">Día a día</p>
+<ul class="nav-list" aria-labelledby="m-g1">
+<li><a class="nav-link" href="#n1-main" aria-current="page"><span class="nav-link__text">Resumen</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Importar</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="m-g2">Control</p>
+<ul class="nav-list" aria-labelledby="m-g2">
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#n1-main"><span class="nav-link__text">Configuración</span></a></li>
+</ul>
+</nav>
+<button class="control" type="button">Salir</button>
+</div>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+</body>
+</html>

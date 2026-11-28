@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Cuentas and Cuenta key screens · Cuatro Finance mock</title>
+<style>
+/*
+Key screen mock: Cuentas and Cuenta, Release 1. It illustrates the spines and decides nothing; EXPERIENCE.md and DESIGN.md win on conflict.
+
+Governing sections
+  EXPERIENCE.md: Screens, Cuentas (content items 1 to 3, Components, Actions) and Cuenta (the header, items 1, 3, 5, and 6);
+    Information Architecture (Detail screens: the parent nav-link current with aria-current="true"; Page titles);
+    Component Patterns rows app-header, wordmark, sidebar-nav, nav-link, group-label, menu-dialog (its Menú trigger only), skip-link,
+    page-title, section-heading, amount, freshness-label, status-mark, data-table, stacked-row, list-row, text-link, text-link in table,
+    field, checkbox (none drawn), control, disclosure, account-row, net-worth-sum, statement-entry;
+    State Patterns: State vocabularies (Current through; Account and category; Reconciliation), Surface walk Cuentas
+    (Archived account; One group empty not shown, every group holds a row) and Cuenta (Registrada por Claude; Reconciled, difference open);
+    Interaction Primitives (Forms and the field kinds; Pointer and targets); Money display (Formats, The sign rule, Positions, Rates,
+    Freshness words); Provenance, confirmation, and undo (Sources; In-place confirmation); Voice and Tone (Fixed strings;
+    Screen strings, Cuentas and Cuenta; Ordered lists); Key Flows UJ-1 S2 and S3 with its failure path, UJ-4 S3 and S4;
+    Responsive and Platform (the 360 row).
+  DESIGN.md: frontmatter tokens; Typography (Money, dates, and numbers); Layout and Spacing (The shell, Dense rows);
+    Elevation and Depth (the wide row hover); Shapes (the 4px dot); Components data-table, stacked-row, list-row, account-row,
+    net-worth-sum, statement-entry, status-mark, freshness-label, field, control, disclosure, text-link.
+  .memlog.md: calls 1a, 1b, 3a, 3b, 3c, 3d, 3g, 4d, 4f, 6c; G5; A9, A10, A11, A20, A21; the F-9 ruling (L124); Late 2;
+    Composition 1, 3, 4, and 5 (L173, L175 to L177).
+
+Hex values, for this mock only (the app reads var(--token-*) from the vendored contract):
+  bg #060509 · bg-raised #0d0c13 · text #eeeef2 · text-secondary #98979f · border #282830 ·
+  border-interactive #656471 · accent #8f7ef0 · accent-hover #ada1ff · focus #c6bdff
+
+Frame values set by hand, since vw would read the sheet's viewport and not the frame's: page-pad is 4rem at 1440 and
+1.25rem at 360. The rows restack at 360 by a frame class standing in for the 47.5em container query. The sticky shell is drawn in place.
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: 0.6875rem;
+  --t-2xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.25rem;
+  --t-lg: 1.5625rem;
+  --tr-heading: -0.03em;
+  --tr-name: -0.015em;
+  --tr-meta: 0.09em;
+  --tr-label: 0.14em;
+  --s-2xs: 0.25rem;
+  --s-xs: 0.5rem;
+  --s-sm: 0.75rem;
+  --s-md: 1rem;
+  --s-lg: 1.5rem;
+  --s-xl: 2.5rem;
+  --s-2xl: 4rem;
+  --s-3xl: 6rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --content-max: 80rem;
+  --stroke-hair: 1px;
+  --stroke-boundary: 1px;
+  --stroke-emphasis: 2px;
+  --stroke-focus: 2px;
+  --focus-offset: 3px;
+  --dur-micro: 120ms;
+  --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+}
+@media (prefers-reduced-motion: reduce) { :root { --dur-micro: 1ms; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--token-bg); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--token-bg);
+  color: var(--token-text);
+  font-family: var(--font-body);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+p, h1, h2, h3, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input, select { font: inherit; color: inherit; }
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible { outline: var(--stroke-focus) solid var(--token-focus); outline-offset: var(--focus-offset); }
+
+/* The mock sheet: captions and frames, outside the app */
+.sheet { padding: var(--s-xl) var(--s-lg) var(--s-3xl); }
+.sheet-title { font-family: var(--font-display); font-size: var(--t-md); font-weight: 700; line-height: 1.1; }
+.sheet-note { margin-top: var(--s-xs); max-width: 90ch; color: var(--token-text-secondary); }
+.sheet-section { margin-top: var(--s-2xl); }
+.caption { max-width: 110ch; margin-bottom: var(--s-sm); color: var(--token-text-secondary); }
+.frames { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-lg); }
+.frame { box-sizing: content-box; flex: none; border: var(--stroke-hair) solid var(--token-border); }
+.frame--wide { width: 1440px; }
+.frame--column { width: 1200px; }
+.frame--narrow { width: 360px; }
+.chrome {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  padding-inline: var(--s-md);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+  background: var(--token-bg-raised);
+  color: var(--token-text-secondary);
+  font-size: var(--t-2xs);
+}
+
+/* The app inside a frame */
+.app { position: relative; background: var(--token-bg); --page-pad: 4rem; }
+.frame--narrow .app { --page-pad: 1.25rem; }
+
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: var(--s-xs);
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  color: var(--token-text);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.skip-link > span { border-bottom: var(--stroke-hair) solid var(--token-border-interactive); }
+.skip-link:not(:focus) { width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-xs) var(--s-lg);
+  padding: var(--s-xs) var(--page-pad);
+  background: var(--token-bg);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--token-text);
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-size: var(--t-sm);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: var(--tr-name);
+  line-height: 1.1;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.wordmark > span { border-bottom: var(--stroke-hair) solid var(--token-border-interactive); }
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--s-xs) var(--s-md);
+  border: var(--stroke-boundary) solid var(--token-border-interactive);
+  border-radius: 0;
+  background: none;
+  color: var(--token-text);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  line-height: 1.4;
+  letter-spacing: var(--tr-label);
+  text-align: center;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+.frame--narrow .shell { display: block; }
+.sidebar-nav { padding: var(--s-lg) var(--s-xs) var(--s-2xl); border-right: var(--stroke-hair) solid var(--token-border); overscroll-behavior: contain; }
+.group-label {
+  padding: 0 var(--s-sm) var(--s-xs);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+  color: var(--token-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+}
+.nav-list { margin: var(--s-2xs) 0 var(--s-xl); }
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-sm);
+  min-height: var(--tap);
+  padding-inline: var(--s-sm);
+  color: var(--token-text);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  line-height: 1.4;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.nav-link__text { padding-bottom: 1px; border-bottom: var(--stroke-hair) solid var(--token-border-interactive); }
+.nav-link[aria-current] .nav-link__text { padding-bottom: 0; border-bottom: var(--stroke-emphasis) solid var(--token-accent); }
+
+.content { min-width: 0; padding: var(--s-xl) var(--page-pad) var(--s-3xl); }
+.content > * { max-width: var(--content-max); }
+
+/* Roles */
+.page-title {
+  margin-bottom: var(--s-xl);
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.1;
+  letter-spacing: var(--tr-heading);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.page-title--stored { margin-bottom: var(--s-xs); text-transform: none; }
+.section-heading {
+  font-family: var(--font-display);
+  font-size: var(--t-md);
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.1;
+  letter-spacing: var(--tr-heading);
+  text-transform: uppercase;
+}
+.label {
+  color: var(--token-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+}
+.freshness, .order-line, .secondary { color: var(--token-text-secondary); }
+.count { color: var(--token-text); font-variant-numeric: tabular-nums; }
+.amount { font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 0; height: 0; margin-inline-end: var(--s-xs); border: 2px solid var(--token-accent); vertical-align: 0.2em; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* status-mark: the word always printed; told apart by solid, dashed, or no border */
+.status-mark {
+  display: inline-block;
+  padding: var(--s-2xs) var(--s-xs);
+  border: var(--stroke-boundary) solid transparent;
+  border-radius: 0;
+  color: var(--token-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+}
+.status-mark--solid { border-color: var(--token-border-interactive); }
+.status-mark--dashed { border-style: dashed; border-color: var(--token-border-interactive); }
+
+/* text-link: secondary form; row links in the in-table form, the whole row their target */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  color: var(--token-text);
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.text-link > span { border-bottom: var(--stroke-emphasis) solid var(--token-accent); }
+.text-link--secondary { color: var(--token-text-secondary); }
+.text-link--secondary > span { border-bottom: var(--stroke-hair) solid var(--token-border-interactive); }
+.row-link { color: var(--token-text); text-decoration: none; overflow-wrap: anywhere; touch-action: manipulation; }
+.row-link > span { border-bottom: var(--stroke-hair) solid var(--token-border-interactive); }
+.row-link::after { content: ""; position: absolute; inset: 0; }
+
+/* list-row */
+.rows { border-top: var(--stroke-hair) solid var(--token-border); }
+.list-row { position: relative; min-height: var(--tap); padding-block: var(--s-sm); border-bottom: var(--stroke-hair) solid var(--token-border); }
+.list-block { margin-top: var(--s-lg); }
+.list-block .order-line { margin-bottom: var(--s-xs); }
+
+/* Cuentas: groups of account-rows, data-table at the wide layout */
+.group { margin-top: var(--s-lg); }
+.group + .group { margin-top: var(--s-xl); }
+.group > .section-heading { margin-bottom: var(--s-xs); }
+.data-table { width: calc(100% + 2 * var(--s-sm)); margin-inline: calc(-1 * var(--s-sm)); border-collapse: collapse; table-layout: fixed; }
+.data-table th, .data-table td {
+  padding: var(--s-sm);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+  font-weight: 400;
+  text-align: start;
+  vertical-align: baseline;
+  overflow-wrap: anywhere;
+}
+.data-table thead th {
+  padding-block: var(--s-xs);
+  background: var(--token-bg);
+  color: var(--token-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+}
+.data-table .num { text-align: end; overflow-wrap: normal; }
+.data-table tbody tr { position: relative; }
+.data-table .status-mark { margin-inline-start: var(--s-xs); }
+.col-name { width: 22%; }
+.col-type { width: 24%; }
+.col-ct { width: 30%; }
+.col-pos { width: 24%; }
+.conv { display: block; color: var(--token-text-secondary); }
+.frame--wide .data-table tbody tr:focus-within { background: var(--token-bg-raised); }
+
+/* disclosure: the trigger's leading edge carries open or closed, its wider state reserved */
+.disclosure { margin-top: var(--s-xl); }
+.disclosure__trigger { margin-left: calc(var(--stroke-emphasis) - var(--stroke-hair)); border-left: var(--stroke-hair) solid var(--token-border); }
+.disclosure__trigger[aria-expanded="true"] { margin-left: 0; border-left: var(--stroke-emphasis) solid var(--token-accent); }
+
+/* net-worth-sum: the one place debt subtracts */
+.net-worth-sum { margin-top: var(--s-2xl); }
+.nws__line { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-lg); align-items: baseline; padding-block: var(--s-2xs); }
+.nws__line dd { text-align: end; }
+.nws__line--total { margin-top: var(--s-2xs); padding-top: var(--s-xs); border-top: var(--stroke-hair) solid var(--token-border); font-size: var(--t-base); line-height: 1.55; }
+.net-worth-sum .freshness { margin-top: var(--s-2xs); text-align: end; }
+
+/* Cuenta */
+.account-head__type { color: var(--token-text-secondary); }
+.section { margin-top: var(--s-2xl); }
+.section > .section-heading { margin-bottom: var(--s-md); }
+.subheading { margin-top: var(--s-xl); }
+.form { display: grid; justify-items: start; gap: var(--s-lg); }
+.fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-lg); }
+.field { display: grid; gap: var(--s-xs); }
+.input {
+  min-height: var(--tap);
+  padding: var(--s-xs) var(--s-sm);
+  border: var(--stroke-boundary) solid var(--token-border-interactive);
+  border-radius: 0;
+  background: var(--token-bg);
+  color: var(--token-text);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+}
+@media (pointer: coarse) { .input { font-size: var(--t-base); } }
+select.input { cursor: pointer; } /* the browser's own arrow stays: the platform's control, not an added icon (Composition 4) */
+.input--day { width: 6rem; }
+.input--rate { width: 7rem; }
+.input--date { width: 10rem; }
+.input--amount { width: 12rem; }
+.field--account { width: 26rem; }
+.field--shift { width: 20rem; }
+.field--account .input, .field--shift .input { width: 100%; }
+.field__inline { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-xs); }
+.statement-latest { margin-top: var(--s-lg); }
+.cuota-row { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto; column-gap: var(--s-lg); row-gap: var(--s-xs); align-items: baseline; }
+.cuota-row__counts { color: var(--token-text-secondary); }
+.cuota-row__amount { text-align: end; }
+.cuota-row__prov { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-lg); }
+.stmt { display: grid; gap: var(--s-2xs); }
+.stmt__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-xs) var(--s-lg); }
+.stmt__prov { color: var(--token-text-secondary); }
+.stmt__diff { margin-top: var(--s-xs); }
+.stmt__pend { margin: var(--s-sm) 0 var(--s-xs); }
+.stmt__pend .rows { margin-top: var(--s-xs); }
+.pend-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-lg); row-gap: var(--s-2xs); align-items: baseline; }
+.pend-row__amount { text-align: end; }
+.pend-row__meta { grid-column: 1 / -1; color: var(--token-text-secondary); }
+.end-actions { margin-top: var(--s-2xl); }
+
+/* The 360 form: each table row restacks as a stacked-row, same markup; column names stay for assistive technology */
+.frame--narrow .page-title { margin-bottom: var(--s-lg); }
+.frame--narrow .data-table { display: block; width: 100%; margin-inline: 0; }
+.frame--narrow .data-table colgroup { display: none; }
+.frame--narrow .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.frame--narrow .data-table tbody { display: block; border-top: var(--stroke-hair) solid var(--token-border); }
+.frame--narrow .data-table tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--s-sm);
+  row-gap: var(--s-2xs);
+  padding-block: var(--s-sm);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+}
+.frame--narrow .data-table th, .frame--narrow .data-table td { display: block; padding: 0; border: 0; }
+.frame--narrow .data-table th[scope="row"] { grid-column: 1; grid-row: 1; }
+.frame--narrow .data-table td.num { grid-column: 2; grid-row: 1; }
+.frame--narrow .data-table td.cell-sec { grid-column: 1 / -1; color: var(--token-text-secondary); }
+.frame--narrow .data-table td.cell-sec:empty { display: none; }
+.frame--narrow .conv > span { display: block; }
+.frame--narrow .conv .conv__sep { display: none; }
+
+/* Hover, only under a hovering fine pointer: recolour, never add */
+@media (hover: hover) and (pointer: fine) {
+  .control { transition: border-color var(--dur-micro) var(--ease-toggle); }
+  .control:hover { border-color: var(--token-accent-hover); }
+  .wordmark:hover > span,
+  .skip-link:hover > span,
+  .nav-link:hover .nav-link__text,
+  .text-link:hover > span,
+  .list-row:hover > .row-link > span,
+  .frame--narrow .data-table tbody tr:hover .row-link > span { border-bottom-color: var(--token-accent-hover); }
+  .frame--wide .data-table tbody tr:hover { background: var(--token-bg-raised); }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <p class="sheet-title">Cuentas and Cuenta, Release 1 key screens</p>
+  <p class="sheet-note">Cuatro Finance mock, for reference only: EXPERIENCE.md and DESIGN.md win on any conflict. Every figure is Mariana's fictional ledger from the shared fixture, and today is 27/11/2026.</p>
+
+  <section class="sheet-section" aria-labelledby="cap-cuentas">
+    <p class="caption" id="cap-cuentas">Cuentas, populated. At 1440 CSS px inside the shell, Cuentas current in the nav; beside it, the 360 CSS px form, where each table row restacks as a stacked row. Activos, Deudas, and Archivadas run by group and then by name; every converted value carries its TRM or price date, and the crypto quantity prints its code first, XYZ 0,0125 (Composition 5); each row carries its current through date, and at 360 each extra detail takes its own line (Composition 3); Tarjeta 2 carries the current through flag (A20); Nueva cuenta is closed, since accounts exist; the net worth sum is the one place debt subtracts. Ahorros anterior is added to show the Archivadas group: at Saldo COP 0 it leaves every total as the fixture states.</p>
+    <div class="frames">
+
+      <div class="frame frame--wide">
+        <div class="chrome">Cuentas · Cuatro Finance</div>
+        <div class="app" lang="es-CO">
+          <a class="skip-link" href="#c1-main"><span>Saltar al contenido</span></a>
+          <header class="app-header">
+            <a class="wordmark" href="#c1-main"><span>Cuatro Finance</span></a>
+            <button class="control" type="button">Salir</button>
+          </header>
+          <div class="shell">
+            <nav class="sidebar-nav">
+              <p class="group-label" id="c1-g1">Día a día</p>
+              <ul class="nav-list" aria-labelledby="c1-g1">
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Resumen</span></a></li>
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Por revisar</span> <span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#c1-main" aria-current="page"><span class="nav-link__text">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Importar</span></a></li>
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Alertas</span></a></li>
+              </ul>
+              <p class="group-label" id="c1-g2">Control</p>
+              <ul class="nav-list" aria-labelledby="c1-g2">
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#c1-main"><span class="nav-link__text">Configuración</span></a></li>
+              </ul>
+            </nav>
+            <main class="content" id="c1-main" tabindex="-1">
+              <h1 class="page-title">Cuentas</h1>
+              <p class="order-line">Por grupo y por nombre</p>
+
+              <section class="group" aria-labelledby="c1-act">
+                <h2 class="section-heading" id="c1-act">Activos</h2>
+                <table class="data-table" aria-labelledby="c1-act">
+                  <colgroup><col class="col-name"><col class="col-type"><col class="col-ct"><col class="col-pos"></colgroup>
+                  <thead><tr><th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col">Al día</th><th scope="col" class="num">Posición</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Ahorros principal</span></a></th><td class="cell-sec">Cuenta de ahorros<span aria-hidden="true"> &middot; </span>termina en 4321</td><td class="cell-sec freshness">Al día hasta 31/10/2026</td><td class="num"><span class="amount">Saldo COP 18.650.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Ahorros USD</span></a></th><td class="cell-sec">Cuenta de ahorros</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo USD 1.240,00</span><span class="conv"><span class="amount">COP 4.898.000</span><span class="conv__sep" aria-hidden="true"> &middot; </span><span>TRM del 27/11/2026</span></span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Bolsillo</span></a></th><td class="cell-sec">Cuenta de ahorros</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo COP 2.250.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Cripto</span></a></th><td class="cell-sec">Cuenta cripto</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo XYZ 0,0125</span><span class="conv"><span class="amount">COP 4.345.000</span><span class="conv__sep" aria-hidden="true"> &middot; </span><span>precio del 26/11/2026</span></span></td></tr>
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="group" aria-labelledby="c1-deu">
+                <h2 class="section-heading" id="c1-deu">Deudas</h2>
+                <table class="data-table" aria-labelledby="c1-deu">
+                  <colgroup><col class="col-name"><col class="col-type"><col class="col-ct"><col class="col-pos"></colgroup>
+                  <thead><tr><th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col">Al día</th><th scope="col" class="num">Posición</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Crédito vehículo</span></a></th><td class="cell-sec">Crédito</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Deuda COP 7.200.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Hipoteca</span></a></th><td class="cell-sec">Crédito hipotecario</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Deuda COP 11.800.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Tarjeta 1</span></a></th><td class="cell-sec">Tarjeta de crédito</td><td class="cell-sec freshness">Al día hasta 10/11/2026</td><td class="num"><span class="amount">Deuda COP 3.100.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Tarjeta 2</span></a></th><td class="cell-sec">Tarjeta de crédito</td><td class="cell-sec freshness"><span class="dot"><span class="vh">requiere atención</span></span>Al día hasta 15/10/2026, hace más de 35 días</td><td class="num"><span class="amount">Deuda COP 1.300.000</span></td></tr>
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="group" aria-labelledby="c1-arc">
+                <h2 class="section-heading" id="c1-arc">Archivadas</h2>
+                <table class="data-table" aria-labelledby="c1-arc">
+                  <colgroup><col class="col-name"><col class="col-type"><col class="col-ct"><col class="col-pos"></colgroup>
+                  <thead><tr><th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col">Al día</th><th scope="col" class="num">Posición</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a class="row-link" href="#c1-main"><span>Ahorros anterior</span></a></th><td class="cell-sec">Cuenta de ahorros<span class="status-mark">Archivada</span></td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo COP 0</span></td></tr>
+                  </tbody>
+                </table>
+              </section>
+
+              <div class="disclosure">
+                <button class="control disclosure__trigger" type="button" aria-expanded="false" aria-controls="c1-new">Nueva cuenta</button>
+                <div id="c1-new" hidden></div>
+              </div>
+
+              <div class="net-worth-sum">
+                <dl>
+                  <div class="nws__line"><dt>Activos</dt><dd class="amount">COP 30.143.000</dd></div>
+                  <div class="nws__line"><dt>Deudas</dt><dd class="amount">&minus;COP 23.400.000</dd></div>
+                  <div class="nws__line nws__line--total"><dt>Patrimonio neto</dt><dd class="amount">COP 6.743.000</dd></div>
+                </dl>
+                <p class="freshness">TRM del 27/11/2026<span aria-hidden="true"> &middot; </span>precio del 26/11/2026</p>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+
+      <div class="frame frame--narrow">
+        <div class="chrome">Cuentas · Cuatro Finance</div>
+        <div class="app" lang="es-CO">
+          <a class="skip-link" href="#c2-main"><span>Saltar al contenido</span></a>
+          <header class="app-header">
+            <a class="wordmark" href="#c2-main"><span>Cuatro Finance</span></a>
+            <button class="control" type="button" aria-haspopup="dialog">Menú</button>
+          </header>
+          <div class="shell">
+            <main class="content" id="c2-main" tabindex="-1">
+              <h1 class="page-title">Cuentas</h1>
+              <p class="order-line">Por grupo y por nombre</p>
+
+              <section class="group" aria-labelledby="c2-act">
+                <h2 class="section-heading" id="c2-act">Activos</h2>
+                <table class="data-table" aria-labelledby="c2-act">
+                  <colgroup><col class="col-name"><col class="col-type"><col class="col-ct"><col class="col-pos"></colgroup>
+                  <thead><tr><th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col">Al día</th><th scope="col" class="num">Posición</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Ahorros principal</span></a></th><td class="cell-sec">Cuenta de ahorros<span aria-hidden="true"> &middot; </span>termina en 4321</td><td class="cell-sec freshness">Al día hasta 31/10/2026</td><td class="num"><span class="amount">Saldo COP 18.650.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Ahorros USD</span></a></th><td class="cell-sec">Cuenta de ahorros</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo USD 1.240,00</span><span class="conv"><span class="amount">COP 4.898.000</span><span class="conv__sep" aria-hidden="true"> &middot; </span><span>TRM del 27/11/2026</span></span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Bolsillo</span></a></th><td class="cell-sec">Cuenta de ahorros</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo COP 2.250.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Cripto</span></a></th><td class="cell-sec">Cuenta cripto</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo XYZ 0,0125</span><span class="conv"><span class="amount">COP 4.345.000</span><span class="conv__sep" aria-hidden="true"> &middot; </span><span>precio del 26/11/2026</span></span></td></tr>
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="group" aria-labelledby="c2-deu">
+                <h2 class="section-heading" id="c2-deu">Deudas</h2>
+                <table class="data-table" aria-labelledby="c2-deu">
+                  <colgroup><col class="col-name"><col class="col-type"><col class="col-ct"><col class="col-pos"></colgroup>
+                  <thead><tr><th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col">Al día</th><th scope="col" class="num">Posición</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Crédito vehículo</span></a></th><td class="cell-sec">Crédito</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Deuda COP 7.200.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Hipoteca</span></a></th><td class="cell-sec">Crédito hipotecario</td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Deuda COP 11.800.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Tarjeta 1</span></a></th><td class="cell-sec">Tarjeta de crédito</td><td class="cell-sec freshness">Al día hasta 10/11/2026</td><td class="num"><span class="amount">Deuda COP 3.100.000</span></td></tr>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Tarjeta 2</span></a></th><td class="cell-sec">Tarjeta de crédito</td><td class="cell-sec freshness"><span class="dot"><span class="vh">requiere atención</span></span>Al día hasta 15/10/2026, hace más de 35 días</td><td class="num"><span class="amount">Deuda COP 1.300.000</span></td></tr>
+                  </tbody>
+                </table>
+              </section>
+
+              <section class="group" aria-labelledby="c2-arc">
+                <h2 class="section-heading" id="c2-arc">Archivadas</h2>
+                <table class="data-table" aria-labelledby="c2-arc">
+                  <colgroup><col class="col-name"><col class="col-type"><col class="col-ct"><col class="col-pos"></colgroup>
+                  <thead><tr><th scope="col">Cuenta</th><th scope="col">Tipo</th><th scope="col">Al día</th><th scope="col" class="num">Posición</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row"><a class="row-link" href="#c2-main"><span>Ahorros anterior</span></a></th><td class="cell-sec">Cuenta de ahorros<span class="status-mark">Archivada</span></td><td class="cell-sec freshness"></td><td class="num"><span class="amount">Saldo COP 0</span></td></tr>
+                  </tbody>
+                </table>
+              </section>
+
+              <div class="disclosure">
+                <button class="control disclosure__trigger" type="button" aria-expanded="false" aria-controls="c2-new">Nueva cuenta</button>
+                <div id="c2-new" hidden></div>
+              </div>
+
+              <div class="net-worth-sum">
+                <dl>
+                  <div class="nws__line"><dt>Activos</dt><dd class="amount">COP 30.143.000</dd></div>
+                  <div class="nws__line"><dt>Deudas</dt><dd class="amount">&minus;COP 23.400.000</dd></div>
+                  <div class="nws__line nws__line--total"><dt>Patrimonio neto</dt><dd class="amount">COP 6.743.000</dd></div>
+                </dl>
+                <p class="freshness">TRM del 27/11/2026<span aria-hidden="true"> &middot; </span>precio del 26/11/2026</p>
+              </div>
+            </main>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="sheet-section" aria-labelledby="cap-cuenta">
+    <p class="caption" id="cap-cuenta">Cuenta for Tarjeta 1, populated, at 1440 CSS px; Cuentas keeps the current mark, since Cuenta is its detail screen. The header, then the terms with 24,0 % EA beside 1,81 % mensual, the running cuota purchases (the laptop stand in 6 cuotas, and the taxi Claude Desktop recorded, which carries Registrada por Claude and Confirmar, G5), the latest statement's minimum and due date, the statement entry, and the statement of 10/11/2026 reading Conciliada (UJ-4 S3 and S4). Its closing debt, COP 4.201.000, is derived from the fixture: today's COP 3.100.000 with the three later movements reversed. Not drawn, since the fixture holds no values for them: opening values and adjustments (item 2), the interest terms, and the rate history.</p>
+    <div class="frames">
+      <div class="frame frame--wide">
+        <div class="chrome">Tarjeta 1 · Cuatro Finance</div>
+        <div class="app" lang="es-CO">
+          <a class="skip-link" href="#k1-main"><span>Saltar al contenido</span></a>
+          <header class="app-header">
+            <a class="wordmark" href="#k1-main"><span>Cuatro Finance</span></a>
+            <button class="control" type="button">Salir</button>
+          </header>
+          <div class="shell">
+            <nav class="sidebar-nav">
+              <p class="group-label" id="k1-g1">Día a día</p>
+              <ul class="nav-list" aria-labelledby="k1-g1">
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Resumen</span></a></li>
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Por revisar</span> <span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#k1-main" aria-current="true"><span class="nav-link__text">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Importar</span></a></li>
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Alertas</span></a></li>
+              </ul>
+              <p class="group-label" id="k1-g2">Control</p>
+              <ul class="nav-list" aria-labelledby="k1-g2">
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#k1-main"><span class="nav-link__text">Configuración</span></a></li>
+              </ul>
+            </nav>
+            <main class="content" id="k1-main" tabindex="-1">
+              <h1 class="page-title page-title--stored">Tarjeta 1</h1>
+              <p><span class="account-head__type">Tarjeta de crédito</span><span aria-hidden="true"> &middot; </span><span class="amount">Deuda COP 3.100.000</span></p>
+              <a class="text-link text-link--secondary" href="#k1-main"><span>Movimientos de Tarjeta 1</span></a>
+
+              <section class="section" aria-labelledby="k1-terms">
+                <h2 class="section-heading" id="k1-terms">Condiciones</h2>
+                <form class="form" aria-labelledby="k1-terms">
+                  <div class="fields">
+                    <div class="field"><label class="label" for="k1-cut">Día de corte</label><input class="input input--day" id="k1-cut" type="text" inputmode="numeric" autocomplete="off" value="10"></div>
+                    <div class="field"><label class="label" for="k1-due">Día límite de pago</label><input class="input input--day" id="k1-due" type="text" inputmode="numeric" autocomplete="off" value="5"></div>
+                    <div class="field">
+                      <label class="label" for="k1-rate">Tasa</label>
+                      <div class="field__inline"><input class="input input--rate" id="k1-rate" type="text" inputmode="decimal" autocomplete="off" value="24,0"><span>%&nbsp;EA</span><span class="secondary" aria-hidden="true">&middot;</span><span class="secondary">1,81&nbsp;% mensual</span></div>
+                    </div>
+                    <div class="field field--account"><label class="label" for="k1-pay">Cuenta que paga</label><select class="input" id="k1-pay"><option>Ahorros principal &middot; Cuenta de ahorros &middot; termina en 4321</option></select></div>
+                    <div class="field field--shift"><label class="label" for="k1-shift">Si la fecha límite cae en día no hábil</label><select class="input" id="k1-shift"><option selected>Pasa al día hábil anterior</option><option>Pasa al día hábil siguiente</option></select></div>
+                  </div>
+                  <button class="control" type="button">Guardar</button>
+                </form>
+
+                <h3 class="section-heading subheading" id="k1-cuotas">Compras en cuotas</h3>
+                <div class="list-block">
+                  <p class="order-line">Más recientes primero</p>
+                  <ul class="rows" aria-labelledby="k1-cuotas">
+                    <li class="list-row cuota-row">
+                      <span id="k1-taxi">Taxi</span>
+                      <span class="cuota-row__counts">26/11/2026<span aria-hidden="true"> &middot; </span>1 cuota<span aria-hidden="true"> &middot; </span>0 facturadas<span aria-hidden="true"> &middot; </span>1 pendiente</span>
+                      <span class="amount cuota-row__amount">COP 35.000</span>
+                      <span class="cuota-row__prov"><span class="status-mark status-mark--solid">Registrada por Claude</span><button class="control" type="button" aria-describedby="k1-taxi">Confirmar</button></span>
+                    </li>
+                    <li class="list-row cuota-row">
+                      <span>Soporte para portátil</span>
+                      <span class="cuota-row__counts">22/11/2026<span aria-hidden="true"> &middot; </span>6 cuotas<span aria-hidden="true"> &middot; </span>1 facturada<span aria-hidden="true"> &middot; </span>5 pendientes</span>
+                      <span class="amount cuota-row__amount">COP 64.000</span>
+                    </li>
+                  </ul>
+                </div>
+                <p class="statement-latest">Estado de cuenta al 10/11/2026: Pago mínimo <span class="amount">COP 410.000</span><span aria-hidden="true"> &middot; </span>fecha límite de pago 05/12/2026</p>
+              </section>
+
+              <section class="section" aria-labelledby="k1-st">
+                <h2 class="section-heading" id="k1-st">Estados de cuenta</h2>
+                <form class="form" aria-labelledby="k1-st">
+                  <div class="fields">
+                    <div class="field"><label class="label" for="k1-close">Fecha de cierre</label><input class="input input--date" id="k1-close" type="text" autocomplete="off"></div>
+                    <div class="field"><label class="label" for="k1-bal">Deuda al cierre</label><input class="input input--amount" id="k1-bal" type="text" inputmode="decimal" autocomplete="off"></div>
+                    <div class="field"><label class="label" for="k1-min">Pago mínimo</label><input class="input input--amount" id="k1-min" type="text" inputmode="decimal" autocomplete="off"></div>
+                    <div class="field"><label class="label" for="k1-printed">Fecha límite de pago</label><input class="input input--date" id="k1-printed" type="text" autocomplete="off"></div>
+                  </div>
+                  <button class="control" type="button">Guardar</button>
+                </form>
+                <div class="list-block">
+                  <p class="order-line">Más recientes primero</p>
+                  <ul class="rows">
+                    <li class="list-row stmt">
+                      <p class="stmt__head"><span>Estado de cuenta al 10/11/2026</span><span class="status-mark status-mark--solid">Conciliada</span></p>
+                      <p>Deuda al cierre <span class="amount">COP 4.201.000</span><span aria-hidden="true"> &middot; </span>Pago mínimo <span class="amount">COP 410.000</span><span aria-hidden="true"> &middot; </span>fecha límite de pago 05/12/2026</p>
+                      <p class="stmt__prov">Ingresado por Claude Desktop<span aria-hidden="true"> &middot; </span>Confirmado por ti</p>
+                    </li>
+                  </ul>
+                </div>
+              </section>
+
+              <div class="end-actions"><button class="control" type="button">Archivar</button></div>
+            </main>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sheet-section" aria-labelledby="cap-diff">
+    <p class="caption" id="cap-diff">Cuenta for Tarjeta 1, the same statement with a difference open: Diferencia abierta in its dashed border, the difference, and the pending list, here a capture Claude Desktop recorded that no statement row has cleared (FR-29; A10). A crop of the content column at 1440 CSS px. The pending row is added for this state, since the fixture holds no movement in the statement's period.</p>
+    <div class="frames">
+      <div class="frame frame--column">
+        <div class="app" lang="es-CO">
+          <div class="content" id="k2-main">
+            <section aria-labelledby="k2-st">
+              <h2 class="section-heading" id="k2-st">Estados de cuenta</h2>
+              <form class="form" aria-labelledby="k2-st" style="margin-top: var(--s-md)">
+                <div class="fields">
+                  <div class="field"><label class="label" for="k2-close">Fecha de cierre</label><input class="input input--date" id="k2-close" type="text" autocomplete="off"></div>
+                  <div class="field"><label class="label" for="k2-bal">Deuda al cierre</label><input class="input input--amount" id="k2-bal" type="text" inputmode="decimal" autocomplete="off"></div>
+                  <div class="field"><label class="label" for="k2-min">Pago mínimo</label><input class="input input--amount" id="k2-min" type="text" inputmode="decimal" autocomplete="off"></div>
+                  <div class="field"><label class="label" for="k2-printed">Fecha límite de pago</label><input class="input input--date" id="k2-printed" type="text" autocomplete="off"></div>
+                </div>
+                <button class="control" type="button">Guardar</button>
+              </form>
+              <div class="list-block">
+                <p class="order-line">Más recientes primero</p>
+                <ul class="rows">
+                  <li class="list-row stmt">
+                    <p class="stmt__head"><span>Estado de cuenta al 10/11/2026</span><span class="status-mark status-mark--dashed">Diferencia abierta</span></p>
+                    <p>Deuda al cierre <span class="amount">COP 4.201.000</span><span aria-hidden="true"> &middot; </span>Pago mínimo <span class="amount">COP 410.000</span><span aria-hidden="true"> &middot; </span>fecha límite de pago 05/12/2026</p>
+                    <p class="stmt__diff">Diferencia <span class="amount">COP 31.500</span></p>
+                    <div class="stmt__pend">
+                      <p class="label" id="k2-pend">Pendientes</p>
+                      <ul class="rows" aria-labelledby="k2-pend">
+                        <li class="list-row pend-row"><a class="row-link" href="#k2-main"><span>Domicilio</span></a><span class="amount pend-row__amount">&minus;COP 31.500</span><span class="pend-row__meta">08/11/2026<span aria-hidden="true"> &middot; </span>Domicilios<span aria-hidden="true"> &middot; </span>Claude Desktop</span></li>
+                      </ul>
+                    </div>
+                    <p class="stmt__prov">Ingresado por Claude Desktop<span aria-hidden="true"> &middot; </span>Confirmado por ti</p>
+                  </li>
+                </ul>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

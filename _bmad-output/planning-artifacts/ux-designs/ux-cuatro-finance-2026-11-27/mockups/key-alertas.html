@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Alertas · Cuatro Finance</title>
+<style>
+/*
+  Key screen mock: Alertas, Release 1. Fictional data for Mariana, the PRD's invented
+  protagonist; every figure is made up. EXPERIENCE.md and DESIGN.md win over this mock
+  wherever they differ.
+
+  Spine sections that govern this screen
+    EXPERIENCE.md, Screens, Alertas: purpose, Release 1 scope (five always-on types), content
+      in IA order (the list newest first; the daily counts of Claude writes, never emailed;
+      failed sends), components, actions.
+    EXPERIENCE.md, Component Patterns rows: app-header, wordmark, sidebar-nav, nav-link,
+      group-label, menu-dialog (its Menú trigger), skip-link, page-title, section-heading,
+      alert-row, data-table, stacked-row, text-link in table, status-mark (needs-you-now form),
+      count, list-row, pagination.
+    EXPERIENCE.md, State Patterns: State vocabularies, Alert (the type is a word with no mark;
+      Envío fallido is the one marked state); Surface walk, Alertas: Failed send.
+    EXPERIENCE.md, Interaction Primitives: Pointer and targets (a row with one link), Paging.
+    EXPERIENCE.md, Key Flows: UJ-2 S4 (Alertas, the alert-row naming claude.ai web).
+    EXPERIENCE.md, Voice and Tone: V2 (dd/mm/aaaa, 24-hour Bogotá time), Screen strings
+      (Envío fallido, Más recientes primero), Fixed strings (Hoy, the client names).
+    DESIGN.md: frontmatter tokens; Typography; Layout and Spacing; Strokes; Shapes (the 4px
+      dot drawn as a zero-size box with a 2px accent border); Components: alert-row,
+      data-table, stacked-row, status-mark, count, list-row, pagination, the shell components.
+    Memlog: calls 1e, 2a to 2e, 3a, 3b, 3c, 3g, 3f, 6c, 7b, 7c; A1, A12, A20; Late 9; V2, V4;
+      Composition 9 (L181).
+
+  Hex values used (sRGB reference renders of the contract roles, for this mock only)
+    --token-bg #060509, --token-bg-raised #0d0c13, --token-text #eeeef2,
+    --token-text-secondary #98979f, --token-border #282830,
+    --token-border-interactive #656471, --token-accent #8f7ef0,
+    --token-accent-hover #ada1ff, --token-focus #c6bdff.
+
+  Mock mechanics, not spec: the frame classes stand in for the 47.5em media query and the
+  row container query; the 360 frame restacks the same table markup. page-pad is resolved per
+  frame (4rem at 1440, 1.25rem at 360).
+
+  Readings where the spines leave the composition open (reported, not decided here)
+    1. The daily counts sit after the alert list as their own list under Escrituras de Claude,
+       in EXPERIENCE.md's IA order; FR-48 says the alert list records them, so interleaving
+       them by date is the other reading. No write types are named in the spines: these use
+       FR-54's tool list in words. Today's count is the fixture's two Claude writes and
+       26/11/2026 holds the Taxi, as key-conexiones.html's audit log shows them; 21/11/2026,
+       the day Claude Desktop connected, holds what it must have written before (the
+       Domicilio, the almuerzo rule, UJ-4's import and statement entry), made up, plus the
+       category edit of the Domicilio that key-conexiones.html's refused undo names.
+       Composition 9 (L181) now rules the placement: the counts sit in their own list after
+       the alerts.
+    2. Pago próximo is dated 02/11/2026 at 07:00, for Tarjeta 1's previous due date, the
+       hour key-configuracion.html gives Recordatorios de pago: an alert for the fixture's
+       05/12/2026 due date first fires on 02/12/2026 under A-9, after today.
+    3. The clients fixture implies three new connected client alerts (UJ-2 S4 lands here);
+       Claude Code's 20/11/2026 follows key-conexiones.html; every time is made up.
+    4. No column words are fixed: Tipo, Fecha, Hora, Detalle; the row's one link (the account
+       or the client) is its row header, as text-link in table reads.
+    5. The failed sends line is a plain line with its count: the screen names no component
+       for it.
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: .6875rem; --t-2xs: .75rem; --t-sm: .875rem; --t-base: 1rem; --t-md: 1.25rem; --t-lg: 1.5625rem;
+  --s-2xs: .25rem; --s-xs: .5rem; --s-sm: .75rem; --s-md: 1rem; --s-lg: 1.5rem; --s-xl: 2.5rem; --s-2xl: 4rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --header: 61px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--token-bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { background: var(--token-bg); color: var(--token-text); font: 400 var(--t-sm)/1.6 var(--font-body); font-variant-numeric: tabular-nums; padding: var(--s-xl) var(--s-lg) var(--s-2xl); }
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible { outline: 2px solid var(--token-focus); outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border-radius: 0; }
+ul { list-style: none; }
+table { border-collapse: separate; border-spacing: 0; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.label { font: 400 var(--t-3xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--token-text-secondary); }
+
+/* Study page around the frames (not app chrome) */
+.study-head { max-width: 46rem; margin-bottom: var(--s-2xl); }
+.study-title { margin-top: var(--s-2xs); font: 800 var(--t-lg)/1.1 var(--font-display); }
+.study-head p + p, .study-cap p { margin-top: var(--s-xs); color: var(--token-text-secondary); }
+.study + .study { margin-top: var(--s-2xl); }
+.study-cap { max-width: 46rem; margin-bottom: var(--s-md); }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-xl); }
+.frame { flex: none; border: 1px solid var(--token-border); background: var(--token-bg); }
+.wide { width: 1442px; --pad: 4rem; }
+.crop { width: 1201px; --pad: 4rem; }
+.narrow { width: 362px; --pad: 1.25rem; }
+.chrome { display: flex; align-items: center; min-height: 2.25rem; padding-inline: var(--s-md); background: var(--token-bg-raised); border-bottom: 1px solid var(--token-border); }
+
+/* Shell: app-header, wordmark, skip-link, sidebar-nav, nav-link, group-label */
+.app { position: relative; }
+.skip-link { position: absolute; top: 0; left: var(--s-xs); z-index: 600; display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding-inline: var(--s-md); background: var(--token-bg-raised); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+.skip-link span { border-bottom: 1px solid var(--token-border-interactive); }
+.skip-link:not(:focus) { width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.app-header { position: sticky; top: 0; z-index: 200; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-xs) var(--s-lg); padding: var(--s-xs) var(--pad); background: var(--token-bg); border-bottom: 1px solid var(--token-border); }
+.wordmark { display: inline-flex; align-items: center; min-height: var(--tap); font: 800 var(--t-sm)/1.1 var(--font-display); font-stretch: 75%; letter-spacing: -.015em; text-transform: uppercase; touch-action: manipulation; }
+.wordmark span { padding-bottom: 1px; border-bottom: 1px solid var(--token-border-interactive); }
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: calc(900px - var(--header)); }
+.sidebar { position: sticky; top: var(--header); z-index: 200; align-self: start; max-height: calc(100vh - var(--header)); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-lg) var(--s-xs) var(--s-xl); background: var(--token-bg); }
+.group-label { padding: 0 var(--s-sm) var(--s-xs); border-bottom: 1px solid var(--token-border); }
+.nav-list + .group-label { margin-top: var(--s-lg); }
+.nav-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-sm); min-height: var(--tap); padding-inline: var(--s-sm); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; touch-action: manipulation; }
+.nav-link > span:first-child { padding-bottom: 2px; border-bottom: 1px solid var(--token-border-interactive); }
+.nav-link[aria-current="page"] > span:first-child { padding-bottom: 1px; border-bottom: 2px solid var(--token-accent); }
+.main { min-width: 0; padding: var(--s-xl) var(--pad) var(--s-2xl); }
+.wide .main { border-inline-start: 1px solid var(--token-border); }
+.narrow .main { padding-top: var(--s-lg); }
+
+/* Page structure */
+.page-title { margin-bottom: var(--s-md); font: 700 var(--t-lg)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.section-heading { margin-bottom: var(--s-xs); font: 700 var(--t-md)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.sec { margin-top: var(--s-2xl); }
+.order-line { max-width: 46ch; margin-bottom: var(--s-xs); color: var(--token-text-secondary); }
+.fail-line { max-width: 46ch; margin-bottom: var(--s-xs); }
+.pos { margin-top: var(--s-md); }
+
+/* control, text-link, status-mark */
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: 1px solid var(--token-border-interactive); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--token-text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: border-color 120ms cubic-bezier(.65, 0, .35, 1); }
+.link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; overflow-wrap: anywhere; }
+.link > span { padding-bottom: 1px; border-bottom: 1px solid var(--token-border-interactive); }
+.mark { display: inline-flex; align-items: center; gap: var(--s-xs); padding: calc(var(--s-2xs) + 1px) calc(var(--s-xs) + 1px); }
+.mark-now { padding: var(--s-2xs) var(--s-xs); border: 1px solid var(--token-accent); color: var(--token-accent); }
+.dot { flex: none; width: 0; height: 0; border: 2px solid var(--token-accent); }
+.tcell { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-xs) var(--s-sm); }
+
+/* data-table as alert-row, wide form */
+.table { width: 100%; border-bottom: 1px solid var(--token-border); }
+.table th, .table td { padding: var(--s-sm); text-align: start; vertical-align: middle; font-weight: 400; }
+.table thead > tr > * { position: sticky; top: var(--header); z-index: 10; padding-block: var(--s-xs); background: var(--token-bg); border-bottom: 1px solid var(--token-border); }
+.table tbody > tr > * { border-top: 1px solid var(--token-border); }
+.table tbody > tr:first-child > * { border-top: 0; }
+.alerts { table-layout: fixed; }
+.alerts .col-type { width: 18rem; }
+.alerts .col-date { width: 8rem; }
+.alerts .col-time { width: 5.5rem; }
+
+/* list-row for the daily counts */
+.list { border-bottom: 1px solid var(--token-border); }
+.lrow { display: grid; grid-template-columns: 12rem minmax(0, 1fr); align-items: center; column-gap: var(--s-lg); row-gap: var(--s-2xs); min-height: calc(var(--tap) + 2 * var(--s-sm)); padding-block: var(--s-sm); border-top: 1px solid var(--token-border); }
+.counts > span + span::before { content: "·"; content: "·" / ""; margin-inline: .45em; }
+
+/* stacked-row: the same table markup in the 360 frame */
+.narrow .alerts { display: block; }
+.narrow .alerts colgroup { display: none; }
+.narrow .alerts thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.narrow .alerts tbody { display: block; }
+.narrow .alerts tr { display: flex; flex-wrap: wrap; align-items: baseline; padding-block: var(--s-sm); border-top: 1px solid var(--token-border); }
+.narrow .alerts th, .narrow .alerts td { display: block; padding: 0; border: 0; }
+.narrow .alerts th { order: -1; flex-basis: 100%; }
+.narrow .alerts td { color: var(--token-text-secondary); }
+.narrow .alerts td + td::before { content: "·"; content: "·" / ""; margin-inline: .45em; }
+.narrow .lrow { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+
+@media (hover: hover) and (pointer: fine) {
+  .control:hover { border-color: var(--token-accent-hover); }
+  .link:hover > span, .wordmark:hover span, .skip-link:hover span, .nav-link:hover > span:first-child { border-bottom-color: var(--token-accent-hover); }
+  .wide .alerts tbody tr:hover > *, .crop .alerts tbody tr:hover > * { background: var(--token-bg-raised); }
+}
+.wide .alerts tbody tr:focus-within > *, .crop .alerts tbody tr:focus-within > * { background: var(--token-bg-raised); }
+@media (prefers-reduced-motion: reduce) { .control { transition-duration: 1ms; } }
+@media (forced-colors: active) {
+  .dot { border-color: Highlight; }
+  .nav-link[aria-current="page"] > span:first-child { border-bottom-color: Highlight; }
+  :focus-visible { outline-color: Highlight; }
+}
+</style>
+</head>
+<body>
+
+<header class="study-head">
+<p class="label">Cuatro Finance · diseño UX · 27/11/2026 · pantalla clave</p>
+<p class="study-title">Alertas</p>
+<p>Maqueta 1:1 de Release 1 con los datos ficticios de Mariana, una protagonista inventada: ninguna cifra es real. EXPERIENCE.md y DESIGN.md ganan sobre esta maqueta.</p>
+</header>
+
+<section class="study" aria-label="Alertas en reposo">
+<div class="study-cap">
+<p class="label">En reposo · Release 1</p>
+<p>La lista, más recientes primero, con los dos tipos de Release 1 que traen los datos ficticios: Nuevo cliente conectado y Pago próximo. Ninguna alerta lleva montos. Debajo, las escrituras diarias de Claude, que nunca van por correo; la fila de hoy dice Hoy y cuenta hasta ahora (Late 9). A la izquierda el navegador a 1440 px; a la derecha, 360 px.</p>
+</div>
+<div class="canvas">
+
+<div class="frame wide">
+<div class="chrome"><span class="label">Navegador · 1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#w-main"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar">
+<p class="label group-label" id="w-g1">Día a día</p>
+<ul class="nav-list" aria-labelledby="w-g1">
+<li><a class="nav-link" href="#"><span>Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span>Por revisar</span> <span>4</span></a></li>
+<li><a class="nav-link" href="#"><span>Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span>Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span>Importar</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span>Alertas</span></a></li>
+</ul>
+<p class="label group-label" id="w-g2">Control</p>
+<ul class="nav-list" aria-labelledby="w-g2">
+<li><a class="nav-link" href="#"><span>Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span>Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span>Configuración</span></a></li>
+</ul>
+</nav>
+<div class="main" id="w-main" tabindex="-1">
+<h1 class="page-title">Alertas</h1>
+<p class="order-line">Más recientes primero</p>
+<table class="table alerts">
+<colgroup><col class="col-type"><col class="col-date"><col class="col-time"><col></colgroup>
+<thead><tr><th scope="col" class="label">Tipo</th><th scope="col" class="label">Fecha</th><th scope="col" class="label">Hora</th><th scope="col" class="label">Detalle</th></tr></thead>
+<tbody>
+<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude Desktop</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>claude.ai web</span></a></th></tr>
+<tr><td>Pago próximo</td><td>02/11/2026</td><td>07:00</td><th scope="row"><a class="link" href="#"><span>Tarjeta 1</span></a></th></tr>
+</tbody>
+</table>
+<p class="label pos">1 a 4 de 4</p>
+
+<section class="sec" aria-labelledby="w-s1">
+<h2 class="section-heading" id="w-s1">Escrituras de Claude</h2>
+<p class="order-line">Más recientes primero</p>
+<ul class="list">
+<li class="lrow"><p>Hoy, 27/11/2026</p><p class="counts"><span>2 movimientos registrados hasta ahora</span></p></li>
+<li class="lrow"><p>26/11/2026</p><p class="counts"><span>1 movimiento registrado</span></p></li>
+<li class="lrow"><p>21/11/2026</p><p class="counts"><span>1 movimiento registrado</span><span>1 movimiento editado</span><span>1 regla creada</span><span>1 importación confirmada</span><span>1 estado de cuenta ingresado</span></p></li>
+</ul>
+<p class="label pos">1 a 3 de 3</p>
+</section>
+</div>
+</div>
+</div>
+</div>
+
+<div class="frame narrow">
+<div class="chrome"><span class="label">Navegador · 360 px, bajo 760</span></div>
+<div class="app">
+<a class="skip-link" href="#n-main"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button" aria-haspopup="dialog">Menú</button>
+</header>
+<div class="main" id="n-main" tabindex="-1">
+<h1 class="page-title">Alertas</h1>
+<p class="order-line">Más recientes primero</p>
+<table class="table alerts">
+<colgroup><col class="col-type"><col class="col-date"><col class="col-time"><col></colgroup>
+<thead><tr><th scope="col" class="label">Tipo</th><th scope="col" class="label">Fecha</th><th scope="col" class="label">Hora</th><th scope="col" class="label">Detalle</th></tr></thead>
+<tbody>
+<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude Desktop</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>claude.ai web</span></a></th></tr>
+<tr><td>Pago próximo</td><td>02/11/2026</td><td>07:00</td><th scope="row"><a class="link" href="#"><span>Tarjeta 1</span></a></th></tr>
+</tbody>
+</table>
+<p class="label pos">1 a 4 de 4</p>
+
+<section class="sec" aria-labelledby="n-s1">
+<h2 class="section-heading" id="n-s1">Escrituras de Claude</h2>
+<p class="order-line">Más recientes primero</p>
+<ul class="list">
+<li class="lrow"><p>Hoy, 27/11/2026</p><p class="counts"><span>2 movimientos registrados hasta ahora</span></p></li>
+<li class="lrow"><p>26/11/2026</p><p class="counts"><span>1 movimiento registrado</span></p></li>
+<li class="lrow"><p>21/11/2026</p><p class="counts"><span>1 movimiento registrado</span><span>1 movimiento editado</span><span>1 regla creada</span><span>1 importación confirmada</span><span>1 estado de cuenta ingresado</span></p></li>
+</ul>
+<p class="label pos">1 a 3 de 3</p>
+</section>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+<section class="study" aria-label="Envío fallido">
+<div class="study-cap">
+<p class="label">Envío fallido · FR-48, NFR-11</p>
+<p>El correo de una alerta no salió: su fila lleva Envío fallido con el punto de acento, el único estado de alerta que te necesita ya, y una línea sobre la lista cuenta los envíos fallidos mientras haya alguno. Recorte de la columna de contenido.</p>
+</div>
+<div class="canvas">
+<div class="frame crop">
+<div class="chrome"><span class="label">Columna de contenido · 1440 px</span></div>
+<div class="main">
+<h1 class="page-title">Alertas</h1>
+<p class="fail-line">1 envío fallido</p>
+<p class="order-line">Más recientes primero</p>
+<table class="table alerts">
+<colgroup><col class="col-type"><col class="col-date"><col class="col-time"><col></colgroup>
+<thead><tr><th scope="col" class="label">Tipo</th><th scope="col" class="label">Fecha</th><th scope="col" class="label">Hora</th><th scope="col" class="label">Detalle</th></tr></thead>
+<tbody>
+<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude Desktop</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>claude.ai web</span></a></th></tr>
+<tr><td><div class="tcell"><span>Pago próximo</span><span class="label mark mark-now"><span class="dot"></span><span class="vh">requiere atención</span>Envío fallido</span></div></td><td>02/11/2026</td><td>07:00</td><th scope="row"><a class="link" href="#"><span>Tarjeta 1</span></a></th></tr>
+</tbody>
+</table>
+<p class="label pos">1 a 4 de 4</p>
+</div>
+</div>
+</div>
+</section>
+
+</body>
+</html>

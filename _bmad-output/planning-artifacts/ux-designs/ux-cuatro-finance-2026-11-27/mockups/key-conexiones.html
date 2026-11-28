@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Conexiones y registro, y Deshacer · pantallas clave</title>
+<style>
+/*
+  Key screens: Conexiones y registro and Deshacer, Cuatro Finance, Release 1, rendered 27/11/2026
+  from the spines. EXPERIENCE.md wins on any conflict with this mock. Fictional data for Mariana:
+  every figure is made up, taken from the shared fixture or derived from it as the captions say.
+
+  Governing spine sections
+    EXPERIENCE.md, Screens: Conexiones y registro (content items 1 to 5) and Deshacer (content
+      items 1 to 3); Information Architecture: Navigation groups, Detail screens (Deshacer sits
+      under Conexiones y registro, whose nav link keeps the mark with aria-current true), Page titles.
+    Component Patterns: app-header, wordmark, sidebar-nav, nav-link, group-label, skip-link,
+      page-title, section-heading, amount, status-mark, count, data-table, stacked-row,
+      filter-form, result-line, pagination (one page here, so no controls), control, text-link,
+      text-link in table, field, notice, status-line, client-row, log-entry, undo-preview.
+    State Patterns: Global rules (Confirmations, Results, Errors, Writes and changed pages);
+      State vocabularies (Transaction: Anulado, struck through); Surface walk, Conexiones y
+      registro (Revoke: the revoked row keeps its range undo) and Deshacer (Preview, Warned, Refused).
+    Interaction Primitives: Focus, Writes (A6 to A9, A12), Filters, Pointer and targets.
+    Money display: Formats, The sign rule. Provenance, confirmation, and undo: Sources, Undo,
+      Refusals, Range undo, and the warnings table row for undoing a void.
+    Voice and Tone: V1 to V4, Fixed strings, Screen strings (Conexiones y registro, Deshacer).
+    Key Flows: UJ-6 S4, the climax (the undo lists the record it will change before it applies);
+      UJ-2 S4 and its edge case (the client rows); UJ-3 S5 (the Claude writes in the log).
+    DESIGN.md: Colors, Typography, Layout and Spacing (The shell, Dense rows), Elevation and
+      Depth (the wide row hover, Strokes), Shapes, Components under the same names.
+    Memlog: calls 2a to 2e, 3a to 3g, 4a, 4b, 4e, 6a, 6c; G4; A6 to A9, A12 to A14, A21; the F-9
+      ruling; Composition 1 (L173: the column headers, Deshacer por fechas) and Composition 6
+      (L178: Antes and Después as visible labels at 360, the duplicate warning listing both
+      records, the range undo's dates in a disclosure on the client's row, whose open form is not
+      drawn). The 360 frame draws the stacked form that the 47.5em container query gives the app.
+    Data added for the Deshacer states, as the captions say: the Domicilio Mariana entered by hand
+      and voided on 21/11/2026 (key-movimientos.html shows it voided), and Claude Desktop's category
+      edit of 21/11/2026 that her edit of 23/11/2026 overrode (key-alertas.html counts it).
+
+  Hex values used (DESIGN.md frontmatter, for this mock only)
+    bg #060509 · bg-raised #0d0c13 · text #eeeef2 · text-secondary #98979f · border #282830 ·
+    border-interactive #656471 · accent #8f7ef0 · accent-hover #ada1ff · focus #c6bdff
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: 0.6875rem;
+  --t-2xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.25rem;
+  --t-lg: 1.5625rem;
+  --s-2xs: 0.25rem;
+  --s-xs: 0.5rem;
+  --s-sm: 0.75rem;
+  --s-md: 1rem;
+  --s-lg: 1.5rem;
+  --s-xl: 2.5rem;
+  --s-2xl: 4rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --measure: 46ch;
+  --dur-micro: 120ms;
+  --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+html { background: var(--token-bg); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--token-bg);
+  color: var(--token-text);
+  font-family: var(--font-body);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  padding: var(--s-lg);
+}
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible, .is-focus { outline: 2px solid var(--token-focus); outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+table { border-collapse: collapse; }
+fieldset { border: 0; min-width: 0; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sec { color: var(--token-text-secondary); }
+.wrap { overflow-wrap: anywhere; }
+.lbl {
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text-secondary);
+}
+.mt-2xs { margin-top: var(--s-2xs); }
+.mt-xs { margin-top: var(--s-xs); }
+.mt-sm { margin-top: var(--s-sm); }
+.mt-md { margin-top: var(--s-md); }
+.mt-lg { margin-top: var(--s-lg); }
+.mt-xl { margin-top: var(--s-xl); }
+.mt-2xl { margin-top: var(--s-2xl); }
+
+/* The study page around the frames: mock chrome, not app UI */
+.study-head { display: grid; gap: var(--s-xs); max-width: 80ch; margin-bottom: var(--s-xl); }
+.study-title { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 800; line-height: 1.1; }
+.study-lede, .caption { color: var(--token-text-secondary); }
+.caption { max-width: 110ch; }
+.study { display: grid; gap: var(--s-sm); padding-block: var(--s-xl); border-top: 1px solid var(--token-border); }
+.study-h { font-family: var(--font-display); font-size: var(--t-md); font-weight: 700; line-height: 1.2; }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-lg); margin-top: var(--s-xs); }
+.frame { flex: none; border: 1px solid var(--token-border); background: var(--token-bg); }
+.frame--desk { width: 1442px; }
+.frame--narrow { width: 362px; }
+.chrome {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  border-bottom: 1px solid var(--token-border);
+}
+.vp { position: relative; --page-pad: 4rem; }
+.vp--narrow { --page-pad: 1.25rem; }
+
+/* Shell: app-header, wordmark, sidebar-nav, nav-link, group-label, skip-link */
+.skip-link {
+  position: absolute;
+  top: var(--s-xs);
+  left: var(--s-xs);
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.skip-link .u { border-bottom: 1px solid var(--token-border-interactive); }
+.skip-link:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-xs) var(--s-lg);
+  padding: var(--s-xs) var(--page-pad);
+  background: var(--token-bg);
+  border-bottom: 1px solid var(--token-border);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-family: var(--font-display);
+  font-size: var(--t-sm);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.wordmark .u { border-bottom: 1px solid var(--token-border-interactive); }
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+.sidebar { padding: var(--s-lg) var(--s-xs) var(--s-xl); border-right: 1px solid var(--token-border); }
+.nav-group + .nav-group { margin-top: var(--s-lg); }
+.group-label { padding: 0 var(--s-sm) var(--s-xs); border-bottom: 1px solid var(--token-border); }
+.nav-list { padding-top: var(--s-2xs); }
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-sm);
+  min-height: var(--tap);
+  padding-inline: var(--s-sm);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.nav-link .u { padding-bottom: 3px; border-bottom: 1px solid var(--token-border-interactive); }
+.nav-link[aria-current] .u { padding-bottom: 2px; border-bottom: 2px solid var(--token-accent); }
+.content { min-width: 0; padding: var(--s-xl) var(--page-pad) var(--s-2xl); }
+.vp--narrow .content { padding-block: var(--s-lg) var(--s-xl); }
+
+/* Page structure */
+.page-title, .section-heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+}
+.page-title { font-size: var(--t-lg); }
+.section-heading { font-size: var(--t-md); }
+.measure { max-width: var(--measure); overflow-wrap: anywhere; }
+.result-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-lg); color: var(--token-text-secondary); }
+
+/* control and text-link */
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--s-xs) var(--s-md);
+  background: none;
+  border: 1px solid var(--token-border-interactive);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text);
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: border-color var(--dur-micro) var(--ease-toggle);
+}
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-lg); }
+/* disclosure trigger: Deshacer por fechas opens the range undo's dates on the client's row (Composition 6) */
+.control--disclosure { margin-inline-start: 1px; border-inline-start-color: var(--token-border); }
+.control--disclosure[aria-expanded="true"] { margin-inline-start: 0; border-inline-start: 2px solid var(--token-accent); }
+.dup-list { display: grid; gap: var(--s-2xs); }
+.tl { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; overflow-wrap: anywhere; }
+.tl .u { border-bottom: 1px solid var(--token-border-interactive); }
+.tl--sec { color: var(--token-text-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  .control:hover { border-color: var(--token-accent-hover); }
+  .tl:hover .u, .wordmark:hover .u, .nav-link:hover .u, .skip-link:hover .u { border-bottom-color: var(--token-accent-hover); }
+  .table tbody tr:hover { background: var(--token-bg-raised); }
+}
+@media (prefers-reduced-motion: reduce) { .control { transition-duration: 1ms; } }
+
+/* data-table at the wide layout: client-row, log-entry, undo-preview */
+.table { width: 100%; }
+.table th, .table td { padding: var(--s-sm); text-align: start; vertical-align: baseline; font-weight: 400; overflow-wrap: anywhere; }
+.table thead th {
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text-secondary);
+  background: var(--token-bg);
+  border-bottom: 1px solid var(--token-border);
+  vertical-align: bottom;
+}
+.table tbody tr { border-bottom: 1px solid var(--token-border); }
+.table tbody tr:focus-within, .table tbody tr.is-within { background: var(--token-bg-raised); }
+.table .num { text-align: end; overflow-wrap: normal; }
+.w-datetime { width: 10rem; }
+.w-client { width: 9rem; }
+.w-date { width: 7.5rem; }
+.struck { text-decoration: line-through; }
+.lines { display: grid; gap: var(--s-2xs); }
+.chg { display: grid; justify-items: start; }
+.ba { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-xs); }
+
+/* status-mark: Anulado prints with no border (A21) */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-xs);
+  padding: calc(var(--s-2xs) + 1px) calc(var(--s-xs) + 1px);
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text-secondary);
+}
+
+/* notice */
+.notice { max-width: calc(var(--measure) + 2 * var(--s-md) + 2px); padding: var(--s-sm) var(--s-md); border: 1px solid var(--token-border-interactive); overflow-wrap: anywhere; }
+
+/* field and filter-form */
+.field { display: grid; gap: var(--s-2xs); align-content: start; }
+.input {
+  min-height: var(--tap);
+  inline-size: 9rem;
+  max-inline-size: 100%;
+  padding: var(--s-xs) var(--s-sm);
+  background: var(--token-bg);
+  border: 1px solid var(--token-border-interactive);
+  color: var(--token-text);
+  font-family: var(--font-body);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+}
+.vp--narrow .input { font-size: var(--t-base); }
+.filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-lg); }
+.range { display: flex; flex-wrap: wrap; gap: var(--s-lg); margin-top: var(--s-2xs); }
+
+/* stacked-row: the narrow form of a data-table row */
+.stack { display: block; width: 100%; }
+.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stack tbody { display: block; }
+.stack tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-sm);
+  row-gap: var(--s-2xs);
+  padding-block: var(--s-sm);
+  border-bottom: 1px solid var(--token-border);
+}
+.stack th, .stack td { display: block; padding: 0; text-align: start; font-weight: 400; }
+.stack .s-head { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.stack .s-meta { grid-column: 1 / -1; color: var(--token-text-secondary); overflow-wrap: anywhere; }
+.stack .s-meta > span + span::before { content: "·"; content: "·" / ""; margin-inline: var(--s-xs); }
+.stack .s-pair { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--s-xs) var(--s-sm); }
+.stack .s-val { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--s-xs); text-align: end; }
+</style>
+</head>
+<body>
+
+<header class="study-head">
+  <p class="lbl">Cuatro Finance · pantallas clave · versión 1 · 27/11/2026</p>
+  <p class="study-title">Conexiones y registro, y Deshacer</p>
+  <p class="study-lede">Maqueta 1:1 para el paso de UX del 27/11/2026. EXPERIENCE.md y DESIGN.md mandan sobre ella en cualquier conflicto. Datos ficticios de Mariana, una protagonista inventada: ninguna cifra es real. Hoy es 27/11/2026.</p>
+</header>
+
+<section class="study" aria-labelledby="s1">
+  <h2 class="study-h" id="s1">1. Conexiones y registro</h2>
+  <p class="caption">Los tres clientes, ordenados por fecha de conexión, los más recientes primero. Claude Code se lee Revocado con su fecha, no ofrece Revocar y conserva su deshacer por fechas (A9). Deshacer por fechas es una divulgación en el renglón del cliente: abre las fechas, que luego abren la vista previa en Deshacer; aquí está cerrada (Composition 6). Debajo, el registro filtrado del 26/11/2026 al 27/11/2026: cada llamada con su cliente, su herramienta, su hora y sus entradas, y cada escritura con antes y después. El foco está en el Deshacer del Taxi, el paso 4 de UJ-6, y su fila toma el fondo elevado. La fecha de conexión de Claude Code sale del caso límite de UJ-2 (esa misma noche); los vencimientos de Claude Desktop, de los 30 y 90 días de NFR-5.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#m1"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <div class="shell">
+          <nav class="sidebar" aria-label="Navegación principal">
+            <div class="nav-group">
+              <p class="lbl group-label" id="g1-1">Día a día</p>
+              <ul class="nav-list" aria-labelledby="g1-1">
+                <li><a class="nav-link" href="#"><span class="u">Resumen</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Por revisar</span><span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Importar</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Alertas</span></a></li>
+              </ul>
+            </div>
+            <div class="nav-group">
+              <p class="lbl group-label" id="g2-1">Control</p>
+              <ul class="nav-list" aria-labelledby="g2-1">
+                <li><a class="nav-link" href="#"><span class="u">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#" aria-current="page"><span class="u">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Configuración</span></a></li>
+              </ul>
+            </div>
+          </nav>
+          <main class="content" id="m1" tabindex="-1">
+            <h1 class="page-title">Conexiones y registro</h1>
+
+            <section class="mt-xl" aria-labelledby="h-con">
+              <h2 class="section-heading" id="h-con">Conexiones</h2>
+              <p class="result-line mt-md" role="status">3 clientes, 2 conectados, 1 revocado</p>
+              <p class="sec">Más recientes primero</p>
+              <table class="table mt-xs" aria-labelledby="h-con">
+                <thead>
+                  <tr>
+                    <th scope="col" class="w-client">Cliente</th>
+                    <th scope="col">Permisos</th>
+                    <th scope="col" class="w-date">Conectado</th>
+                    <th scope="col" class="w-datetime">Último uso</th>
+                    <th scope="col">Vigencia</th>
+                    <th scope="col">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" id="cl1">Claude Desktop</th>
+                    <td>Lectura y escritura</td>
+                    <td>21/11/2026</td>
+                    <td>27/11/2026 21:01</td>
+                    <td><span class="lines"><span>Lectura vence el 19/02/2027</span><span>Escritura vence el 21/12/2026</span></span></td>
+                    <td><div class="controls"><button class="control" type="button" aria-describedby="cl1">Revocar</button><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl1-fechas" aria-describedby="cl1">Deshacer por fechas</button><div id="cl1-fechas" hidden></div></div></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" id="cl2">Claude Code</th>
+                    <td>Lectura</td>
+                    <td>20/11/2026</td>
+                    <td>20/11/2026 22:15</td>
+                    <td><span class="lines"><span>Revocado el 23/11/2026</span><span class="sec">Para volver a usarlo, conéctate de nuevo desde Claude.</span></span></td>
+                    <td><div class="controls"><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl2-fechas" aria-describedby="cl2">Deshacer por fechas</button><div id="cl2-fechas" hidden></div></div></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" id="cl3">claude.ai web</th>
+                    <td>Lectura y escritura</td>
+                    <td>20/11/2026</td>
+                    <td>27/11/2026 21:06</td>
+                    <td><span class="lines"><span>Lectura vence el 18/02/2027</span><span>Escritura vence el 20/12/2026</span></span></td>
+                    <td><div class="controls"><button class="control" type="button" aria-describedby="cl3">Revocar</button><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl3-fechas" aria-describedby="cl3">Deshacer por fechas</button><div id="cl3-fechas" hidden></div></div></td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="status-line" role="status"></div>
+            </section>
+
+            <section class="mt-2xl" aria-labelledby="h-reg">
+              <h2 class="section-heading" id="h-reg">Registro</h2>
+              <form class="filter-form mt-md" method="get" action="#">
+                <fieldset>
+                  <legend class="lbl">Fechas</legend>
+                  <div class="range">
+                    <div class="field">
+                      <label class="lbl" for="f-desde">Desde</label>
+                      <input class="input" id="f-desde" name="desde" type="text" value="26/11/2026" autocomplete="off" enterkeyhint="search">
+                    </div>
+                    <div class="field">
+                      <label class="lbl" for="f-hasta">Hasta</label>
+                      <input class="input" id="f-hasta" name="hasta" type="text" value="27/11/2026" autocomplete="off" enterkeyhint="search">
+                    </div>
+                  </div>
+                </fieldset>
+                <button class="control" type="submit">Filtrar</button>
+              </form>
+              <div class="result-line mt-md">
+                <p role="status">6 registros, desde 26/11/2026, hasta 27/11/2026</p>
+                <a class="tl tl--sec" href="#"><span class="u">Quitar filtros</span></a>
+              </div>
+              <p class="sec">Más recientes primero</p>
+              <table class="table mt-xs" aria-labelledby="h-reg">
+                <thead>
+                  <tr>
+                    <th scope="col" class="w-datetime">Fecha</th>
+                    <th scope="col" class="w-client">Fuente</th>
+                    <th scope="col">Herramienta</th>
+                    <th scope="col">Entradas</th>
+                    <th scope="col">Cambio</th>
+                    <th scope="col"><span class="vh">Deshacer</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" id="lg1">27/11/2026 21:06</th>
+                    <td>claude.ai web</td>
+                    <td>leer patrimonio neto</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" id="lg2">27/11/2026 21:01</th>
+                    <td>Claude Desktop</td>
+                    <td>registrar movimiento</td>
+                    <td class="sec wrap">cuenta: Ahorros USD, fecha: 27/11/2026, monto: 6,99, moneda: USD, descripción: Suscripción de música</td>
+                    <td><div class="chg"><a class="tl" href="#"><span class="u">Suscripción de música</span></a><p class="ba"><span class="lbl">Después</span><span>Ahorros USD, Suscripciones, −USD 6,99</span></p></div></td>
+                    <td><a class="tl" href="#" aria-describedby="lg2"><span class="u">Deshacer</span></a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" id="lg3">27/11/2026 21:00</th>
+                    <td>Claude Desktop</td>
+                    <td>registrar movimiento</td>
+                    <td class="sec wrap">cuenta: Ahorros principal, fecha: 27/11/2026, monto: 48.000, moneda: COP, descripción: Almuerzo</td>
+                    <td><div class="chg"><a class="tl" href="#"><span class="u">Almuerzo</span></a><p class="ba"><span class="lbl">Después</span><span>Ahorros principal, Restaurantes, −COP 48.000</span></p></div></td>
+                    <td><a class="tl" href="#" aria-describedby="lg3"><span class="u">Deshacer</span></a></td>
+                  </tr>
+                  <tr class="is-within">
+                    <th scope="row" id="lg4">26/11/2026 19:42</th>
+                    <td>Claude Desktop</td>
+                    <td>registrar movimiento</td>
+                    <td class="sec wrap">cuenta: Tarjeta 1, fecha: 26/11/2026, monto: 35.000, moneda: COP, descripción: Taxi</td>
+                    <td><div class="chg"><a class="tl" href="#"><span class="u">Taxi</span></a><p class="ba"><span class="lbl">Después</span><span>Tarjeta 1, Transporte, −COP 35.000</span></p></div></td>
+                    <td><a class="tl is-focus" href="#" aria-describedby="lg4"><span class="u">Deshacer</span></a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" id="lg5">26/11/2026 09:30</th>
+                    <td>Manual</td>
+                    <td></td>
+                    <td></td>
+                    <td><div class="chg"><a class="tl" href="#"><span class="u">Soporte para portátil, cuota 1 de 6</span></a><p class="ba"><span class="lbl">Antes</span><span>Sin categoría</span></p><p class="ba"><span class="lbl">Después</span><span>Hogar</span></p></div></td>
+                    <td><a class="tl" href="#" aria-describedby="lg5"><span class="u">Deshacer</span></a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" id="lg6">26/11/2026 08:15</th>
+                    <td>claude.ai web</td>
+                    <td>gastos por categoría</td>
+                    <td class="sec wrap">desde: 01/11/2026, hasta: 26/11/2026</td>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="study" aria-labelledby="s2">
+  <h2 class="study-h" id="s2">2. Deshacer: la vista previa del Taxi</h2>
+  <p class="caption">El clímax de UJ-6, paso 4: antes de aplicar, la página lista el único movimiento que cambia, con su valor antes y después. Deshacer un registro anula el movimiento y lo deja en el historial (FR-55). El control Deshacer es la confirmación y no se abre ningún diálogo (call 4a). Deshacer cuelga de Conexiones y registro, así que ese enlace de la navegación lleva la marca, con aria-current="true". A la derecha, la misma página a 360 px, con la fila apilada.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#m2"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <div class="shell">
+          <nav class="sidebar" aria-label="Navegación principal">
+            <div class="nav-group">
+              <p class="lbl group-label" id="g1-2">Día a día</p>
+              <ul class="nav-list" aria-labelledby="g1-2">
+                <li><a class="nav-link" href="#"><span class="u">Resumen</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Por revisar</span><span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Importar</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Alertas</span></a></li>
+              </ul>
+            </div>
+            <div class="nav-group">
+              <p class="lbl group-label" id="g2-2">Control</p>
+              <ul class="nav-list" aria-labelledby="g2-2">
+                <li><a class="nav-link" href="#"><span class="u">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#" aria-current="true"><span class="u">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Configuración</span></a></li>
+              </ul>
+            </div>
+          </nav>
+          <main class="content" id="m2" tabindex="-1">
+            <h1 class="page-title">Deshacer</h1>
+            <p class="measure mt-md">Escritura de Claude Desktop del 26/11/2026 a las 19:42: registró Taxi.</p>
+            <p class="measure mt-2xs" id="pv-count-2">Deshacerla cambia 1 movimiento: queda anulado y sigue en el historial.</p>
+            <table class="table mt-md" aria-labelledby="pv-count-2">
+              <thead>
+                <tr>
+                  <th scope="col" class="w-date">Fecha</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col">Cuenta</th>
+                  <th scope="col">Categoría</th>
+                  <th scope="col">Fuente</th>
+                  <th scope="col" class="num">Antes</th>
+                  <th scope="col" class="num">Después</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>26/11/2026</td>
+                  <th scope="row"><a class="tl" href="#"><span class="u">Taxi</span></a></th>
+                  <td>Tarjeta 1</td>
+                  <td>Transporte</td>
+                  <td>Claude Desktop</td>
+                  <td class="num">−COP 35.000</td>
+                  <td class="num"><span class="mark">Anulado</span> <span class="struck">−COP 35.000</span></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="controls mt-lg"><button class="control" type="button">Deshacer</button></div>
+            <div class="status-line mt-sm" role="status"></div>
+          </main>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame frame--narrow">
+      <div class="chrome"><span class="lbl">Navegador · 360 px · pantalla táctil</span></div>
+      <div class="vp vp--narrow">
+        <a class="skip-link" href="#m2n"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button" aria-haspopup="dialog">Menú</button>
+        </header>
+        <main class="content" id="m2n" tabindex="-1">
+          <h1 class="page-title">Deshacer</h1>
+          <p class="measure mt-md">Escritura de Claude Desktop del 26/11/2026 a las 19:42: registró Taxi.</p>
+          <p class="measure mt-2xs" id="pv-count-2n">Deshacerla cambia 1 movimiento: queda anulado y sigue en el historial.</p>
+          <table class="stack mt-sm" aria-labelledby="pv-count-2n">
+            <thead>
+              <tr><th scope="col">Descripción</th><th scope="col">Fecha, cuenta, categoría y fuente</th><th scope="col">Antes</th><th scope="col">Después</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row" class="s-head"><a class="tl" href="#"><span class="u">Taxi</span></a></th>
+                <td class="s-meta"><span>26/11/2026</span><span>Tarjeta 1</span><span>Transporte</span><span>Claude Desktop</span></td>
+                <td class="s-pair"><span class="lbl">Antes</span><span class="s-val">−COP 35.000</span></td>
+                <td class="s-pair"><span class="lbl">Después</span><span class="s-val"><span class="mark">Anulado</span><span class="struck">−COP 35.000</span></span></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="controls mt-lg"><button class="control" type="button">Deshacer</button></div>
+          <div class="status-line mt-sm" role="status"></div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="study" aria-labelledby="s3">
+  <h2 class="study-h" id="s3">3. Deshacer con el aviso de posible duplicado</h2>
+  <p class="caption">Otro deshacer, fuera del recorrido de UJ-6: la anulación de un Domicilio que Mariana registró a mano, cuando después Claude Desktop registró el mismo cargo, de la misma cuenta y el mismo monto dentro de la ventana de A-5. El aviso lista los dos registros: el que este deshacer restaura y el duplicado que anula su primera opción (Composition 6). El aviso del PRD es una nota encima de la acción, y el par de controles de la página toma el lugar de Deshacer; no se abre ningún diálogo, porque la página es su propia confirmación. El Domicilio anulado y su anulación son datos añadidos a la ficha para este estado.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#m3"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <div class="shell">
+          <nav class="sidebar" aria-label="Navegación principal">
+            <div class="nav-group">
+              <p class="lbl group-label" id="g1-3">Día a día</p>
+              <ul class="nav-list" aria-labelledby="g1-3">
+                <li><a class="nav-link" href="#"><span class="u">Resumen</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Por revisar</span><span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Importar</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Alertas</span></a></li>
+              </ul>
+            </div>
+            <div class="nav-group">
+              <p class="lbl group-label" id="g2-3">Control</p>
+              <ul class="nav-list" aria-labelledby="g2-3">
+                <li><a class="nav-link" href="#"><span class="u">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#" aria-current="true"><span class="u">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Configuración</span></a></li>
+              </ul>
+            </div>
+          </nav>
+          <main class="content" id="m3" tabindex="-1">
+            <h1 class="page-title">Deshacer</h1>
+            <p class="measure mt-md">Escritura Manual del 21/11/2026 a las 08:40: anuló Domicilio.</p>
+            <p class="measure mt-2xs" id="pv-count-3">Deshacerla cambia 1 movimiento: deja de estar anulado.</p>
+            <table class="table mt-md" aria-labelledby="pv-count-3">
+              <thead>
+                <tr>
+                  <th scope="col" class="w-date">Fecha</th>
+                  <th scope="col">Descripción</th>
+                  <th scope="col">Cuenta</th>
+                  <th scope="col">Categoría</th>
+                  <th scope="col">Fuente</th>
+                  <th scope="col" class="num">Antes</th>
+                  <th scope="col" class="num">Después</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>20/11/2026</td>
+                  <th scope="row"><a class="tl" href="#"><span class="u">Domicilio</span></a></th>
+                  <td>Tarjeta 2</td>
+                  <td>Domicilios</td>
+                  <td>Manual</td>
+                  <td class="num"><span class="mark">Anulado</span> <span class="struck">−COP 42.900</span></td>
+                  <td class="num">−COP 42.900</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="notice mt-lg">
+              <p>Posible duplicado: después de esta anulación, Claude Desktop registró el mismo cargo. Si conservas ambos, cuenta dos veces.</p>
+              <ul class="dup-list mt-xs">
+                <li>Domicilio del 20/11/2026 en Tarjeta 2 por −COP 42.900, fuente Manual: vuelve con este deshacer.</li>
+                <li>Domicilio del 20/11/2026 en Tarjeta 2 por −COP 42.900, fuente Claude Desktop: lo anula Deshacer y anular el duplicado.</li>
+              </ul>
+              <a class="tl tl--sec mt-2xs" href="#"><span class="u">Domicilio registrado por Claude Desktop</span></a>
+            </div>
+            <div class="controls mt-lg">
+              <button class="control" type="button">Deshacer y anular el duplicado</button>
+              <button class="control" type="button">Deshacer y conservar ambos</button>
+            </div>
+            <div class="status-line mt-sm" role="status"></div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="study" aria-labelledby="s4">
+  <h2 class="study-h" id="s4">4. Deshacer rechazado</h2>
+  <p class="caption">El rechazo que nombra la escritura que lo bloquea (FR-55): la categoría que puso la escritura de Claude Desktop ya no está, porque una edición posterior de Mariana la cambió. La nota nombra esa edición junto al valor actual, dice cómo quitar el bloqueo y enlaza el movimiento, cuyo historial lista esa edición con su propio Deshacer. No hay control para aplicar. La escritura y la edición son datos añadidos a la ficha para este estado; la escritura es la edición de movimiento que key-alertas.html cuenta el 21/11/2026.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#m4"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <div class="shell">
+          <nav class="sidebar" aria-label="Navegación principal">
+            <div class="nav-group">
+              <p class="lbl group-label" id="g1-4">Día a día</p>
+              <ul class="nav-list" aria-labelledby="g1-4">
+                <li><a class="nav-link" href="#"><span class="u">Resumen</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Por revisar</span><span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Importar</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Alertas</span></a></li>
+              </ul>
+            </div>
+            <div class="nav-group">
+              <p class="lbl group-label" id="g2-4">Control</p>
+              <ul class="nav-list" aria-labelledby="g2-4">
+                <li><a class="nav-link" href="#"><span class="u">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#" aria-current="true"><span class="u">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Configuración</span></a></li>
+              </ul>
+            </div>
+          </nav>
+          <main class="content" id="m4" tabindex="-1">
+            <h1 class="page-title">Deshacer</h1>
+            <p class="measure mt-md">Escritura de Claude Desktop del 21/11/2026 a las 21:10: cambió la categoría de Domicilio.</p>
+            <div class="notice mt-lg">
+              <p>No se puede deshacer esta escritura. La categoría ya no es Restaurantes: tu edición del 23/11/2026 a las 08:05 la cambió a Domicilios. Para deshacerla, deshaz primero esa edición desde el historial del movimiento.</p>
+              <a class="tl tl--sec mt-2xs" href="#"><span class="u">Domicilio</span></a>
+            </div>
+          </main>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

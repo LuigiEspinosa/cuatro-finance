@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Configuración · pantalla clave</title>
+<style>
+/*
+  Key screen: Configuración, Cuatro Finance, Release 1, rendered 27/11/2026 from the spines.
+  EXPERIENCE.md wins on any conflict with this mock. Fictional data for Mariana: every figure is
+  made up, taken from the shared fixture or added to it as the captions say. Seguridad shows only
+  the PRD's required behavior.
+
+  Governing spine sections
+    EXPERIENCE.md, Screens: Configuración (content items 1 to 6, the Release 1 sections; items 7
+      and 8 are Release 2 and do not render); Information Architecture: Navigation groups, Page titles.
+    Component Patterns: app-header, wordmark, sidebar-nav, nav-link, group-label, skip-link,
+      page-title, section-heading, control, field, text-link, list-row, status-mark,
+      freshness-label, count, data-table, stacked-row, status-line, confirm-dialog.
+    State Patterns: Global rules (Confirmations, Stale and freshness, Empty: the job list never
+      renders empty); State vocabularies (Job, Estado del sistema; Rate or price freshness);
+      Surface walk, Configuración (Before regenerating or moving TOTP, Job failed, Failed sends,
+      Last good value in use).
+    Interaction Primitives: Forms (a rate field of the amount kind, hints above, a Guardar per
+      section, never on change), Dialogs, Focus. Money display: Formats, Rates, Freshness words.
+    Provenance, confirmation, and undo: the warnings table row for regenerating the backup codes
+      and moving TOTP (a confirm-dialog).
+    Voice and Tone: V1 to V3, Fixed strings, Screen strings (Alertas and Configuración).
+    DESIGN.md: Colors, Typography, Layout and Spacing, Elevation and Depth (Dialogs: no dimmed
+      backdrop), Shapes (the 4px dot), Components under the same names.
+    Memlog: P2 and P2 corrected (L100, L121); calls 2a to 2e, 4a, 4f; A1, A16; the F-9 ruling;
+      B (L153); Composition 1 (L173: the job names, Superada, and the two limits as two sections);
+      Composition 5 (L177: the crypto code first). PRD addendum 3.2: the job list, its Release 1
+      jobs in its order; its conditional jobs are left out of this mock.
+    The 360 frames draw the stacked form that the 47.5em container query gives the app, and set
+      field text at 16px, as under a coarse pointer (A16).
+
+  Hex values used (DESIGN.md frontmatter, for this mock only)
+    bg #060509 · bg-raised #0d0c13 · text #eeeef2 · text-secondary #98979f · border #282830 ·
+    border-interactive #656471 · accent #8f7ef0 · accent-hover #ada1ff · focus #c6bdff
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: 0.6875rem;
+  --t-2xs: 0.75rem;
+  --t-sm: 0.875rem;
+  --t-base: 1rem;
+  --t-md: 1.25rem;
+  --t-lg: 1.5625rem;
+  --s-2xs: 0.25rem;
+  --s-xs: 0.5rem;
+  --s-sm: 0.75rem;
+  --s-md: 1rem;
+  --s-lg: 1.5rem;
+  --s-xl: 2.5rem;
+  --s-2xl: 4rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --measure: 46ch;
+  --dur-micro: 120ms;
+  --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+html { background: var(--token-bg); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--token-bg);
+  color: var(--token-text);
+  font-family: var(--font-body);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  padding: var(--s-lg);
+}
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible, .is-focus { outline: 2px solid var(--token-focus); outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+table { border-collapse: collapse; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sec { color: var(--token-text-secondary); }
+.lbl {
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text-secondary);
+}
+.mt-2xs { margin-top: var(--s-2xs); }
+.mt-xs { margin-top: var(--s-xs); }
+.mt-sm { margin-top: var(--s-sm); }
+.mt-md { margin-top: var(--s-md); }
+.mt-lg { margin-top: var(--s-lg); }
+.mt-xl { margin-top: var(--s-xl); }
+.mt-2xl { margin-top: var(--s-2xl); }
+
+/* The study page around the frames: mock chrome, not app UI */
+.study-head { display: grid; gap: var(--s-xs); max-width: 80ch; margin-bottom: var(--s-xl); }
+.study-title { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 800; line-height: 1.1; }
+.study-lede, .caption { color: var(--token-text-secondary); }
+.caption { max-width: 110ch; }
+.study { display: grid; gap: var(--s-sm); padding-block: var(--s-xl); border-top: 1px solid var(--token-border); }
+.study-h { font-family: var(--font-display); font-size: var(--t-md); font-weight: 700; line-height: 1.2; }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-lg); margin-top: var(--s-xs); }
+.frame { flex: none; border: 1px solid var(--token-border); background: var(--token-bg); }
+.frame--desk { width: 1442px; }
+.frame--narrow { width: 362px; }
+.chrome {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  border-bottom: 1px solid var(--token-border);
+}
+.vp { position: relative; --page-pad: 4rem; }
+.vp--narrow { --page-pad: 1.25rem; }
+.vp--fixed { overflow: hidden; }
+.vp--h900 { height: 900px; }
+.vp--h780 { height: 780px; }
+
+/* Shell: app-header, wordmark, sidebar-nav, nav-link, group-label, skip-link */
+.skip-link {
+  position: absolute;
+  top: var(--s-xs);
+  left: var(--s-xs);
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.skip-link .u { border-bottom: 1px solid var(--token-border-interactive); }
+.skip-link:not(:focus-visible) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-xs) var(--s-lg);
+  padding: var(--s-xs) var(--page-pad);
+  background: var(--token-bg);
+  border-bottom: 1px solid var(--token-border);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-family: var(--font-display);
+  font-size: var(--t-sm);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.wordmark .u { border-bottom: 1px solid var(--token-border-interactive); }
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+.sidebar { padding: var(--s-lg) var(--s-xs) var(--s-xl); border-right: 1px solid var(--token-border); }
+.nav-group + .nav-group { margin-top: var(--s-lg); }
+.group-label { padding: 0 var(--s-sm) var(--s-xs); border-bottom: 1px solid var(--token-border); }
+.nav-list { padding-top: var(--s-2xs); }
+.nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-sm);
+  min-height: var(--tap);
+  padding-inline: var(--s-sm);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+}
+.nav-link .u { padding-bottom: 3px; border-bottom: 1px solid var(--token-border-interactive); }
+.nav-link[aria-current] .u { padding-bottom: 2px; border-bottom: 2px solid var(--token-accent); }
+.content { min-width: 0; padding: var(--s-xl) var(--page-pad) var(--s-2xl); }
+.vp--narrow .content { padding-block: var(--s-lg) var(--s-xl); }
+
+/* Page structure */
+.page-title, .section-heading, .dialog-q {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.page-title { font-size: var(--t-lg); text-transform: uppercase; }
+.section-heading { font-size: var(--t-md); text-transform: uppercase; }
+.measure { max-width: var(--measure); overflow-wrap: anywhere; }
+
+/* control and text-link */
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: var(--s-xs) var(--s-md);
+  background: none;
+  border: 1px solid var(--token-border-interactive);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text);
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: border-color var(--dur-micro) var(--ease-toggle);
+}
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-lg); }
+.tl { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; overflow-wrap: anywhere; }
+.tl .u { border-bottom: 1px solid var(--token-border-interactive); }
+.tl--sec { color: var(--token-text-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  .control:hover { border-color: var(--token-accent-hover); }
+  .tl:hover .u, .wordmark:hover .u, .nav-link:hover .u, .skip-link:hover .u { border-bottom-color: var(--token-accent-hover); }
+  .table tbody tr:hover { background: var(--token-bg-raised); }
+}
+@media (prefers-reduced-motion: reduce) { .control { transition-duration: 1ms; } }
+
+/* list-row: Estado del sistema's fixed job list */
+.jobs { border-top: 1px solid var(--token-border); }
+.job {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: var(--s-lg);
+  row-gap: var(--s-2xs);
+  padding-block: var(--s-sm);
+  border-bottom: 1px solid var(--token-border);
+}
+.vp--narrow .job { grid-template-columns: minmax(0, 1fr); }
+.job-data { display: grid; justify-items: start; gap: var(--s-2xs); }
+.job-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-xs) var(--s-sm); }
+
+/* status-mark, needs you now: the 4px dot drawn as a border, accent border and text */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-xs);
+  padding: var(--s-2xs) var(--s-xs);
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mark--now { border: 1px solid var(--token-accent); color: var(--token-accent); }
+.dot { display: inline-block; flex: none; width: 0; height: 0; border: 2px solid var(--token-accent); }
+
+/* field */
+.field { display: grid; gap: var(--s-2xs); align-content: start; }
+.hint { color: var(--token-text-secondary); max-width: var(--measure); overflow-wrap: anywhere; }
+.field-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-sm) var(--s-lg); margin-top: var(--s-2xs); }
+.input {
+  min-height: var(--tap);
+  inline-size: 10rem;
+  max-inline-size: 100%;
+  padding: var(--s-xs) var(--s-sm);
+  background: var(--token-bg);
+  border: 1px solid var(--token-border-interactive);
+  color: var(--token-text);
+  font-family: var(--font-body);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+}
+.input--short { inline-size: 6rem; }
+.vp--narrow .input { font-size: var(--t-base); }
+
+/* data-table at the wide layout, and its stacked-row form */
+.table { width: auto; min-width: 26rem; }
+.table th, .table td { padding: var(--s-sm); text-align: start; vertical-align: baseline; font-weight: 400; }
+.table thead th {
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text-secondary);
+  background: var(--token-bg);
+  border-bottom: 1px solid var(--token-border);
+  vertical-align: bottom;
+}
+.table tbody tr { border-bottom: 1px solid var(--token-border); }
+.table .num { text-align: end; }
+.w-date { width: 8rem; }
+.cap { caption-side: top; text-align: start; padding-bottom: var(--s-xs); }
+.cap-order { display: block; color: var(--token-text-secondary); }
+.stack { display: block; width: 100%; }
+.stack caption { display: block; }
+.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.stack tbody { display: block; }
+.stack tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-sm);
+  row-gap: var(--s-2xs);
+  padding-block: var(--s-sm);
+  border-bottom: 1px solid var(--token-border);
+}
+.stack th, .stack td { display: block; padding: 0; text-align: start; font-weight: 400; }
+.stack .s-first { grid-column: 1; }
+.stack .s-amt { grid-column: 2; grid-row: 1; text-align: end; }
+.stack .s-meta { grid-column: 1 / -1; color: var(--token-text-secondary); }
+
+/* confirm-dialog: a native modal dialog, centred by the platform; no dimmed backdrop */
+.dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 400;
+  margin: auto;
+  width: min(calc(var(--measure) + 2 * var(--s-lg) + 2px), calc(100% - 2 * var(--page-pad)));
+  height: fit-content;
+  padding: var(--s-lg);
+  display: grid;
+  gap: var(--s-lg);
+  background: var(--token-bg-raised);
+  color: var(--token-text);
+  border: 1px solid var(--token-border-interactive);
+}
+.dialog::backdrop { background: none; }
+.dialog-q { font-size: var(--t-md); }
+</style>
+</head>
+<body>
+
+<header class="study-head">
+  <p class="lbl">Cuatro Finance · pantalla clave · versión 1 · 27/11/2026</p>
+  <p class="study-title">Configuración</p>
+  <p class="study-lede">Maqueta 1:1 para el paso de UX del 27/11/2026. EXPERIENCE.md y DESIGN.md mandan sobre ella en cualquier conflicto, y Seguridad solo muestra el comportamiento que el PRD exige. Datos ficticios de Mariana, una protagonista inventada: ninguna cifra es real. Hoy es 27/11/2026.</p>
+</header>
+
+<section class="study" aria-labelledby="s1">
+  <h2 class="study-h" id="s1">1. Configuración: las secciones de la versión 1</h2>
+  <p class="caption">Las secciones en el orden de P2 corregido, cada una con su título y, donde guarda algo, su propio Guardar: Seguridad; Estado del sistema, con una fila por tarea de la lista del addendum (3.2), Precios de cripto en Fallido con su último valor bueno y su fecha, la copia de seguridad y la prueba de restauración superada; Tasas, con la entrada manual de la TRM que falta para el 24/11/2026 y las TRM recientes con su fuente; Exportar; el límite de Al día hasta, 35 días; y el plazo del estado de cuenta esperado, 15 días. Las horas de las tareas, las TRM anteriores al 27/11/2026 y la fecha sin TRM son datos añadidos a la ficha; el precio por unidad de XYZ sale de ella (COP 4.345.000 por XYZ 0,0125). Las tareas condicionales del addendum quedan fuera de esta maqueta.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#m1"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <div class="shell">
+          <nav class="sidebar" aria-label="Navegación principal">
+            <div class="nav-group">
+              <p class="lbl group-label" id="g1-1">Día a día</p>
+              <ul class="nav-list" aria-labelledby="g1-1">
+                <li><a class="nav-link" href="#"><span class="u">Resumen</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Por revisar</span><span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Importar</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Alertas</span></a></li>
+              </ul>
+            </div>
+            <div class="nav-group">
+              <p class="lbl group-label" id="g2-1">Control</p>
+              <ul class="nav-list" aria-labelledby="g2-1">
+                <li><a class="nav-link" href="#"><span class="u">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#" aria-current="page"><span class="u">Configuración</span></a></li>
+              </ul>
+            </div>
+          </nav>
+          <main class="content" id="m1" tabindex="-1">
+            <h1 class="page-title">Configuración</h1>
+
+            <section class="mt-xl" aria-labelledby="h-seg-1">
+              <h2 class="section-heading" id="h-seg-1">Seguridad</h2>
+              <div class="controls mt-md">
+                <button class="control" type="button">Regenerar códigos de respaldo</button>
+                <button class="control" type="button">Mover TOTP</button>
+              </div>
+              <div class="status-line" role="status"></div>
+            </section>
+
+            <section class="mt-2xl" aria-labelledby="h-est-1">
+              <h2 class="section-heading" id="h-est-1">Estado del sistema</h2>
+              <p class="sec mt-md">Cada tarea muestra su última ejecución correcta.</p>
+              <ul class="jobs mt-sm" aria-labelledby="h-est-1">
+                <li class="job">
+                  <span>TRM</span>
+                  <div class="job-data">
+                    <span>27/11/2026 06:00</span>
+                    <span>Falta la TRM del 24/11/2026.</span>
+                    <a class="tl tl--sec" href="#tasas-1"><span class="u">Ingresar la TRM del 24/11/2026</span></a>
+                  </div>
+                </li>
+                <li class="job">
+                  <span>Precios de cripto</span>
+                  <div class="job-data">
+                    <span class="job-line"><span class="mark mark--now"><span class="dot"></span><span class="vh">requiere atención</span>Fallido</span><span>26/11/2026 06:05</span></span>
+                    <span>En uso: COP 347.600.000 por XYZ, <span class="sec">precio del 26/11/2026</span></span>
+                  </div>
+                </li>
+                <li class="job"><span>Recordatorios de pago</span><div class="job-data"><span>27/11/2026 07:00</span></div></li>
+                <li class="job"><span>Estados de cuenta esperados</span><div class="job-data"><span>27/11/2026 00:20</span></div></li>
+                <li class="job"><span>Copia de seguridad</span><div class="job-data"><span>27/11/2026 00:30</span></div></li>
+                <li class="job"><span>Prueba de restauración</span><div class="job-data"><span>01/11/2026 03:00</span><span>Superada</span></div></li>
+                <li class="job"><span>Antigüedad de la copia y de la prueba</span><div class="job-data"><span>27/11/2026 21:00</span></div></li>
+                <li class="job"><span>Conexión con Claude</span><div class="job-data"><span>27/11/2026 21:00</span></div></li>
+                <li class="job"><span>Envío de alertas</span><div class="job-data"><span>27/11/2026 07:05</span><span>0 envíos fallidos</span></div></li>
+              </ul>
+            </section>
+
+            <section class="mt-2xl" id="tasas-1" aria-labelledby="h-tas-1">
+              <h2 class="section-heading" id="h-tas-1">Tasas</h2>
+              <p class="measure mt-md">No hay TRM para el 24/11/2026.</p>
+              <form class="mt-sm" method="post" action="#">
+                <div class="field">
+                  <label class="lbl" for="trm-1">TRM del 24/11/2026</label>
+                  <p class="hint" id="trm-h-1">Pesos por dólar, como 3.950,00. Si después llega la TRM oficial, la reemplaza y vuelve a fijar los movimientos que la usaron; el cambio aparece en Por revisar.</p>
+                  <div class="field-row">
+                    <input class="input" id="trm-1" name="trm" type="text" inputmode="decimal" autocomplete="off" aria-describedby="trm-h-1">
+                    <button class="control" type="submit">Guardar</button>
+                  </div>
+                </div>
+                <div class="status-line" role="status"></div>
+              </form>
+              <table class="table mt-lg">
+                <caption class="cap">TRM recientes <span class="cap-order">Más recientes primero</span></caption>
+                <thead>
+                  <tr><th scope="col" class="w-date">Fecha</th><th scope="col">Fuente</th><th scope="col" class="num">TRM</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">27/11/2026</th><td>Oficial</td><td class="num">3.950,00</td></tr>
+                  <tr><th scope="row">26/11/2026</th><td>Oficial</td><td class="num">3.944,10</td></tr>
+                  <tr><th scope="row">25/11/2026</th><td>Oficial</td><td class="num">3.957,35</td></tr>
+                  <tr><th scope="row">23/11/2026</th><td>Oficial</td><td class="num">3.962,80</td></tr>
+                </tbody>
+              </table>
+            </section>
+
+            <section class="mt-2xl" aria-labelledby="h-exp-1">
+              <h2 class="section-heading" id="h-exp-1">Exportar</h2>
+              <p class="measure mt-md">Exporta todos tus datos como archivos, el registro de auditoría incluido, con los valores guardados y el código de moneda en cada monto.</p>
+              <div class="controls mt-md"><button class="control" type="button">Exportar todo</button></div>
+              <div class="status-line" role="status"></div>
+            </section>
+
+            <section class="mt-2xl" aria-labelledby="h-lim-1">
+              <h2 class="section-heading" id="h-lim-1">Límite de Al día hasta</h2>
+              <form class="mt-md" method="post" action="#">
+                <div class="field">
+                  <label class="lbl" for="lim-1">Límite en días</label>
+                  <p class="hint" id="lim-h-1">Días que pueden pasar desde la fecha Al día hasta de una cuenta antes de que Resumen la marque. Los cálculos que recibe Claude usan el mismo límite.</p>
+                  <div class="field-row">
+                    <input class="input input--short" id="lim-1" name="limite" type="text" inputmode="numeric" autocomplete="off" value="35" aria-describedby="lim-h-1">
+                    <button class="control" type="submit">Guardar</button>
+                  </div>
+                </div>
+                <div class="status-line" role="status"></div>
+              </form>
+            </section>
+
+            <section class="mt-2xl" aria-labelledby="h-ece-1">
+              <h2 class="section-heading" id="h-ece-1">Estado de cuenta esperado</h2>
+              <form class="mt-md" method="post" action="#">
+                <div class="field">
+                  <label class="lbl" for="ece-1">Plazo en días</label>
+                  <p class="hint" id="ece-h-1">Días después del cierre esperado de un estado de cuenta para conciliarlo. Pasado el plazo, el estado de cuenta esperado entra en Por revisar.</p>
+                  <div class="field-row">
+                    <input class="input input--short" id="ece-1" name="plazo" type="text" inputmode="numeric" autocomplete="off" value="15" aria-describedby="ece-h-1">
+                    <button class="control" type="submit">Guardar</button>
+                  </div>
+                </div>
+                <div class="status-line" role="status"></div>
+              </form>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame frame--narrow">
+      <div class="chrome"><span class="lbl">Navegador · 360 px · pantalla táctil</span></div>
+      <div class="vp vp--narrow">
+        <a class="skip-link" href="#m1n"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button" aria-haspopup="dialog">Menú</button>
+        </header>
+        <main class="content" id="m1n" tabindex="-1">
+          <h1 class="page-title">Configuración</h1>
+
+          <section class="mt-xl" aria-labelledby="h-seg-n">
+            <h2 class="section-heading" id="h-seg-n">Seguridad</h2>
+            <div class="controls mt-md">
+              <button class="control" type="button">Regenerar códigos de respaldo</button>
+              <button class="control" type="button">Mover TOTP</button>
+            </div>
+            <div class="status-line" role="status"></div>
+          </section>
+
+          <section class="mt-2xl" aria-labelledby="h-est-n">
+            <h2 class="section-heading" id="h-est-n">Estado del sistema</h2>
+            <p class="sec mt-md">Cada tarea muestra su última ejecución correcta.</p>
+            <ul class="jobs mt-sm" aria-labelledby="h-est-n">
+              <li class="job">
+                <span>TRM</span>
+                <div class="job-data">
+                  <span>27/11/2026 06:00</span>
+                  <span>Falta la TRM del 24/11/2026.</span>
+                  <a class="tl tl--sec" href="#tasas-n"><span class="u">Ingresar la TRM del 24/11/2026</span></a>
+                </div>
+              </li>
+              <li class="job">
+                <span>Precios de cripto</span>
+                <div class="job-data">
+                  <span class="job-line"><span class="mark mark--now"><span class="dot"></span><span class="vh">requiere atención</span>Fallido</span><span>26/11/2026 06:05</span></span>
+                  <span>En uso: COP 347.600.000 por XYZ, <span class="sec">precio del 26/11/2026</span></span>
+                </div>
+              </li>
+              <li class="job"><span>Recordatorios de pago</span><div class="job-data"><span>27/11/2026 07:00</span></div></li>
+              <li class="job"><span>Estados de cuenta esperados</span><div class="job-data"><span>27/11/2026 00:20</span></div></li>
+              <li class="job"><span>Copia de seguridad</span><div class="job-data"><span>27/11/2026 00:30</span></div></li>
+              <li class="job"><span>Prueba de restauración</span><div class="job-data"><span>01/11/2026 03:00</span><span>Superada</span></div></li>
+              <li class="job"><span>Antigüedad de la copia y de la prueba</span><div class="job-data"><span>27/11/2026 21:00</span></div></li>
+              <li class="job"><span>Conexión con Claude</span><div class="job-data"><span>27/11/2026 21:00</span></div></li>
+              <li class="job"><span>Envío de alertas</span><div class="job-data"><span>27/11/2026 07:05</span><span>0 envíos fallidos</span></div></li>
+            </ul>
+          </section>
+
+          <section class="mt-2xl" id="tasas-n" aria-labelledby="h-tas-n">
+            <h2 class="section-heading" id="h-tas-n">Tasas</h2>
+            <p class="measure mt-md">No hay TRM para el 24/11/2026.</p>
+            <form class="mt-sm" method="post" action="#">
+              <div class="field">
+                <label class="lbl" for="trm-n">TRM del 24/11/2026</label>
+                <p class="hint" id="trm-h-n">Pesos por dólar, como 3.950,00. Si después llega la TRM oficial, la reemplaza y vuelve a fijar los movimientos que la usaron; el cambio aparece en Por revisar.</p>
+                <div class="field-row">
+                  <input class="input" id="trm-n" name="trm" type="text" inputmode="decimal" autocomplete="off" aria-describedby="trm-h-n">
+                  <button class="control" type="submit">Guardar</button>
+                </div>
+              </div>
+              <div class="status-line" role="status"></div>
+            </form>
+            <table class="stack mt-lg">
+              <caption class="cap">TRM recientes <span class="cap-order">Más recientes primero</span></caption>
+              <thead>
+                <tr><th scope="col">Fecha</th><th scope="col">TRM</th><th scope="col">Fuente</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row" class="s-first">27/11/2026</th><td class="s-amt">3.950,00</td><td class="s-meta">Oficial</td></tr>
+                <tr><th scope="row" class="s-first">26/11/2026</th><td class="s-amt">3.944,10</td><td class="s-meta">Oficial</td></tr>
+                <tr><th scope="row" class="s-first">25/11/2026</th><td class="s-amt">3.957,35</td><td class="s-meta">Oficial</td></tr>
+                <tr><th scope="row" class="s-first">23/11/2026</th><td class="s-amt">3.962,80</td><td class="s-meta">Oficial</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section class="mt-2xl" aria-labelledby="h-exp-n">
+            <h2 class="section-heading" id="h-exp-n">Exportar</h2>
+            <p class="measure mt-md">Exporta todos tus datos como archivos, el registro de auditoría incluido, con los valores guardados y el código de moneda en cada monto.</p>
+            <div class="controls mt-md"><button class="control" type="button">Exportar todo</button></div>
+            <div class="status-line" role="status"></div>
+          </section>
+
+          <section class="mt-2xl" aria-labelledby="h-lim-n">
+            <h2 class="section-heading" id="h-lim-n">Límite de Al día hasta</h2>
+            <form class="mt-md" method="post" action="#">
+              <div class="field">
+                <label class="lbl" for="lim-n">Límite en días</label>
+                <p class="hint" id="lim-h-n">Días que pueden pasar desde la fecha Al día hasta de una cuenta antes de que Resumen la marque. Los cálculos que recibe Claude usan el mismo límite.</p>
+                <div class="field-row">
+                  <input class="input input--short" id="lim-n" name="limite" type="text" inputmode="numeric" autocomplete="off" value="35" aria-describedby="lim-h-n">
+                  <button class="control" type="submit">Guardar</button>
+                </div>
+              </div>
+              <div class="status-line" role="status"></div>
+            </form>
+          </section>
+
+          <section class="mt-2xl" aria-labelledby="h-ece-n">
+            <h2 class="section-heading" id="h-ece-n">Estado de cuenta esperado</h2>
+            <form class="mt-md" method="post" action="#">
+              <div class="field">
+                <label class="lbl" for="ece-n">Plazo en días</label>
+                <p class="hint" id="ece-h-n">Días después del cierre esperado de un estado de cuenta para conciliarlo. Pasado el plazo, el estado de cuenta esperado entra en Por revisar.</p>
+                <div class="field-row">
+                  <input class="input input--short" id="ece-n" name="plazo" type="text" inputmode="numeric" autocomplete="off" value="15" aria-describedby="ece-h-n">
+                  <button class="control" type="submit">Guardar</button>
+                </div>
+              </div>
+              <div class="status-line" role="status"></div>
+            </form>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="study" aria-labelledby="s2">
+  <h2 class="study-h" id="s2">2. Seguridad: la confirmación antes de actuar</h2>
+  <p class="caption">Regenerar los códigos de respaldo y mover TOTP preguntan primero, porque deshacer no puede restaurar ninguno de los dos (call 4a, B). El diálogo modal nativo se nombra con la pregunta y su verbo, y una línea dice la consecuencia; Cancelar va primero y tiene el foco, y la acción lleva su verbo, nunca Sí ni Aceptar. No hay fondo atenuado: el fondo elevado y el borde interactivo sostienen el diálogo, y la página detrás queda inerte. A 1440 por 900 px, ¿Regenerar los códigos de respaldo?; a 360 px, ¿Mover TOTP a otra aplicación?</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 por 900 px</span></div>
+      <div class="vp vp--fixed vp--h900">
+        <a class="skip-link" href="#m2"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <div class="shell">
+          <nav class="sidebar" aria-label="Navegación principal">
+            <div class="nav-group">
+              <p class="lbl group-label" id="g1-2">Día a día</p>
+              <ul class="nav-list" aria-labelledby="g1-2">
+                <li><a class="nav-link" href="#"><span class="u">Resumen</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Por revisar</span><span class="count">4</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Movimientos</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Cuentas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Importar</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Alertas</span></a></li>
+              </ul>
+            </div>
+            <div class="nav-group">
+              <p class="lbl group-label" id="g2-2">Control</p>
+              <ul class="nav-list" aria-labelledby="g2-2">
+                <li><a class="nav-link" href="#"><span class="u">Categorías y reglas</span></a></li>
+                <li><a class="nav-link" href="#"><span class="u">Conexiones y registro</span></a></li>
+                <li><a class="nav-link" href="#" aria-current="page"><span class="u">Configuración</span></a></li>
+              </ul>
+            </div>
+          </nav>
+          <main class="content" id="m2" tabindex="-1">
+            <h1 class="page-title">Configuración</h1>
+            <section class="mt-xl" aria-labelledby="h-seg-2">
+              <h2 class="section-heading" id="h-seg-2">Seguridad</h2>
+              <div class="controls mt-md">
+                <button class="control" type="button">Regenerar códigos de respaldo</button>
+                <button class="control" type="button">Mover TOTP</button>
+              </div>
+            </section>
+            <section class="mt-2xl" aria-labelledby="h-est-2">
+              <h2 class="section-heading" id="h-est-2">Estado del sistema</h2>
+              <p class="sec mt-md">Cada tarea muestra su última ejecución correcta.</p>
+              <ul class="jobs mt-sm" aria-labelledby="h-est-2">
+                <li class="job">
+                  <span>TRM</span>
+                  <div class="job-data">
+                    <span>27/11/2026 06:00</span>
+                    <span>Falta la TRM del 24/11/2026.</span>
+                    <a class="tl tl--sec" href="#"><span class="u">Ingresar la TRM del 24/11/2026</span></a>
+                  </div>
+                </li>
+                <li class="job">
+                  <span>Precios de cripto</span>
+                  <div class="job-data">
+                    <span class="job-line"><span class="mark mark--now"><span class="dot"></span><span class="vh">requiere atención</span>Fallido</span><span>26/11/2026 06:05</span></span>
+                    <span>En uso: COP 347.600.000 por XYZ, <span class="sec">precio del 26/11/2026</span></span>
+                  </div>
+                </li>
+                <li class="job"><span>Recordatorios de pago</span><div class="job-data"><span>27/11/2026 07:00</span></div></li>
+                <li class="job"><span>Estados de cuenta esperados</span><div class="job-data"><span>27/11/2026 00:20</span></div></li>
+                <li class="job"><span>Copia de seguridad</span><div class="job-data"><span>27/11/2026 00:30</span></div></li>
+                <li class="job"><span>Prueba de restauración</span><div class="job-data"><span>01/11/2026 03:00</span><span>Superada</span></div></li>
+                <li class="job"><span>Antigüedad de la copia y de la prueba</span><div class="job-data"><span>27/11/2026 21:00</span></div></li>
+                <li class="job"><span>Conexión con Claude</span><div class="job-data"><span>27/11/2026 21:00</span></div></li>
+                <li class="job"><span>Envío de alertas</span><div class="job-data"><span>27/11/2026 07:05</span><span>0 envíos fallidos</span></div></li>
+              </ul>
+            </section>
+          </main>
+        </div>
+        <dialog open class="dialog" aria-labelledby="dq-1" aria-describedby="dd-1">
+          <h2 class="dialog-q" id="dq-1">¿Regenerar los códigos de respaldo?</h2>
+          <p id="dd-1">Los códigos actuales dejarán de funcionar.</p>
+          <div class="controls">
+            <button class="control is-focus" type="button">Cancelar</button>
+            <button class="control" type="button">Regenerar</button>
+          </div>
+        </dialog>
+      </div>
+    </div>
+
+    <div class="frame frame--narrow">
+      <div class="chrome"><span class="lbl">Navegador · 360 px · pantalla táctil</span></div>
+      <div class="vp vp--narrow vp--fixed vp--h780">
+        <a class="skip-link" href="#m2n"><span class="u">Saltar al contenido</span></a>
+        <header class="app-header">
+          <a class="wordmark" href="#"><span class="u">Cuatro Finance</span></a>
+          <button class="control" type="button" aria-haspopup="dialog">Menú</button>
+        </header>
+        <main class="content" id="m2n" tabindex="-1">
+          <h1 class="page-title">Configuración</h1>
+          <section class="mt-xl" aria-labelledby="h-seg-2n">
+            <h2 class="section-heading" id="h-seg-2n">Seguridad</h2>
+            <div class="controls mt-md">
+              <button class="control" type="button">Regenerar códigos de respaldo</button>
+              <button class="control" type="button">Mover TOTP</button>
+            </div>
+          </section>
+          <section class="mt-2xl" aria-labelledby="h-est-2n">
+            <h2 class="section-heading" id="h-est-2n">Estado del sistema</h2>
+            <p class="sec mt-md">Cada tarea muestra su última ejecución correcta.</p>
+            <ul class="jobs mt-sm" aria-labelledby="h-est-2n">
+              <li class="job">
+                <span>TRM</span>
+                <div class="job-data">
+                  <span>27/11/2026 06:00</span>
+                  <span>Falta la TRM del 24/11/2026.</span>
+                  <a class="tl tl--sec" href="#"><span class="u">Ingresar la TRM del 24/11/2026</span></a>
+                </div>
+              </li>
+              <li class="job">
+                <span>Precios de cripto</span>
+                <div class="job-data">
+                  <span class="job-line"><span class="mark mark--now"><span class="dot"></span><span class="vh">requiere atención</span>Fallido</span><span>26/11/2026 06:05</span></span>
+                  <span>En uso: COP 347.600.000 por XYZ, <span class="sec">precio del 26/11/2026</span></span>
+                </div>
+              </li>
+              <li class="job"><span>Recordatorios de pago</span><div class="job-data"><span>27/11/2026 07:00</span></div></li>
+            </ul>
+          </section>
+        </main>
+        <dialog open class="dialog" aria-labelledby="dq-2" aria-describedby="dd-2">
+          <h2 class="dialog-q" id="dq-2">¿Mover TOTP a otra aplicación?</h2>
+          <p id="dd-2">Los códigos de la aplicación actual dejarán de funcionar.</p>
+          <div class="controls">
+            <button class="control is-focus" type="button">Cancelar</button>
+            <button class="control" type="button">Mover</button>
+          </div>
+        </dialog>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>

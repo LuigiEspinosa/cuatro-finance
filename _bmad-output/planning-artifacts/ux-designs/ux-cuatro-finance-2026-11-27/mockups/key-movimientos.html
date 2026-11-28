@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Movimientos y Movimiento · pantallas clave</title>
+<style>
+/*
+  Key screen mock for the UX step of 2026-11-27, Release 1: Movimientos and its detail screen,
+  Movimiento. Every figure is Mariana's fictional ledger from the shared brief's fixture; the PRD's
+  protagonist is invented and so is every number. EXPERIENCE.md and DESIGN.md win on any conflict.
+
+  Governing spine sections
+    EXPERIENCE.md, Screens: Movimientos (content 1 to 3, components, actions) and Movimiento
+      (content 1 to 8). Information Architecture: navigation groups, detail screens (the parent's
+      nav link carries aria-current="true"), page titles (Movimiento's h1 is the stored description).
+    EXPERIENCE.md, Component Patterns rows: app-header, wordmark, sidebar-nav, nav-link, group-label,
+      skip-link, page-title, section-heading, amount, status-mark, count, data-table, stacked-row,
+      list-row, filter-form, result-line, pagination, category-summary, control, text-link,
+      text-link in table, field, checkbox radio, disclosure, status-line, log-entry.
+    EXPERIENCE.md, State Patterns: Global rules (Confirmations, Results, Empty, What a total leaves
+      out); State vocabularies, Transaction; Surface walk rows Movimientos (the IA order, Voided
+      shown) and Movimiento (Voided).
+    EXPERIENCE.md: Interaction Primitives (Input, Keyboard, Focus, Forms, Filters, Paging, Status
+      lines, Disclosure); Money display (Formats, The sign rule, Positions, Transfers, Rounding for
+      display, Rates, Dates and times); Provenance, confirmation, and undo (Sources, Undo); Voice and
+      Tone (V1 to V4, Fixed strings, Screen strings for Movimientos); Key Flows UJ-3 S5, UJ-6 S3.
+    DESIGN.md: frontmatter tokens; Typography (roles, Rules, Money, dates, and numbers); Layout and
+      Spacing (The shell, The one breakpoint, Floors and checks, Dense rows); Elevation and Depth
+      (the wide row hover); Shapes; the Components entry of every component listed above.
+    .memlog.md: calls 1a, 1b, 1c, 2a to 2e, 3a to 3g, 4a, 4b, 6a to 6c, 7b, 7c; V1 to V4; the F-9
+      ruling; A9, A11, A12, A13, A14, A21; Late 6 and Late 7; Composition 1 and 8 (L173, L180: Filtros
+      (1 activo), Sin anulados and Con anulados, Historial de cambios, the Gasto column with unsigned
+      totals, the 2px current underline on Lista and Por categoría, Anulado and the strike in a voided
+      Movimiento's header).
+
+  Hex values, the contract's token roles as reference renders (the app reads var(--token-*) only):
+    bg #060509, bg-raised #0d0c13, text #eeeef2, text-secondary #98979f, border #282830,
+    border-interactive #656471, accent #8f7ef0, accent-hover #ada1ff, focus #c6bdff.
+
+  Mock conventions: a frame class stands in for the 47.5em shell media query (the wide frame shows
+  the sidebar, the narrow one Menú); rows and the filter form answer a real container query at
+  47.5em. The sticky header, sidebar, and column headers are drawn at rest. The row in its hover
+  ground carries a static class. A band in the frame chrome's style marks what the mock leaves out.
+  The write history follows the audit log mock (key-conexiones.html) for the taxi's write. The voided
+  Domicilio in the voided view is the one key-conexiones.html restores in its duplicate warning, made
+  up for that state. Pickers carry each account's type and masked number (A9), in the type words of
+  key-cuentas.html. Nuevo movimiento draws a card purchase; a transfer's Cuenta destino field
+  (Composition 8) is not drawn.
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: .6875rem; --t-2xs: .75rem; --t-sm: .875rem; --t-base: 1rem; --t-md: 1.25rem; --t-lg: 1.5625rem;
+  --s-2xs: .25rem; --s-xs: .5rem; --s-sm: .75rem; --s-md: 1rem; --s-lg: 1.5rem; --s-xl: 2.5rem; --s-2xl: 4rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --hair: 1px; --emphasis: 2px; --ring: 2px; --ring-offset: 3px;
+  --dur-micro: 120ms; --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--token-bg); }
+body { color: var(--token-text); font-family: var(--font-body); font-size: var(--t-sm); line-height: 1.6; font-variant-numeric: tabular-nums; padding: var(--s-xl) var(--s-lg) var(--s-2xl); }
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible { outline: var(--ring) solid var(--token-focus); outline-offset: var(--ring-offset); }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+fieldset { border: 0; min-width: 0; }
+legend { padding: 0; }
+
+/* Label role: mono, 11px, tracked, uppercase by the stylesheet */
+.label, .field-label, .group-label, .mark, .pos, .chrome, .cut, .facts dt, .table thead th {
+  font-family: var(--font-mono); font-size: var(--t-3xs); font-weight: 400; line-height: 1.4;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.secondary, .hint, .field-label, .order, .leaves-out, .pos, .sub, .fresh, .facts dt, .result { color: var(--token-text-secondary); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { overflow-wrap: anywhere; }
+.nw { white-space: nowrap; }
+.sub, .fresh { display: block; }
+
+/* The mock sheet around the frames */
+.mock-head { max-width: 50rem; }
+.mock-title { margin-top: var(--s-xs); font-family: var(--font-display); font-weight: 800; font-size: var(--t-lg); line-height: 1.1; }
+.mock-lede, .mock-note { margin-top: var(--s-xs); max-width: 46rem; color: var(--token-text-secondary); }
+.mock-section { margin-top: var(--s-xl); padding-top: var(--s-xl); border-top: var(--hair) solid var(--token-border); }
+.mock-caption { font-family: var(--font-display); font-weight: 700; font-size: var(--t-md); line-height: 1.2; }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-xl); margin-top: var(--s-lg); }
+.frame { flex: none; border: var(--hair) solid var(--token-border); background: var(--token-bg); }
+.frame--wide { width: 1442px; --pad: 4rem; }      /* page-pad clamp(1.25rem, 5vw, 4rem) at a 1440 viewport */
+.frame--narrow { width: 362px; --pad: 1.25rem; }  /* the same token at a 360 viewport */
+.chrome { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-md); padding: var(--s-xs) var(--s-md); background: var(--token-bg-raised); border-bottom: var(--hair) solid var(--token-border); color: var(--token-text-secondary); }
+.cut { align-self: stretch; padding: var(--s-xs) var(--s-md); background: var(--token-bg-raised); border-block: var(--hair) solid var(--token-border); color: var(--token-text-secondary); text-align: center; }
+
+/* Shell */
+.app { position: relative; }
+.skip-link { position: absolute; z-index: 600; inset-inline-start: var(--s-md); top: var(--s-xs); display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-md); background: var(--token-bg-raised); font-family: var(--font-mono); font-size: var(--t-2xs); letter-spacing: .09em; text-transform: uppercase; }
+.skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link span { border-bottom: var(--hair) solid var(--token-border-interactive); }
+.app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-xs) var(--s-md); padding: var(--s-xs) var(--pad); background: var(--token-bg); border-bottom: var(--hair) solid var(--token-border); }
+.wordmark { display: inline-flex; align-items: center; min-height: var(--tap); font-family: var(--font-display); font-weight: 800; font-stretch: 75%; font-size: var(--t-sm); line-height: 1.1; letter-spacing: -0.015em; text-transform: uppercase; }
+.wordmark span { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+.sidebar { padding: var(--s-lg) var(--s-sm); border-inline-end: var(--hair) solid var(--token-border); }
+.group-label { padding-bottom: var(--s-xs); border-bottom: var(--hair) solid var(--token-border); color: var(--token-text-secondary); }
+.nav-list { margin-top: var(--s-2xs); }
+.nav-list + .group-label { margin-top: var(--s-lg); }
+.nav-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-sm); min-height: var(--tap); padding-inline: var(--s-sm); font-family: var(--font-mono); font-size: var(--t-2xs); line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; touch-action: manipulation; }
+.nav-text { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.nav-link[aria-current] .nav-text { padding-bottom: 0; border-bottom: var(--emphasis) solid var(--token-accent); }
+.content { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-lg); padding: var(--s-lg) var(--pad) var(--s-xl); }
+.block { align-self: stretch; }
+.stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-md); }
+.stack--sm { gap: var(--s-xs); }
+.stack > table, .stack > .cut, .stack > .block { align-self: stretch; }
+
+/* Headings */
+.page-title { font-family: var(--font-display); font-weight: 700; font-stretch: 85%; font-size: var(--t-lg); line-height: 1.1; letter-spacing: -0.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.page-title.stored { text-transform: none; }
+.section-heading { font-family: var(--font-display); font-weight: 700; font-stretch: 85%; font-size: var(--t-md); line-height: 1.1; letter-spacing: -0.03em; text-transform: uppercase; }
+.title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-xs) var(--s-md); }
+
+/* Controls, links, marks */
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: var(--hair) solid var(--token-border-interactive); color: var(--token-text); font-family: var(--font-mono); font-size: var(--t-2xs); line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.disclosure { border-inline-start: var(--hair) solid var(--token-border); padding-inline-start: calc(var(--s-md) + 1px); }
+.disclosure[aria-expanded="true"] { border-inline-start: var(--emphasis) solid var(--token-accent); padding-inline-start: var(--s-md); }
+.text-link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; }
+.text-link span, .row-link span { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.text-link--secondary { color: var(--token-text-secondary); }
+.text-link[aria-current] { color: var(--token-text); }
+.text-link[aria-current] span { padding-bottom: 0; border-bottom: var(--emphasis) solid var(--token-accent); }
+.row-link::after { content: ""; position: absolute; inset: 0; }
+.mark { display: inline-block; padding: var(--s-2xs) var(--s-xs); color: var(--token-text-secondary); }
+@media (hover: hover) and (pointer: fine) {
+  .control { transition: border-color var(--dur-micro) var(--ease-toggle); }
+  .control:hover { border-color: var(--token-accent-hover); }
+  .nav-link:hover .nav-text, .wordmark:hover span, .text-link:hover span, .row-link:hover span { border-bottom-color: var(--token-accent-hover); }
+}
+
+/* Fields */
+.field { display: flex; flex-direction: column; gap: var(--s-2xs); min-width: 0; }
+.hint { max-width: 46ch; }
+.input { min-height: var(--tap); max-width: 100%; padding: var(--s-xs) var(--s-sm); background: var(--token-bg); border: var(--hair) solid var(--token-border-interactive); color: var(--token-text); font-size: var(--t-sm); line-height: 1.6; }
+textarea.input { min-height: 5.5rem; resize: vertical; }
+@media (pointer: coarse) { .input { font-size: var(--t-base); } }
+.range, .form-row, .filter-form { display: flex; flex-wrap: wrap; align-items: flex-end; }
+.range { gap: var(--s-sm); }
+.form-row, .filter-form { gap: var(--s-lg); }
+.choices { display: flex; flex-wrap: wrap; column-gap: var(--s-lg); }
+.choice { display: inline-flex; align-items: center; gap: var(--s-xs); min-height: var(--tap); cursor: pointer; }
+.choice input { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-content: center; width: var(--s-md); height: var(--s-md); border: var(--hair) solid var(--token-border-interactive); background: none; }
+.choice input:checked::before { content: ""; width: .5rem; height: .5rem; border: .25rem solid var(--token-text); }
+.unit { display: flex; align-items: center; gap: var(--s-xs); }
+.w-sel { inline-size: 11rem; } .w-account { inline-size: 17rem; } .w-date { inline-size: 8.5rem; }
+.w-num { inline-size: 8rem; } .w-small { inline-size: 5rem; } .w-text { inline-size: 18rem; } .w-notes { inline-size: 38rem; }
+
+/* Lines */
+.result, .status-line, .views, .pagination { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-lg); }
+.result p, .status-line p { overflow-wrap: anywhere; }
+.facts { display: flex; flex-wrap: wrap; gap: var(--s-md) var(--s-xl); }
+.facts div { display: flex; flex-direction: column; gap: var(--s-2xs); }
+.facts dd { overflow-wrap: anywhere; }
+.list-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s-lg); padding-block: var(--s-sm); border-bottom: var(--hair) solid var(--token-border); }
+
+/* Data table, and its stacked form below a 47.5em container */
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: var(--s-sm); text-align: start; vertical-align: baseline; border-bottom: var(--hair) solid var(--token-border); }
+.table thead th { color: var(--token-text-secondary); background: var(--token-bg); vertical-align: bottom; }
+.table tbody th { font-weight: 400; }
+.table .num { text-align: end; }
+.table tbody tr { position: relative; }
+.c-desc { overflow-wrap: anywhere; }
+@container (width >= 47.5em) {
+  .table .c-amt, .table .date { white-space: nowrap; }
+  .table tbody tr.is-hover, .table tbody tr:focus-within { background: var(--token-bg-raised); }
+  .filtros-trigger { display: none; }
+}
+@container (width >= 47.5em) {
+  @media (hover: hover) and (pointer: fine) { .table tbody tr:hover { background: var(--token-bg-raised); } }
+}
+@container (width < 47.5em) {
+  .restack, .restack tbody, .restack tr, .restack th, .restack td { display: block; }
+  .restack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .restack tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-xs); padding-block: var(--s-sm); border-bottom: var(--hair) solid var(--token-border); }
+  .restack th, .restack td { padding: 0; border: 0; }
+  .restack .c-desc { order: 1; flex: 1 1 0; min-width: 0; }
+  .restack .c-amt { order: 2; flex: none; text-align: end; }
+  .restack tr::before { content: ""; order: 3; flex-basis: 100%; }
+  .restack .c-meta { order: 4; color: var(--token-text-secondary); }
+  .restack .c-meta ~ .c-meta::before { content: "· "; content: "· " / ""; }
+  .filter-form { flex-direction: column; align-items: stretch; }
+  .filter-form .input { inline-size: 100%; }
+  .filter-form.is-closed { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="mock-head">
+<p class="label secondary">Cuatro Finance · diseño UX · Release 1 · 27/11/2026</p>
+<p class="mock-title">Movimientos y Movimiento</p>
+<p class="mock-lede">Pantallas clave dibujadas desde EXPERIENCE.md y DESIGN.md, que ganan ante este mock. Datos ficticios de Mariana, la protagonista inventada del PRD: ninguna cifra es real. Cada sección dibuja un estado; una franja con el estilo del marco señala lo que el mock no dibuja.</p>
+</header>
+
+<!-- 1. The feed with one active filter, 1440 and 360 -->
+<section class="mock-section" aria-label="Sección 1">
+<p class="mock-caption">1. La lista con un filtro activo, a 1440 y a 360</p>
+<p class="mock-note">A 1440: el formulario con sus siete filtros y Filtrar, la línea de resultado con Quitar filtros aparte, el orden fijo dicho en palabras, la tabla de seis columnas con la fila del taxi en su fondo de hover y la paginación. A 360: Nuevo movimiento y Filtros cerrados, Filtros con su conteo, la línea de resultado justo debajo y las mismas filas apiladas. Cada transferencia muestra sus dos lados, cada uno con la palabra Transferencia y la otra cuenta. El fixture da las filas más recientes; las filas 12 a 50 de la página no se dibujan.</p>
+<div class="canvas">
+
+<div class="frame frame--wide">
+<div class="chrome"><span>Movimientos · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w1"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w1">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w1">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w1">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w1">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w1" tabindex="-1">
+<h1 class="page-title">Movimientos</h1>
+<button class="control disclosure" type="button" aria-expanded="false" aria-controls="nm-w1">Nuevo movimiento</button>
+<div id="nm-w1" hidden></div>
+<button class="control disclosure filtros-trigger" type="button" aria-expanded="false" aria-controls="ff-w1">Filtros (1 activo)</button>
+<form class="filter-form is-closed block" id="ff-w1" method="get" action="#">
+<div class="field"><label class="field-label" for="fc-w1">Cuenta</label><select class="input w-sel" id="fc-w1"><option>Todas</option><option>Ahorros principal</option><option>Bolsillo</option><option>Ahorros USD</option><option>Cripto</option><option>Tarjeta 1</option><option>Tarjeta 2</option><option>Crédito vehículo</option><option>Hipoteca</option></select></div>
+<div class="field"><label class="field-label" for="fk-w1">Categoría</label><select class="input w-sel" id="fk-w1"><option>Todas</option><option>Cuota de manejo</option><option>Domicilios</option><option>Efectivo</option><option>GMF (4x1000)</option><option>Hogar</option><option>Intereses ganados</option><option>Mercado</option><option>Restaurantes</option><option>Ropa</option><option>Salud</option><option>Suscripciones</option><option>Transporte</option><option>Sin categoría</option></select></div>
+<fieldset class="field"><legend class="field-label">Fechas</legend><div class="range"><div class="field"><label class="field-label" for="fd-w1">Desde</label><input class="input w-date" id="fd-w1" type="text" value="01/11/2026" autocomplete="off" enterkeyhint="search"></div><div class="field"><label class="field-label" for="fh-w1">Hasta</label><input class="input w-date" id="fh-w1" type="text" autocomplete="off" enterkeyhint="search"></div></div></fieldset>
+<fieldset class="field"><legend class="field-label">Monto</legend><p class="hint" id="fmh-w1">Sin signo, en COP a la tasa fijada de cada movimiento.</p><div class="range"><div class="field"><label class="field-label" for="fmn-w1">Mínimo</label><input class="input w-num" id="fmn-w1" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w1"></div><div class="field"><label class="field-label" for="fmx-w1">Máximo</label><input class="input w-num" id="fmx-w1" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w1"></div></div></fieldset>
+<div class="field"><label class="field-label" for="fs-w1">Fuente</label><select class="input w-sel" id="fs-w1"><option>Todas</option><option>Manual</option><option>Claude</option><option>Importación</option><option>claude.ai web</option><option>Claude Desktop</option><option>Claude Code · Revocado</option></select></div>
+<div class="field"><label class="field-label" for="fe-w1">Estado</label><select class="input w-sel" id="fe-w1"><option selected>Sin anulados</option><option>Con anulados</option></select></div>
+<div class="field"><label class="field-label" for="ft-w1">Descripción o notas</label><input class="input w-text" id="ft-w1" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div>
+<button class="control" type="submit">Filtrar</button>
+</form>
+<div class="stack stack--sm block">
+<div class="result"><p role="status">312 movimientos, desde 01/11/2026</p><a class="text-link text-link--secondary" href="#"><span>Quitar filtros</span></a></div>
+<div class="views"><a class="text-link" href="#" aria-current="page"><span>Lista</span></a><a class="text-link text-link--secondary" href="#"><span>Por categoría</span></a></div>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<caption class="vh">Movimientos</caption>
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Cuenta</th><th scope="col">Categoría</th><th scope="col">Fuente</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Almuerzo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Restaurantes</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 48.000</td></tr>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Suscripción de música</span></a></th><td class="c-meta">Ahorros USD</td><td class="c-meta">Suscripciones</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−USD 6,99</td></tr>
+<tr class="is-hover"><td class="c-meta date">26/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Taxi</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transporte</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 35.000</td></tr>
+<tr><td class="c-meta date">25/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Mercado de la semana</span></a></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Mercado</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 182.400</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Pago Tarjeta 1</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-meta">Manual</td><td class="c-amt num">−COP 1.200.000</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Pago Tarjeta 1</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transferencia desde Ahorros principal</td><td class="c-meta">Manual</td><td class="c-amt num">+COP 1.200.000</td></tr>
+<tr><td class="c-meta date">22/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Soporte para portátil, cuota 1 de 6</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Hogar</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 64.000</td></tr>
+<tr><td class="c-meta date">20/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Domicilio</span></a></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Domicilios</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 42.900</td></tr>
+<tr><td class="c-meta date">18/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>GMF 4x1000</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">GMF (4x1000)</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 4.800</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transferencia al bolsillo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Transferencia a Bolsillo</td><td class="c-meta">Manual</td><td class="c-amt num">−COP 300.000</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transferencia al bolsillo</span></a></th><td class="c-meta">Bolsillo</td><td class="c-meta">Transferencia desde Ahorros principal</td><td class="c-meta">Manual</td><td class="c-amt num">+COP 300.000</td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 12 a 50 de esta página sin dibujar</p>
+<nav class="pagination" aria-label="Páginas"><span class="pos">1 a 50 de 312</span><a class="control" href="#">Siguiente</a></nav>
+</div>
+</main>
+</div>
+</div>
+</div>
+
+<div class="frame frame--narrow">
+<div class="chrome"><span>Movimientos · Cuatro Finance</span><span>360 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-n1"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button" aria-haspopup="dialog">Menú</button>
+</header>
+<main class="content" id="m-n1" tabindex="-1">
+<h1 class="page-title">Movimientos</h1>
+<button class="control disclosure" type="button" aria-expanded="false" aria-controls="nm-n1">Nuevo movimiento</button>
+<div id="nm-n1" hidden></div>
+<button class="control disclosure filtros-trigger" type="button" aria-expanded="false" aria-controls="ff-n1">Filtros (1 activo)</button>
+<form class="filter-form is-closed block" id="ff-n1" method="get" action="#">
+<div class="field"><label class="field-label" for="fc-n1">Cuenta</label><select class="input w-sel" id="fc-n1"><option>Todas</option></select></div>
+<div class="field"><label class="field-label" for="fd-n1">Desde</label><input class="input w-date" id="fd-n1" type="text" value="01/11/2026" autocomplete="off" enterkeyhint="search"></div>
+<button class="control" type="submit">Filtrar</button>
+</form>
+<div class="stack stack--sm block">
+<div class="result"><p role="status">312 movimientos, desde 01/11/2026</p><a class="text-link text-link--secondary" href="#"><span>Quitar filtros</span></a></div>
+<div class="views"><a class="text-link" href="#" aria-current="page"><span>Lista</span></a><a class="text-link text-link--secondary" href="#"><span>Por categoría</span></a></div>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<caption class="vh">Movimientos</caption>
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Cuenta</th><th scope="col">Categoría</th><th scope="col">Fuente</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Almuerzo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Restaurantes</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 48.000</td></tr>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Suscripción de música</span></a></th><td class="c-meta">Ahorros USD</td><td class="c-meta">Suscripciones</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−USD 6,99</td></tr>
+<tr><td class="c-meta date">26/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Taxi</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transporte</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 35.000</td></tr>
+<tr><td class="c-meta date">25/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Mercado de la semana</span></a></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Mercado</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 182.400</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Pago Tarjeta 1</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-meta">Manual</td><td class="c-amt num">−COP 1.200.000</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Pago Tarjeta 1</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transferencia desde Ahorros principal</td><td class="c-meta">Manual</td><td class="c-amt num">+COP 1.200.000</td></tr>
+<tr><td class="c-meta date">22/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Soporte para portátil, cuota 1 de 6</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Hogar</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 64.000</td></tr>
+<tr><td class="c-meta date">20/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Domicilio</span></a></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Domicilios</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 42.900</td></tr>
+<tr><td class="c-meta date">18/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>GMF 4x1000</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">GMF (4x1000)</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 4.800</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transferencia al bolsillo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Transferencia a Bolsillo</td><td class="c-meta">Manual</td><td class="c-amt num">−COP 300.000</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transferencia al bolsillo</span></a></th><td class="c-meta">Bolsillo</td><td class="c-meta">Transferencia desde Ahorros principal</td><td class="c-meta">Manual</td><td class="c-amt num">+COP 300.000</td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 12 a 50 sin dibujar</p>
+<nav class="pagination" aria-label="Páginas"><span class="pos">1 a 50 de 312</span><a class="control" href="#">Siguiente</a></nav>
+</div>
+</main>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- 2. Nuevo movimiento open, above the filters -->
+<section class="mock-section" aria-label="Sección 2">
+<p class="mock-caption">2. Nuevo movimiento abierto, sobre los filtros</p>
+<p class="mock-note">Con Tarjeta 1 elegida, el formulario suma las cuotas, 1 por defecto, y la tasa EA de la compra, por defecto la de la tarjeta en esa fecha; el tipo dice su efecto en la cuenta elegida. La fecha trae hoy. El borde inicial en acento marca la divulgación abierta. La tasa 24,0 % EA es la cifra de ejemplo de Money display: el fixture no da la tasa de la tarjeta.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Movimientos · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w2"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w2">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w2">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w2">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w2">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w2" tabindex="-1">
+<h1 class="page-title">Movimientos</h1>
+<button class="control disclosure" type="button" aria-expanded="true" aria-controls="nm-w2">Nuevo movimiento</button>
+<form class="stack block" id="nm-w2" method="post" action="#">
+<div class="form-row">
+<div class="field"><label class="field-label" for="na-w2">Cuenta</label><select class="input w-account" id="na-w2"><option>Ahorros principal · Cuenta de ahorros · termina en 4321</option><option>Bolsillo · Cuenta de ahorros</option><option>Ahorros USD · Cuenta de ahorros</option><option selected>Tarjeta 1 · Tarjeta de crédito</option><option>Tarjeta 2 · Tarjeta de crédito</option><option>Crédito vehículo · Crédito</option><option>Hipoteca · Crédito hipotecario</option></select></div>
+<fieldset class="field"><legend class="field-label">Tipo</legend><p class="hint" id="nth-w2">En Tarjeta 1, un débito sube la deuda y un crédito la baja.</p><div class="choices"><label class="choice"><input type="radio" name="tipo-w2" checked aria-describedby="nth-w2"> Débito</label><label class="choice"><input type="radio" name="tipo-w2" aria-describedby="nth-w2"> Crédito</label></div></fieldset>
+<div class="field"><label class="field-label" for="nd-w2">Fecha</label><input class="input w-date" id="nd-w2" type="text" value="27/11/2026" autocomplete="off" required></div>
+<div class="field"><label class="field-label" for="nm-amt-w2">Monto</label><input class="input w-num" id="nm-amt-w2" type="text" inputmode="decimal" autocomplete="off"></div>
+<div class="field"><label class="field-label" for="nq-w2">Cuotas</label><input class="input w-small" id="nq-w2" type="text" inputmode="numeric" value="1" autocomplete="off"></div>
+<div class="field"><label class="field-label" for="nr-w2">Tasa EA</label><p class="hint" id="nrh-w2">Por defecto, la de Tarjeta 1 en la fecha de la compra.</p><div class="unit"><input class="input w-small" id="nr-w2" type="text" inputmode="decimal" value="24,0" autocomplete="off" aria-describedby="nrh-w2 nru-w2"><span class="secondary" id="nru-w2">% EA · 1,81 % mensual</span></div></div>
+</div>
+<div class="form-row">
+<div class="field"><label class="field-label" for="nx-w2">Descripción</label><input class="input w-text" id="nx-w2" type="text" autocomplete="off"></div>
+<div class="field"><label class="field-label" for="nk-w2">Categoría (opcional)</label><select class="input w-sel" id="nk-w2"><option>Sin categoría</option><option>Cuota de manejo</option><option>Domicilios</option><option>Efectivo</option><option>GMF (4x1000)</option><option>Hogar</option><option>Intereses ganados</option><option>Mercado</option><option>Restaurantes</option><option>Ropa</option><option>Salud</option><option>Suscripciones</option><option>Transporte</option></select></div>
+</div>
+<div class="field"><label class="field-label" for="nn-w2">Notas (opcional)</label><textarea class="input w-notes" id="nn-w2"></textarea></div>
+<button class="control" type="submit">Guardar</button>
+</form>
+<button class="control disclosure filtros-trigger" type="button" aria-expanded="false" aria-controls="ff-w2">Filtros (1 activo)</button>
+<form class="filter-form is-closed block" id="ff-w2" method="get" action="#">
+<div class="field"><label class="field-label" for="fc-w2">Cuenta</label><select class="input w-sel" id="fc-w2"><option>Todas</option><option>Ahorros principal</option><option>Bolsillo</option><option>Ahorros USD</option><option>Cripto</option><option>Tarjeta 1</option><option>Tarjeta 2</option><option>Crédito vehículo</option><option>Hipoteca</option></select></div>
+<div class="field"><label class="field-label" for="fk-w2">Categoría</label><select class="input w-sel" id="fk-w2"><option>Todas</option><option>Sin categoría</option></select></div>
+<fieldset class="field"><legend class="field-label">Fechas</legend><div class="range"><div class="field"><label class="field-label" for="fd-w2">Desde</label><input class="input w-date" id="fd-w2" type="text" value="01/11/2026" autocomplete="off" enterkeyhint="search"></div><div class="field"><label class="field-label" for="fh-w2">Hasta</label><input class="input w-date" id="fh-w2" type="text" autocomplete="off" enterkeyhint="search"></div></div></fieldset>
+<fieldset class="field"><legend class="field-label">Monto</legend><p class="hint" id="fmh-w2">Sin signo, en COP a la tasa fijada de cada movimiento.</p><div class="range"><div class="field"><label class="field-label" for="fmn-w2">Mínimo</label><input class="input w-num" id="fmn-w2" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w2"></div><div class="field"><label class="field-label" for="fmx-w2">Máximo</label><input class="input w-num" id="fmx-w2" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w2"></div></div></fieldset>
+<div class="field"><label class="field-label" for="fs-w2">Fuente</label><select class="input w-sel" id="fs-w2"><option>Todas</option><option>Manual</option><option>Claude</option><option>Importación</option><option>claude.ai web</option><option>Claude Desktop</option><option>Claude Code · Revocado</option></select></div>
+<div class="field"><label class="field-label" for="fe-w2">Estado</label><select class="input w-sel" id="fe-w2"><option selected>Sin anulados</option><option>Con anulados</option></select></div>
+<div class="field"><label class="field-label" for="ft-w2">Descripción o notas</label><input class="input w-text" id="ft-w2" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div>
+<button class="control" type="submit">Filtrar</button>
+</form>
+<div class="stack stack--sm block">
+<div class="result"><p role="status">312 movimientos, desde 01/11/2026</p><a class="text-link text-link--secondary" href="#"><span>Quitar filtros</span></a></div>
+<div class="views"><a class="text-link" href="#" aria-current="page"><span>Lista</span></a><a class="text-link text-link--secondary" href="#"><span>Por categoría</span></a></div>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<caption class="vh">Movimientos</caption>
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Cuenta</th><th scope="col">Categoría</th><th scope="col">Fuente</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Almuerzo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Restaurantes</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 48.000</td></tr>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Suscripción de música</span></a></th><td class="c-meta">Ahorros USD</td><td class="c-meta">Suscripciones</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−USD 6,99</td></tr>
+<tr><td class="c-meta date">26/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Taxi</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transporte</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 35.000</td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 4 a 50 y la paginación sin dibujar, como en la sección 1</p>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 3. Por categoría -->
+<section class="mock-section" aria-label="Sección 3">
+<p class="mock-caption">3. Por categoría</p>
+<p class="mock-note">La misma pantalla con Por categoría marcado como vista actual. Usa el filtro desde 15/11/2026, cuyo resultado cabe entero en el fixture, para que cada total salga de cifras dadas: los 312 movimientos de la sección 1 no tienen totales en el fixture. Ordenada por monto, en COP a tasas fijadas; la línea de arriba dice que las transferencias quedan fuera. Cada nombre filtra la lista por su categoría. Sin categoría no aparece porque el resultado no tiene gasto sin categoría.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Movimientos · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w3"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w3">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w3">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w3">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w3">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w3" tabindex="-1">
+<h1 class="page-title">Movimientos</h1>
+<button class="control disclosure" type="button" aria-expanded="false" aria-controls="nm-w3">Nuevo movimiento</button>
+<div id="nm-w3" hidden></div>
+<button class="control disclosure filtros-trigger" type="button" aria-expanded="false" aria-controls="ff-w3">Filtros (1 activo)</button>
+<form class="filter-form is-closed block" id="ff-w3" method="get" action="#">
+<div class="field"><label class="field-label" for="fc-w3">Cuenta</label><select class="input w-sel" id="fc-w3"><option>Todas</option><option>Ahorros principal</option><option>Bolsillo</option><option>Ahorros USD</option><option>Cripto</option><option>Tarjeta 1</option><option>Tarjeta 2</option><option>Crédito vehículo</option><option>Hipoteca</option></select></div>
+<div class="field"><label class="field-label" for="fk-w3">Categoría</label><select class="input w-sel" id="fk-w3"><option>Todas</option><option>Sin categoría</option></select></div>
+<fieldset class="field"><legend class="field-label">Fechas</legend><div class="range"><div class="field"><label class="field-label" for="fd-w3">Desde</label><input class="input w-date" id="fd-w3" type="text" value="15/11/2026" autocomplete="off" enterkeyhint="search"></div><div class="field"><label class="field-label" for="fh-w3">Hasta</label><input class="input w-date" id="fh-w3" type="text" autocomplete="off" enterkeyhint="search"></div></div></fieldset>
+<fieldset class="field"><legend class="field-label">Monto</legend><p class="hint" id="fmh-w3">Sin signo, en COP a la tasa fijada de cada movimiento.</p><div class="range"><div class="field"><label class="field-label" for="fmn-w3">Mínimo</label><input class="input w-num" id="fmn-w3" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w3"></div><div class="field"><label class="field-label" for="fmx-w3">Máximo</label><input class="input w-num" id="fmx-w3" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w3"></div></div></fieldset>
+<div class="field"><label class="field-label" for="fs-w3">Fuente</label><select class="input w-sel" id="fs-w3"><option>Todas</option><option>Manual</option><option>Claude</option><option>Importación</option><option>claude.ai web</option><option>Claude Desktop</option><option>Claude Code · Revocado</option></select></div>
+<div class="field"><label class="field-label" for="fe-w3">Estado</label><select class="input w-sel" id="fe-w3"><option selected>Sin anulados</option><option>Con anulados</option></select></div>
+<div class="field"><label class="field-label" for="ft-w3">Descripción o notas</label><input class="input w-text" id="ft-w3" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div>
+<button class="control" type="submit">Filtrar</button>
+</form>
+<div class="stack stack--sm block">
+<div class="result"><p role="status">11 movimientos, desde 15/11/2026</p><a class="text-link text-link--secondary" href="#"><span>Quitar filtros</span></a></div>
+<div class="views"><a class="text-link text-link--secondary" href="#"><span>Lista</span></a><a class="text-link" href="#" aria-current="page"><span>Por categoría</span></a></div>
+<p class="order">Por monto, de mayor a menor</p>
+<p class="leaves-out">No incluye las transferencias: 4 movimientos.</p>
+<table class="table restack">
+<caption class="vh">Gasto por categoría</caption>
+<thead><tr><th scope="col">Categoría</th><th scope="col" class="num">Movimientos</th><th scope="col" class="num">Gasto</th></tr></thead>
+<tbody>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Mercado</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 182.400</td></tr>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Hogar</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 64.000</td></tr>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Restaurantes</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 48.000</td></tr>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Domicilios</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 42.900</td></tr>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transporte</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 35.000</td></tr>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Suscripciones</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 27.610<span class="fresh">TRM del 27/11/2026</span></td></tr>
+<tr><th scope="row" class="c-desc"><a class="row-link" href="#"><span>GMF (4x1000)</span></a></th><td class="c-meta num">1</td><td class="c-amt num">COP 4.800</td></tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 4. Movimiento: the taxi on Tarjeta 1 -->
+<section class="mock-section" aria-label="Sección 4">
+<p class="mock-caption">4. Movimiento: el taxi en Tarjeta 1</p>
+<p class="mock-note">El título es la descripción guardada, sin pasar a mayúsculas. La cuenta, el tipo y la moneda no cambian y se leen como texto; se editan descripción, categoría, fecha, monto y notas, y Guardar actúa de una vez. Siguen Anular, la regla que puso Transporte (su texto lleva a Categorías y reglas), la fuente y el historial de cambios con su Deshacer. Sin transferencia ni tasa pendiente, esas dos partes no se muestran. En la navegación, Movimientos lleva la marca con aria-current="true".</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Taxi · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w4"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w4">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w4">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#" aria-current="true"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w4">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w4">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w4" tabindex="-1">
+<h1 class="page-title stored">Taxi</h1>
+<form class="stack block" method="post" action="#">
+<dl class="facts">
+<div><dt>Cuenta</dt><dd>Tarjeta 1</dd></div>
+<div><dt>Tipo</dt><dd>Débito</dd></div>
+<div><dt>Moneda</dt><dd>COP</dd></div>
+</dl>
+<div class="form-row">
+<div class="field"><label class="field-label" for="ex-w4">Descripción</label><input class="input w-text" id="ex-w4" type="text" value="Taxi" autocomplete="off"></div>
+<div class="field"><label class="field-label" for="ek-w4">Categoría</label><select class="input w-sel" id="ek-w4"><option>Sin categoría</option><option>Cuota de manejo</option><option>Domicilios</option><option>Efectivo</option><option>GMF (4x1000)</option><option>Hogar</option><option>Intereses ganados</option><option>Mercado</option><option>Restaurantes</option><option>Ropa</option><option>Salud</option><option>Suscripciones</option><option selected>Transporte</option></select></div>
+<div class="field"><label class="field-label" for="ed-w4">Fecha</label><input class="input w-date" id="ed-w4" type="text" value="26/11/2026" autocomplete="off"></div>
+<div class="field"><label class="field-label" for="em-w4">Monto</label><input class="input w-num" id="em-w4" type="text" inputmode="decimal" value="35.000" autocomplete="off"></div>
+</div>
+<div class="field"><label class="field-label" for="en-w4">Notas (opcional)</label><textarea class="input w-notes" id="en-w4"></textarea></div>
+<button class="control" type="submit">Guardar</button>
+</form>
+<button class="control" type="button">Anular</button>
+<section class="stack stack--sm block" aria-labelledby="sr-w4">
+<h2 class="section-heading" id="sr-w4">Regla</h2>
+<ul class="block"><li class="list-row"><a class="text-link" href="#"><span>taxi</span></a><span class="secondary">Transporte</span></li></ul>
+</section>
+<section class="stack stack--sm block" aria-labelledby="sf-w4">
+<h2 class="section-heading" id="sf-w4">Fuente</h2>
+<p>Claude Desktop</p>
+</section>
+<section class="stack stack--sm block" aria-labelledby="sh-w4">
+<h2 class="section-heading" id="sh-w4">Historial de cambios</h2>
+<p class="order">Más recientes primero</p>
+<table class="table">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Fuente</th><th scope="col">Herramienta</th><th scope="col">Entradas</th><th scope="col">Cambio</th><th scope="col"><span class="vh">Deshacer</span></th></tr></thead>
+<tbody>
+<tr><th scope="row" class="nw" id="h-w4-1">26/11/2026 19:42</th><td class="nw">Claude Desktop</td><td class="nw">registrar movimiento</td><td class="secondary wrap">cuenta: Tarjeta 1, fecha: 26/11/2026, monto: 35.000, moneda: COP, descripción: Taxi</td><td class="wrap"><span class="label secondary">Después</span><span class="sub">Tarjeta 1, Transporte, <span class="nw">−COP 35.000</span></span></td><td class="num"><a class="text-link" href="#" aria-describedby="h-w4-1"><span>Deshacer</span></a></td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 5. Movimiento after a plain void -->
+<section class="mock-section" aria-label="Sección 5">
+<p class="mock-caption">5. Movimiento después de Anular</p>
+<p class="mock-note">Una anulación simple actúa de una vez: la línea de estado toma el lugar de Anular, con Deshacer aparte, que abre la página Deshacer de esa escritura y nunca deshace en el acto; el foco cae en ella. El registro se lee Anulado, con la descripción y el monto tachados; ya no hay edición ni Anular, salvo las notas, que siguen editables. El historial suma la anulación, que también se puede deshacer. UJ-6 llega al mismo Anulado por el Deshacer del registro.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Taxi · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w5"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w5">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w5">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#" aria-current="true"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w5">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w5">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w5" tabindex="-1">
+<div class="title-row"><h1 class="page-title stored">Taxi</h1><span class="mark">Anulado</span></div>
+<dl class="facts">
+<div><dt>Cuenta</dt><dd>Tarjeta 1</dd></div>
+<div><dt>Tipo</dt><dd>Débito</dd></div>
+<div><dt>Moneda</dt><dd>COP</dd></div>
+<div><dt>Descripción</dt><dd><s>Taxi</s></dd></div>
+<div><dt>Categoría</dt><dd>Transporte</dd></div>
+<div><dt>Fecha</dt><dd>26/11/2026</dd></div>
+<div><dt>Monto</dt><dd><s>−COP 35.000</s></dd></div>
+</dl>
+<form class="stack block" method="post" action="#">
+<div class="field"><label class="field-label" for="en-w5">Notas (opcional)</label><textarea class="input w-notes" id="en-w5"></textarea></div>
+<button class="control" type="submit">Guardar</button>
+</form>
+<div class="status-line"><p role="status">Movimiento anulado.</p><a class="text-link text-link--secondary" href="#"><span>Deshacer</span></a></div>
+<section class="stack stack--sm block" aria-labelledby="sr-w5">
+<h2 class="section-heading" id="sr-w5">Regla</h2>
+<ul class="block"><li class="list-row"><a class="text-link" href="#"><span>taxi</span></a><span class="secondary">Transporte</span></li></ul>
+</section>
+<section class="stack stack--sm block" aria-labelledby="sf-w5">
+<h2 class="section-heading" id="sf-w5">Fuente</h2>
+<p>Claude Desktop</p>
+</section>
+<section class="stack stack--sm block" aria-labelledby="sh-w5">
+<h2 class="section-heading" id="sh-w5">Historial de cambios</h2>
+<p class="order">Más recientes primero</p>
+<table class="table">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Fuente</th><th scope="col">Herramienta</th><th scope="col">Entradas</th><th scope="col">Cambio</th><th scope="col"><span class="vh">Deshacer</span></th></tr></thead>
+<tbody>
+<tr><th scope="row" class="nw" id="h-w5-1">27/11/2026 21:30</th><td>Manual</td><td></td><td></td><td class="wrap"><span class="label secondary">Después</span><span class="sub">Anulado</span></td><td class="num"><a class="text-link" href="#" aria-describedby="h-w5-1"><span>Deshacer</span></a></td></tr>
+<tr><th scope="row" class="nw" id="h-w5-2">26/11/2026 19:42</th><td class="nw">Claude Desktop</td><td class="nw">registrar movimiento</td><td class="secondary wrap">cuenta: Tarjeta 1, fecha: 26/11/2026, monto: 35.000, moneda: COP, descripción: Taxi</td><td class="wrap"><span class="label secondary">Después</span><span class="sub">Tarjeta 1, Transporte, <span class="nw">−COP 35.000</span></span></td><td class="num"><a class="text-link" href="#" aria-describedby="h-w5-2"><span>Deshacer</span></a></td></tr>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 6. The feed with voided rows shown -->
+<section class="mock-section" aria-label="Sección 6">
+<p class="mock-caption">6. La lista con los anulados a la vista</p>
+<p class="mock-note">Tras la anulación de la sección 5, el filtro Estado en Con anulados muestra el taxi y el Domicilio que Mariana registró a mano y anuló el 21/11/2026, antes de que Claude Desktop registrara el mismo cargo (el deshacer de la sección 3 de key-conexiones.html): cada uno se lee Anulado, con la descripción y el monto tachados en su propio color, y sigue siendo el destino de su fila. La línea de resultado nombra los dos filtros activos y el conteo incluye los dos anulados.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Movimientos · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w6"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w6">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w6">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w6">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w6">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w6" tabindex="-1">
+<h1 class="page-title">Movimientos</h1>
+<button class="control disclosure" type="button" aria-expanded="false" aria-controls="nm-w6">Nuevo movimiento</button>
+<div id="nm-w6" hidden></div>
+<button class="control disclosure filtros-trigger" type="button" aria-expanded="false" aria-controls="ff-w6">Filtros (2 activos)</button>
+<form class="filter-form is-closed block" id="ff-w6" method="get" action="#">
+<div class="field"><label class="field-label" for="fc-w6">Cuenta</label><select class="input w-sel" id="fc-w6"><option>Todas</option><option>Ahorros principal</option><option>Bolsillo</option><option>Ahorros USD</option><option>Cripto</option><option>Tarjeta 1</option><option>Tarjeta 2</option><option>Crédito vehículo</option><option>Hipoteca</option></select></div>
+<div class="field"><label class="field-label" for="fk-w6">Categoría</label><select class="input w-sel" id="fk-w6"><option>Todas</option><option>Sin categoría</option></select></div>
+<fieldset class="field"><legend class="field-label">Fechas</legend><div class="range"><div class="field"><label class="field-label" for="fd-w6">Desde</label><input class="input w-date" id="fd-w6" type="text" value="01/11/2026" autocomplete="off" enterkeyhint="search"></div><div class="field"><label class="field-label" for="fh-w6">Hasta</label><input class="input w-date" id="fh-w6" type="text" autocomplete="off" enterkeyhint="search"></div></div></fieldset>
+<fieldset class="field"><legend class="field-label">Monto</legend><p class="hint" id="fmh-w6">Sin signo, en COP a la tasa fijada de cada movimiento.</p><div class="range"><div class="field"><label class="field-label" for="fmn-w6">Mínimo</label><input class="input w-num" id="fmn-w6" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w6"></div><div class="field"><label class="field-label" for="fmx-w6">Máximo</label><input class="input w-num" id="fmx-w6" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="search" aria-describedby="fmh-w6"></div></div></fieldset>
+<div class="field"><label class="field-label" for="fs-w6">Fuente</label><select class="input w-sel" id="fs-w6"><option>Todas</option><option>Manual</option><option>Claude</option><option>Importación</option><option>claude.ai web</option><option>Claude Desktop</option><option>Claude Code · Revocado</option></select></div>
+<div class="field"><label class="field-label" for="fe-w6">Estado</label><select class="input w-sel" id="fe-w6"><option>Sin anulados</option><option selected>Con anulados</option></select></div>
+<div class="field"><label class="field-label" for="ft-w6">Descripción o notas</label><input class="input w-text" id="ft-w6" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search"></div>
+<button class="control" type="submit">Filtrar</button>
+</form>
+<div class="stack stack--sm block">
+<div class="result"><p role="status">313 movimientos, desde 01/11/2026, con anulados</p><a class="text-link text-link--secondary" href="#"><span>Quitar filtros</span></a></div>
+<div class="views"><a class="text-link" href="#" aria-current="page"><span>Lista</span></a><a class="text-link text-link--secondary" href="#"><span>Por categoría</span></a></div>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<caption class="vh">Movimientos</caption>
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Cuenta</th><th scope="col">Categoría</th><th scope="col">Fuente</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Almuerzo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Restaurantes</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 48.000</td></tr>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Suscripción de música</span></a></th><td class="c-meta">Ahorros USD</td><td class="c-meta">Suscripciones</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−USD 6,99</td></tr>
+<tr><td class="c-meta date">26/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span><s>Taxi</s></span></a> <span class="mark">Anulado</span></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transporte</td><td class="c-meta">Claude Desktop</td><td class="c-amt num"><s>−COP 35.000</s></td></tr>
+<tr><td class="c-meta date">25/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Mercado de la semana</span></a></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Mercado</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 182.400</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Pago Tarjeta 1</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-meta">Manual</td><td class="c-amt num">−COP 1.200.000</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Pago Tarjeta 1</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Transferencia desde Ahorros principal</td><td class="c-meta">Manual</td><td class="c-amt num">+COP 1.200.000</td></tr>
+<tr><td class="c-meta date">22/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Soporte para portátil, cuota 1 de 6</span></a></th><td class="c-meta">Tarjeta 1</td><td class="c-meta">Hogar</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 64.000</td></tr>
+<tr><td class="c-meta date">20/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Domicilio</span></a></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Domicilios</td><td class="c-meta">Claude Desktop</td><td class="c-amt num">−COP 42.900</td></tr>
+<tr><td class="c-meta date">20/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span><s>Domicilio</s></span></a> <span class="mark">Anulado</span></th><td class="c-meta">Tarjeta 2</td><td class="c-meta">Domicilios</td><td class="c-meta">Manual</td><td class="c-amt num"><s>−COP 42.900</s></td></tr>
+<tr><td class="c-meta date">18/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>GMF 4x1000</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">GMF (4x1000)</td><td class="c-meta">Importación</td><td class="c-amt num">−COP 4.800</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transferencia al bolsillo</span></a></th><td class="c-meta">Ahorros principal</td><td class="c-meta">Transferencia a Bolsillo</td><td class="c-meta">Manual</td><td class="c-amt num">−COP 300.000</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc"><a class="row-link" href="#"><span>Transferencia al bolsillo</span></a></th><td class="c-meta">Bolsillo</td><td class="c-meta">Transferencia desde Ahorros principal</td><td class="c-meta">Manual</td><td class="c-amt num">+COP 300.000</td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 13 a 50 de esta página sin dibujar</p>
+<nav class="pagination" aria-label="Páginas"><span class="pos">1 a 50 de 313</span><a class="control" href="#">Siguiente</a></nav>
+</div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Importar · pantallas clave</title>
+<style>
+/*
+  Key screen mock for the UX step of 2026-11-27, Release 1: Importar, following G1 (upload, mapping
+  on first use, preview, confirm) and G2 (the preview's outcome groups). Mariana's fictional ledger
+  from the shared brief's fixture: the import is UJ-5's XLS export of Ahorros principal, 41 rows.
+  EXPERIENCE.md and DESIGN.md win on any conflict.
+
+  Governing spine sections
+    EXPERIENCE.md, Screens: Importar (content 1 to 5, components, actions). Information
+      Architecture: navigation groups, page titles.
+    EXPERIENCE.md, Component Patterns rows: app-header, wordmark, sidebar-nav, nav-link, group-label,
+      skip-link, page-title, section-heading, field, checkbox radio, control, drop-zone,
+      mapping-form, data-table, stacked-row, preview-group, amount, count, result-line, pagination,
+      notice, status-line, text-link.
+    EXPERIENCE.md, State Patterns: Global rules (Results, Empty: a section with nothing to show is
+      omitted, Errors, Writes and changed pages); Surface walk rows for Importar (Mapping needed,
+      Preview, Confirmed, Rejected).
+    EXPERIENCE.md: Interaction Primitives (Input, Focus, Forms, Writes A6 to A8 and A12, Drop zone,
+      Status lines); Money display (Formats, The sign rule, Transfers, Amount bounds and R-13); Voice
+      and Tone (V1 to V4, Fixed strings, Screen strings for Importar, Ordered lists, R-13 refusals);
+      Key Flows UJ-5 S1 to S4 and its failure path.
+    DESIGN.md: frontmatter tokens; Typography; Layout and Spacing (The shell, The one breakpoint,
+      Dense rows); Shapes; the Components entries for drop-zone, mapping-form, preview-group,
+      data-table, stacked-row, notice, status-line, control, field, checkbox radio, count.
+    .memlog.md: G1, G2, G3; calls 1a, 2a to 2e, 3a, 3c, 3d, 4b, 4d, 4e, 6a, 7b, 7c; V1 to V4; A8,
+      A12, A13, A14; the F-10 fix; Composition 1 and 7 (L173, L179: the preview's column headers,
+      Registrar como nuevo, finished steps kept above the next, the three-outcome result line).
+
+  Hex values, the contract's token roles as reference renders (the app reads var(--token-*) only):
+    bg #060509, bg-raised #0d0c13, text #eeeef2, text-secondary #98979f, border #282830,
+    border-interactive #656471, accent #8f7ef0, accent-hover #ada1ff, focus #c6bdff.
+
+  Mock conventions: a frame class stands in for the 47.5em shell media query; rows and the mapping
+  answer a real container query at 47.5em. The sticky header and sidebar are drawn at rest. A band
+  in the frame chrome's style marks what the mock leaves out. The raw file uses the convention where
+  debits come positive, so its first rows need no sign; the preview prints the true minus. Rows the
+  fixture does not define (the transfer side, the two possible duplicates, the drawn duplicate) are
+  made up for this mock, as Mariana's. Pickers carry each account's type and masked number (A9),
+  in the type words of key-cuentas.html.
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: .6875rem; --t-2xs: .75rem; --t-sm: .875rem; --t-base: 1rem; --t-md: 1.25rem; --t-lg: 1.5625rem;
+  --s-2xs: .25rem; --s-xs: .5rem; --s-sm: .75rem; --s-md: 1rem; --s-lg: 1.5rem; --s-xl: 2.5rem; --s-2xl: 4rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --hair: 1px; --emphasis: 2px; --ring: 2px; --ring-offset: 3px;
+  --dur-micro: 120ms; --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--token-bg); }
+body { color: var(--token-text); font-family: var(--font-body); font-size: var(--t-sm); line-height: 1.6; font-variant-numeric: tabular-nums; padding: var(--s-xl) var(--s-lg) var(--s-2xl); }
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible { outline: var(--ring) solid var(--token-focus); outline-offset: var(--ring-offset); }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+fieldset { border: 0; min-width: 0; }
+legend { padding: 0; }
+
+/* Label role: mono, 11px, tracked, uppercase by the stylesheet */
+.label, .field-label, .group-label, .chrome, .cut, .table thead th, .raw-caption {
+  font-family: var(--font-mono); font-size: var(--t-3xs); font-weight: 400; line-height: 1.4;
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.secondary, .hint, .field-label, .order, .raw-caption, .result { color: var(--token-text-secondary); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { overflow-wrap: anywhere; }
+.nw { white-space: nowrap; }
+
+/* The mock sheet around the frames */
+.mock-head { max-width: 50rem; }
+.mock-title { margin-top: var(--s-xs); font-family: var(--font-display); font-weight: 800; font-size: var(--t-lg); line-height: 1.1; }
+.mock-lede, .mock-note { margin-top: var(--s-xs); max-width: 46rem; color: var(--token-text-secondary); }
+.mock-section { margin-top: var(--s-xl); padding-top: var(--s-xl); border-top: var(--hair) solid var(--token-border); }
+.mock-caption { font-family: var(--font-display); font-weight: 700; font-size: var(--t-md); line-height: 1.2; }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-xl); margin-top: var(--s-lg); }
+.frame { flex: none; border: var(--hair) solid var(--token-border); background: var(--token-bg); }
+.frame--wide { width: 1442px; --pad: 4rem; }      /* page-pad clamp(1.25rem, 5vw, 4rem) at a 1440 viewport */
+.frame--narrow { width: 362px; --pad: 1.25rem; }  /* the same token at a 360 viewport */
+.chrome { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--s-md); padding: var(--s-xs) var(--s-md); background: var(--token-bg-raised); border-bottom: var(--hair) solid var(--token-border); color: var(--token-text-secondary); }
+.cut { align-self: stretch; padding: var(--s-xs) var(--s-md); background: var(--token-bg-raised); border-block: var(--hair) solid var(--token-border); color: var(--token-text-secondary); text-align: center; }
+
+/* Shell */
+.app { position: relative; }
+.skip-link { position: absolute; z-index: 600; inset-inline-start: var(--s-md); top: var(--s-xs); display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: var(--s-md); background: var(--token-bg-raised); font-family: var(--font-mono); font-size: var(--t-2xs); letter-spacing: .09em; text-transform: uppercase; }
+.skip-link:not(:focus) { width: 1px; height: 1px; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link span { border-bottom: var(--hair) solid var(--token-border-interactive); }
+.app-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-xs) var(--s-md); padding: var(--s-xs) var(--pad); background: var(--token-bg); border-bottom: var(--hair) solid var(--token-border); }
+.wordmark { display: inline-flex; align-items: center; min-height: var(--tap); font-family: var(--font-display); font-weight: 800; font-stretch: 75%; font-size: var(--t-sm); line-height: 1.1; letter-spacing: -0.015em; text-transform: uppercase; }
+.wordmark span { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); }
+.sidebar { padding: var(--s-lg) var(--s-sm); border-inline-end: var(--hair) solid var(--token-border); }
+.group-label { padding-bottom: var(--s-xs); border-bottom: var(--hair) solid var(--token-border); color: var(--token-text-secondary); }
+.nav-list { margin-top: var(--s-2xs); }
+.nav-list + .group-label { margin-top: var(--s-lg); }
+.nav-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-sm); min-height: var(--tap); padding-inline: var(--s-sm); font-family: var(--font-mono); font-size: var(--t-2xs); line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; touch-action: manipulation; }
+.nav-text { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.nav-link[aria-current] .nav-text { padding-bottom: 0; border-bottom: var(--emphasis) solid var(--token-accent); }
+.content { container-type: inline-size; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-lg); padding: var(--s-lg) var(--pad) var(--s-xl); }
+
+/* Headings */
+.page-title { font-family: var(--font-display); font-weight: 700; font-stretch: 85%; font-size: var(--t-lg); line-height: 1.1; letter-spacing: -0.03em; text-transform: uppercase; }
+.section-heading { font-family: var(--font-display); font-weight: 700; font-stretch: 85%; font-size: var(--t-md); line-height: 1.1; letter-spacing: -0.03em; text-transform: uppercase; }
+
+/* Controls and links */
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: var(--hair) solid var(--token-border-interactive); color: var(--token-text); font-family: var(--font-mono); font-size: var(--t-2xs); line-height: 1.4; letter-spacing: .14em; text-transform: uppercase; text-align: center; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.text-link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; }
+.text-link span { padding-bottom: 1px; border-bottom: var(--hair) solid var(--token-border-interactive); }
+.text-link--secondary { color: var(--token-text-secondary); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--s-lg); }
+@media (hover: hover) and (pointer: fine) {
+  .control { transition: border-color var(--dur-micro) var(--ease-toggle); }
+  .control:hover { border-color: var(--token-accent-hover); }
+  .nav-link:hover .nav-text, .wordmark:hover span, .text-link:hover span { border-bottom-color: var(--token-accent-hover); }
+}
+
+/* Fields */
+.field { display: flex; flex-direction: column; gap: var(--s-2xs); min-width: 0; }
+.hint { max-width: 46ch; }
+.input { min-height: var(--tap); max-width: 100%; padding: var(--s-xs) var(--s-sm); background: var(--token-bg); border: var(--hair) solid var(--token-border-interactive); color: var(--token-text); font-size: var(--t-sm); line-height: 1.6; }
+@media (pointer: coarse) { .input { font-size: var(--t-base); } }
+.range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-sm); }
+.choices { display: flex; flex-direction: column; }
+.choice { display: inline-flex; align-items: center; gap: var(--s-xs); min-height: var(--tap); cursor: pointer; }
+.choice input { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-content: center; width: var(--s-md); height: var(--s-md); border: var(--hair) solid var(--token-border-interactive); background: none; }
+.choice input:checked::before { content: ""; width: .5rem; height: .5rem; border: .25rem solid var(--token-text); }
+.w-account { inline-size: 20rem; } .w-small { inline-size: 5rem; } .w-cat { inline-size: 12rem; }
+
+/* Steps, drop zone, mapping, notice, status line */
+.step { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-md); }
+.drop-zone { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-sm); padding: var(--s-lg); border: var(--hair) solid var(--token-border-interactive); }
+.pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-xs) var(--s-lg); }
+.file-label { position: relative; }
+.file-label:has(:focus-visible) { outline: var(--ring) solid var(--token-focus); outline-offset: var(--ring-offset); }
+.mapping { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-xl); }
+.mapping-form { display: flex; flex-direction: column; align-items: stretch; gap: var(--s-md); }
+.mapping-form > .field > .input { inline-size: 100%; }
+.mapping-form > .control { align-self: flex-start; }
+.raw-caption { caption-side: top; text-align: start; padding-bottom: var(--s-xs); }
+.notice { max-width: calc(46ch + 2 * var(--s-md)); padding: var(--s-sm) var(--s-md); border: var(--hair) solid var(--token-border-interactive); overflow-wrap: anywhere; }
+.result, .status-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-lg); }
+.result p, .status-line p { overflow-wrap: anywhere; }
+.group { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-xs); }
+.group + .group { margin-top: var(--s-md); }
+.group > table, .group > .cut { align-self: stretch; }
+
+/* Data table, and its stacked form below a 47.5em container */
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: var(--s-sm); text-align: start; vertical-align: baseline; border-bottom: var(--hair) solid var(--token-border); }
+.table thead th { color: var(--token-text-secondary); background: var(--token-bg); vertical-align: bottom; }
+.table tbody th { font-weight: 400; }
+.table .num { text-align: end; }
+.table .input { min-height: var(--tap); }
+.c-desc { overflow-wrap: anywhere; }
+@container (width >= 47.5em) {
+  .mapping { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); align-items: start; }
+  .table .c-amt, .table .date { white-space: nowrap; }
+  .table tbody tr:focus-within { background: var(--token-bg-raised); }
+}
+@container (width >= 47.5em) {
+  @media (hover: hover) and (pointer: fine) { .table tbody tr:hover { background: var(--token-bg-raised); } }
+}
+@container (width < 47.5em) {
+  .restack, .restack tbody, .restack tr, .restack th, .restack td { display: block; }
+  .restack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .restack tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s-xs); padding-block: var(--s-sm); border-bottom: var(--hair) solid var(--token-border); }
+  .restack th, .restack td { padding: 0; border: 0; }
+  .restack .c-desc { order: 1; flex: 1 1 0; min-width: 0; }
+  .restack .c-amt { order: 2; flex: none; text-align: end; }
+  .restack tr::before { content: ""; order: 3; flex-basis: 100%; }
+  .restack .c-meta { order: 4; color: var(--token-text-secondary); }
+  .restack .c-meta ~ .c-meta::before { content: "· "; content: "· " / ""; }
+  .restack .c-act { order: 5; flex-basis: 100%; padding-top: var(--s-xs); }
+  .restack .c-field { order: 5; flex-basis: 100%; padding-top: var(--s-xs); }
+  .restack .c-field .input { inline-size: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header class="mock-head">
+<p class="label secondary">Cuatro Finance · diseño UX · Release 1 · 27/11/2026</p>
+<p class="mock-title">Importar</p>
+<p class="mock-lede">Pantallas clave dibujadas desde EXPERIENCE.md y DESIGN.md, que ganan ante este mock. Datos ficticios de Mariana, la protagonista inventada del PRD: ninguna cifra es real. Es UJ-5, la exportación XLS del mes de Ahorros principal, con 41 filas. Los pasos siguen G1 y quedan en la página hasta confirmar; una franja con el estilo del marco señala lo que el mock no dibuja.</p>
+</header>
+
+<!-- 1. Archivo: the account and the drop zone -->
+<section class="mock-section" aria-label="Sección 1">
+<p class="mock-caption">1. Archivo: la cuenta y la zona para soltar</p>
+<p class="mock-note">Primera importación de Ahorros principal, elegida en el campo Cuenta, que solo ofrece cuentas activas. La zona acepta un archivo soltado y su línea avisa que se lee en cuanto se elige; Elegir archivo es su única alternativa de puntero y su única parada de tabulación: una etiqueta con forma de control, atada al input nativo oculto pero enfocable, con el anillo de foco en la etiqueta. Sin lotes en espera, no hay lista sobre la zona.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Importar · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w1"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w1">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w1">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w1">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w1">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w1" tabindex="-1">
+<h1 class="page-title">Importar</h1>
+<section class="step" aria-labelledby="st1-w1">
+<h2 class="section-heading" id="st1-w1" tabindex="-1">Archivo</h2>
+<div class="field"><label class="field-label" for="acc-w1">Cuenta</label><select class="input w-account" id="acc-w1"><option selected>Ahorros principal · Cuenta de ahorros · termina en 4321</option><option>Bolsillo · Cuenta de ahorros</option><option>Ahorros USD · Cuenta de ahorros</option><option>Tarjeta 1 · Tarjeta de crédito</option><option>Tarjeta 2 · Tarjeta de crédito</option><option>Crédito vehículo · Crédito</option><option>Hipoteca · Crédito hipotecario</option></select></div>
+<div class="drop-zone">
+<p id="dzl-w1">Suelta el archivo aquí o elige uno. Se lee en cuanto lo eliges.</p>
+<p class="hint" id="dzh-w1">Hasta 10 MB o 5.000 filas.</p>
+<div class="pick"><label class="control file-label">Elegir archivo<input class="vh" type="file" aria-describedby="dzl-w1 dzh-w1"></label></div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 2. Columnas: the first-use mapping beside the raw rows -->
+<section class="mock-section" aria-label="Sección 2">
+<p class="mock-caption">2. Columnas, en el primer uso</p>
+<p class="mock-note">Con el archivo leído, el paso Archivo muestra su nombre junto a Elegir archivo y el foco pasa al encabezado Columnas. El formulario de columnas va primero y, a su lado, las primeras filas del archivo tal como vienen, sin formato ni cambio de mayúsculas. El banco exporta los débitos en positivo y con decimales; la vista previa los muestra con su signo y sin ,00. El mapeo se guarda para esta cuenta, así que el próximo archivo salta este paso.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Importar · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w2"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w2">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w2">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w2">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w2">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w2" tabindex="-1">
+<h1 class="page-title">Importar</h1>
+<section class="step" aria-labelledby="st1-w2">
+<h2 class="section-heading" id="st1-w2" tabindex="-1">Archivo</h2>
+<div class="field"><label class="field-label" for="acc-w2">Cuenta</label><select class="input w-account" id="acc-w2"><option selected>Ahorros principal · Cuenta de ahorros · termina en 4321</option><option>Bolsillo · Cuenta de ahorros</option><option>Ahorros USD · Cuenta de ahorros</option><option>Tarjeta 1 · Tarjeta de crédito</option><option>Tarjeta 2 · Tarjeta de crédito</option><option>Crédito vehículo · Crédito</option><option>Hipoteca · Crédito hipotecario</option></select></div>
+<div class="drop-zone">
+<p id="dzl-w2">Suelta el archivo aquí o elige uno. Se lee en cuanto lo eliges.</p>
+<p class="hint" id="dzh-w2">Hasta 10 MB o 5.000 filas.</p>
+<div class="pick"><label class="control file-label">Elegir archivo<input class="vh" type="file" aria-describedby="dzl-w2 dzh-w2 fn-w2"></label><span class="wrap" id="fn-w2">movimientos_noviembre_2026.xls</span></div>
+</div>
+</section>
+<section class="step" aria-labelledby="st2-w2">
+<h2 class="section-heading" id="st2-w2" tabindex="-1">Columnas</h2>
+<div class="mapping">
+<form class="mapping-form" method="post" action="#">
+<div class="field"><label class="field-label" for="mf1-w2">Fecha</label><select class="input" id="mf1-w2"><option selected>Columna A</option><option>Columna B</option><option>Columna C</option></select></div>
+<div class="field"><label class="field-label" for="mf2-w2">Descripción</label><select class="input" id="mf2-w2"><option>Columna A</option><option selected>Columna B</option><option>Columna C</option></select></div>
+<div class="field"><label class="field-label" for="mf3-w2">Monto</label><p class="hint" id="mf3h-w2">Si el archivo trae débitos y créditos en columnas aparte, elígelas abajo y deja Monto en Ninguna.</p><select class="input" id="mf3-w2" aria-describedby="mf3h-w2"><option>Ninguna</option><option>Columna A</option><option>Columna B</option><option selected>Columna C</option></select></div>
+<div class="field"><label class="field-label" for="mf4-w2">Débito (opcional)</label><select class="input" id="mf4-w2"><option selected>Ninguna</option><option>Columna A</option><option>Columna B</option><option>Columna C</option></select></div>
+<div class="field"><label class="field-label" for="mf5-w2">Crédito (opcional)</label><select class="input" id="mf5-w2"><option selected>Ninguna</option><option>Columna A</option><option>Columna B</option><option>Columna C</option></select></div>
+<div class="field"><label class="field-label" for="mf6-w2">Total de cuotas (opcional)</label><select class="input" id="mf6-w2"><option selected>Ninguna</option><option>Columna A</option><option>Columna B</option><option>Columna C</option></select></div>
+<div class="field"><label class="field-label" for="mf7-w2">Número de la cuota (opcional)</label><select class="input" id="mf7-w2"><option selected>Ninguna</option><option>Columna A</option><option>Columna B</option><option>Columna C</option></select></div>
+<fieldset class="field"><legend class="field-label">Signo</legend><div class="choices"><label class="choice"><input type="radio" name="signo-w2" checked> Los débitos vienen en positivo</label><label class="choice"><input type="radio" name="signo-w2"> Los débitos vienen en negativo</label></div></fieldset>
+<fieldset class="field"><legend class="field-label">Líneas a omitir</legend><div class="range"><div class="field"><label class="field-label" for="mf8-w2">Arriba</label><input class="input w-small" id="mf8-w2" type="text" inputmode="numeric" value="2" autocomplete="off"></div><div class="field"><label class="field-label" for="mf9-w2">Abajo</label><input class="input w-small" id="mf9-w2" type="text" inputmode="numeric" value="0" autocomplete="off"></div></div></fieldset>
+<div class="field"><label class="field-label" for="mf10-w2">Formato de números</label><select class="input" id="mf10-w2"><option selected>1.234.567,89</option><option>1,234,567.89</option></select></div>
+<div class="field"><label class="field-label" for="mf11-w2">Formato de fechas</label><select class="input" id="mf11-w2"><option selected>dd/mm/aaaa</option><option>aaaa/mm/dd</option><option>mm/dd/aaaa</option></select></div>
+<button class="control" type="submit">Guardar</button>
+</form>
+<div>
+<table class="table">
+<caption class="raw-caption">Primeras filas del archivo, tal como vienen</caption>
+<thead><tr><th scope="col">Fila</th><th scope="col">A</th><th scope="col">B</th><th scope="col">C</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td class="wrap">Movimientos de la cuenta</td><td></td><td></td></tr>
+<tr><th scope="row">2</th><td>Fecha</td><td>Descripción</td><td>Valor</td></tr>
+<tr><th scope="row">3</th><td class="nw">27/11/2026</td><td class="wrap">Almuerzo</td><td class="nw">48.000,00</td></tr>
+<tr><th scope="row">4</th><td class="nw">24/11/2026</td><td class="wrap">Pago Tarjeta 1</td><td class="nw">1.200.000,00</td></tr>
+<tr><th scope="row">5</th><td class="nw">18/11/2026</td><td class="wrap">GMF 4x1000</td><td class="nw">4.800,00</td></tr>
+<tr><th scope="row">6</th><td class="nw">15/11/2026</td><td class="wrap">Transferencia al bolsillo</td><td class="nw">300.000,00</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 3. Vista previa and Confirmación, 1440 and 360 -->
+<section class="mock-section" aria-label="Sección 3">
+<p class="mock-caption">3. Vista previa y Confirmación, a 1440 y a 360</p>
+<p class="mock-note">Vista desplazada hasta el paso Vista previa, donde cae el foco tras Guardar. La línea de arriba suma los grupos hasta las 41 filas antes de registrar nada. Los grupos siguen el orden de G2; Cuotas posteriores y Antes de la apertura no tienen filas y se omiten, encabezado incluido. Cada grupo dice su conteo completo y pagina de 50 en 50; ninguno pasa de 50, así que ninguno muestra Anterior ni Siguiente. Cada fila muestra la categoría que le dan las reglas, en un campo que guarda el cambio al instante; un duplicado se lista y se omite, y aún se puede registrar. Las filas de Lado de transferencia, Posibles duplicados y la de Duplicados son inventadas para este mock: el fixture no las define.</p>
+<div class="canvas">
+
+<div class="frame frame--wide">
+<div class="chrome"><span>Importar · Cuatro Finance</span><span>1440 px · desplazada</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w3"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w3">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w3">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w3">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w3">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w3" tabindex="-1">
+<p class="cut">Arriba, sin dibujar: el título y los pasos Archivo y Columnas</p>
+<section class="step" aria-labelledby="st3-w3">
+<h2 class="section-heading" id="st3-w3" tabindex="-1">Vista previa</h2>
+<div class="result"><p role="status">41 filas: 29 nuevos, 3 coincidencias, 1 lado de transferencia, 2 posibles duplicados y 6 duplicados.</p></div>
+
+<section class="group" aria-labelledby="g1-w3">
+<h3 class="section-heading" id="g1-w3">Nuevos <span class="count">29</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k1-w3">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">18/11/2026</td><th scope="row" class="c-desc" id="r11-w3">GMF 4x1000</th><td class="c-field"><select class="input w-cat" aria-labelledby="k1-w3 r11-w3"><option selected>GMF (4x1000)</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 4.800</td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 2 a 29 del grupo sin dibujar</p>
+</section>
+
+<section class="group" aria-labelledby="g2-w3">
+<h3 class="section-heading" id="g2-w3">Coincidencias <span class="count">3</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k2-w3">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc" id="r21-w3">Almuerzo</th><td class="c-field"><select class="input w-cat" aria-labelledby="k2-w3 r21-w3"><option selected>Restaurantes</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 48.000</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc">Pago Tarjeta 1</th><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-amt num">−COP 1.200.000</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc">Transferencia al bolsillo</th><td class="c-meta">Transferencia a Bolsillo</td><td class="c-amt num">−COP 300.000</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="group" aria-labelledby="g3-w3">
+<h3 class="section-heading" id="g3-w3">Lado de transferencia <span class="count">1</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">05/11/2026</td><th scope="row" class="c-desc">Pago Tarjeta 1</th><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-amt num">−COP 900.000</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="group" aria-labelledby="g4-w3">
+<h3 class="section-heading" id="g4-w3">Posibles duplicados <span class="count">2</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k4-w3">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">09/11/2026</td><th scope="row" class="c-desc" id="r41-w3">Retiro en cajero</th><td class="c-field"><select class="input w-cat" aria-labelledby="k4-w3 r41-w3"><option selected>Efectivo</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 200.000</td></tr>
+<tr><td class="c-meta date">08/11/2026</td><th scope="row" class="c-desc" id="r42-w3">Retiro en cajero</th><td class="c-field"><select class="input w-cat" aria-labelledby="k4-w3 r42-w3"><option selected>Efectivo</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 200.000</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="group" aria-labelledby="g5-w3">
+<h3 class="section-heading" id="g5-w3">Duplicados <span class="count">6</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k5-w3">Categoría</th><th scope="col" class="num">Monto</th><th scope="col"><span class="vh">Acción</span></th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">03/11/2026</td><th scope="row" class="c-desc" id="r51-w3">Cuota de manejo</th><td class="c-field"><select class="input w-cat" aria-labelledby="k5-w3 r51-w3"><option selected>Cuota de manejo</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 15.900</td><td class="c-act"><button class="control" type="button" aria-describedby="r51-w3">Registrar como nuevo</button></td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 2 a 6 del grupo sin dibujar</p>
+</section>
+</section>
+
+<section class="step" aria-labelledby="st4-w3">
+<h2 class="section-heading" id="st4-w3" tabindex="-1">Confirmación</h2>
+<div class="actions"><button class="control" type="button">Confirmar importación</button><button class="control" type="button">Descartar</button></div>
+</section>
+</main>
+</div>
+</div>
+</div>
+
+<div class="frame frame--narrow">
+<div class="chrome"><span>Importar · Cuatro Finance</span><span>360 px · desplazada</span></div>
+<div class="app">
+<a class="skip-link" href="#m-n3"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button" aria-haspopup="dialog">Menú</button>
+</header>
+<main class="content" id="m-n3" tabindex="-1">
+<p class="cut">Arriba, sin dibujar: el título y los pasos Archivo y Columnas</p>
+<section class="step" aria-labelledby="st3-n3">
+<h2 class="section-heading" id="st3-n3" tabindex="-1">Vista previa</h2>
+<div class="result"><p role="status">41 filas: 29 nuevos, 3 coincidencias, 1 lado de transferencia, 2 posibles duplicados y 6 duplicados.</p></div>
+
+<section class="group" aria-labelledby="g1-n3">
+<h3 class="section-heading" id="g1-n3">Nuevos <span class="count">29</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k1-n3">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">18/11/2026</td><th scope="row" class="c-desc" id="r11-n3">GMF 4x1000</th><td class="c-field"><select class="input w-cat" aria-labelledby="k1-n3 r11-n3"><option selected>GMF (4x1000)</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 4.800</td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 2 a 29 del grupo sin dibujar</p>
+</section>
+
+<section class="group" aria-labelledby="g2-n3">
+<h3 class="section-heading" id="g2-n3">Coincidencias <span class="count">3</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k2-n3">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">27/11/2026</td><th scope="row" class="c-desc" id="r21-n3">Almuerzo</th><td class="c-field"><select class="input w-cat" aria-labelledby="k2-n3 r21-n3"><option selected>Restaurantes</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 48.000</td></tr>
+<tr><td class="c-meta date">24/11/2026</td><th scope="row" class="c-desc">Pago Tarjeta 1</th><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-amt num">−COP 1.200.000</td></tr>
+<tr><td class="c-meta date">15/11/2026</td><th scope="row" class="c-desc">Transferencia al bolsillo</th><td class="c-meta">Transferencia a Bolsillo</td><td class="c-amt num">−COP 300.000</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="group" aria-labelledby="g3-n3">
+<h3 class="section-heading" id="g3-n3">Lado de transferencia <span class="count">1</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">05/11/2026</td><th scope="row" class="c-desc">Pago Tarjeta 1</th><td class="c-meta">Transferencia a Tarjeta 1</td><td class="c-amt num">−COP 900.000</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="group" aria-labelledby="g4-n3">
+<h3 class="section-heading" id="g4-n3">Posibles duplicados <span class="count">2</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k4-n3">Categoría</th><th scope="col" class="num">Monto</th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">09/11/2026</td><th scope="row" class="c-desc" id="r41-n3">Retiro en cajero</th><td class="c-field"><select class="input w-cat" aria-labelledby="k4-n3 r41-n3"><option selected>Efectivo</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 200.000</td></tr>
+<tr><td class="c-meta date">08/11/2026</td><th scope="row" class="c-desc" id="r42-n3">Retiro en cajero</th><td class="c-field"><select class="input w-cat" aria-labelledby="k4-n3 r42-n3"><option selected>Efectivo</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 200.000</td></tr>
+</tbody>
+</table>
+</section>
+
+<section class="group" aria-labelledby="g5-n3">
+<h3 class="section-heading" id="g5-n3">Duplicados <span class="count">6</span></h3>
+<p class="order">Más recientes primero</p>
+<table class="table restack">
+<thead><tr><th scope="col">Fecha</th><th scope="col">Descripción</th><th scope="col" id="k5-n3">Categoría</th><th scope="col" class="num">Monto</th><th scope="col"><span class="vh">Acción</span></th></tr></thead>
+<tbody>
+<tr><td class="c-meta date">03/11/2026</td><th scope="row" class="c-desc" id="r51-n3">Cuota de manejo</th><td class="c-field"><select class="input w-cat" aria-labelledby="k5-n3 r51-n3"><option selected>Cuota de manejo</option><option>Sin categoría</option></select></td><td class="c-amt num">−COP 15.900</td><td class="c-act"><button class="control" type="button" aria-describedby="r51-n3">Registrar como nuevo</button></td></tr>
+</tbody>
+</table>
+<p class="cut">Filas 2 a 6 del grupo sin dibujar</p>
+</section>
+</section>
+
+<section class="step" aria-labelledby="st4-n3">
+<h2 class="section-heading" id="st4-n3" tabindex="-1">Confirmación</h2>
+<div class="actions"><button class="control" type="button">Confirmar importación</button><button class="control" type="button">Descartar</button></div>
+</section>
+</main>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- 4. Confirmed -->
+<section class="mock-section" aria-label="Sección 4">
+<p class="mock-caption">4. Importación confirmada</p>
+<p class="mock-note">La línea de estado toma el lugar de los pasos y recibe el foco, con el Deshacer de la importación aparte, que abre su página Deshacer. Los 29 nuevos más el lado de transferencia son los 30 registrados, con la fuente Importación; los 2 posibles duplicados esperan en Por revisar. Las 3 coincidencias no se registran: dejan como confirmados por el estado de cuenta los movimientos que ya existían, y la línea de estado nombra los tres resultados (Composition 7).</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Importar · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w4"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w4">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w4">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w4">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w4">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w4" tabindex="-1">
+<h1 class="page-title">Importar</h1>
+<div class="status-line"><p role="status" tabindex="-1">30 movimientos registrados, 3 confirmados por el extracto, 2 en Por revisar.</p><a class="text-link text-link--secondary" href="#"><span>Deshacer</span></a></div>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 5. Rejected file -->
+<section class="mock-section" aria-label="Sección 5">
+<p class="mock-caption">5. Archivo rechazado</p>
+<p class="mock-note">Una fila dentro de la tabla asignada no se puede leer, así que se rechaza el archivo entero y nada se registra. El aviso va arriba del paso, nombra el archivo, la fila y la razón con la frase de R-13, y dice cómo seguir; la cuenta sigue elegida.</p>
+<div class="canvas">
+<div class="frame frame--wide">
+<div class="chrome"><span>Importar · Cuatro Finance</span><span>1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#m-w5"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar" aria-label="Navegación">
+<p class="group-label" id="gd-w5">Día a día</p>
+<ul class="nav-list" aria-labelledby="gd-w5">
+<li><a class="nav-link" href="#"><span class="nav-text">Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Por revisar</span> <span class="count">4</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Cuentas</span></a></li>
+<li><a class="nav-link" href="#" aria-current="page"><span class="nav-text">Importar</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Alertas</span></a></li>
+</ul>
+<p class="group-label" id="gc-w5">Control</p>
+<ul class="nav-list" aria-labelledby="gc-w5">
+<li><a class="nav-link" href="#"><span class="nav-text">Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span class="nav-text">Configuración</span></a></li>
+</ul>
+</nav>
+<main class="content" id="m-w5" tabindex="-1">
+<h1 class="page-title">Importar</h1>
+<section class="step" aria-labelledby="st1-w5">
+<h2 class="section-heading" id="st1-w5" tabindex="-1">Archivo</h2>
+<div class="notice"><p>No se importó movimientos_noviembre_2026.xls. La fila 17 tiene el monto 1.50.000, que no se puede leer: cada grupo de miles lleva tres dígitos. Corrige la fila y elige el archivo de nuevo. No se registró nada.</p></div>
+<div class="field"><label class="field-label" for="acc-w5">Cuenta</label><select class="input w-account" id="acc-w5"><option selected>Ahorros principal · Cuenta de ahorros · termina en 4321</option><option>Bolsillo · Cuenta de ahorros</option><option>Ahorros USD · Cuenta de ahorros</option><option>Tarjeta 1 · Tarjeta de crédito</option><option>Tarjeta 2 · Tarjeta de crédito</option><option>Crédito vehículo · Crédito</option><option>Hipoteca · Crédito hipotecario</option></select></div>
+<div class="drop-zone">
+<p id="dzl-w5">Suelta el archivo aquí o elige uno. Se lee en cuanto lo eliges.</p>
+<p class="hint" id="dzh-w5">Hasta 10 MB o 5.000 filas.</p>
+<div class="pick"><label class="control file-label">Elegir archivo<input class="vh" type="file" aria-describedby="dzl-w5 dzh-w5"></label></div>
+</div>
+</section>
+</main>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+</body>
+</html>

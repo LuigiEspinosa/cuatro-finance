@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Categorías y reglas · Cuatro Finance</title>
+<style>
+/*
+  Key screen mock: Categorías y reglas, Release 1. Fictional data for Mariana, the PRD's
+  invented protagonist; every figure is made up. EXPERIENCE.md and DESIGN.md win over this
+  mock wherever they differ.
+
+  Spine sections that govern this screen
+    EXPERIENCE.md, Screens, Categorías y reglas: purpose, content in IA order (categories,
+      rules in precedence order with the stored transfer rules, apply to existing
+      transactions, the in-place confirmation of a Claude-entered rule), components, actions.
+    EXPERIENCE.md, Component Patterns rows: app-header, wordmark, sidebar-nav, nav-link,
+      group-label, menu-dialog (its Menú trigger), skip-link, page-title, section-heading,
+      list-row, control, disclosure, status-mark, text-link, amount.
+    EXPERIENCE.md, State Patterns: State vocabularies, Account and category (Archivada in an
+      Archivadas group); Surface walk, Categorías y reglas: Archived category, Registrada por
+      Claude; Global rules Confirmations (rename, merge, archive act at once, call 4a).
+    EXPERIENCE.md, Provenance, confirmation, and undo: In-place confirmation (G5).
+    EXPERIENCE.md, Interaction Primitives: Writes (A9, pickers drop archived categories),
+      Forms (rule text field kind), Pointer and targets, Disclosure.
+    EXPERIENCE.md, Key Flows: UJ-3 S2 (the lunch filed under Restaurantes by her rules);
+      UJ-6 S2 lands here through Guardar regla, whose prefilled form is not drawn.
+    EXPERIENCE.md, Voice and Tone: Fixed strings (Archivadas, Archivada, Registrada por
+      Claude, Confirmar, Archivar, Transferencia); Screen strings (Por orden alfabético, En el
+      orden en que se aplican).
+    DESIGN.md: frontmatter tokens; Typography; Layout and Spacing (the shell, dense rows,
+      floors and targets); Strokes; Shapes; Components: list-row, control, disclosure,
+      status-mark, section-heading, the shell components.
+    Memlog: calls 1c, 1e, 2a to 2e, 3a, 3g, 4a, 6a, 6b, 7b, 7c; F-9 ruling; A9, A21; G5; V1, V3.
+
+  Hex values used (sRGB reference renders of the contract roles, for this mock only)
+    --token-bg #060509, --token-bg-raised #0d0c13, --token-text #eeeef2,
+    --token-text-secondary #98979f, --token-border #282830,
+    --token-border-interactive #656471, --token-accent #8f7ef0,
+    --token-accent-hover #ada1ff, --token-focus #c6bdff.
+
+  Mock mechanics, not spec: the frame classes stand in for the 47.5em media query and the
+  row container query; page-pad is resolved per frame (4rem at 1440, 1.25rem at 360).
+
+  Readings where the spines leave the composition open (reported, not decided here)
+    1. How add, rename, and merge take their input is not specified: rendered as Renombrar,
+       Combinar, and Archivar on each category's row, and a closed Nueva categoría disclosure
+       after the groups, the way Cuentas orders Nueva cuenta after its groups.
+    2. Apply to existing transactions is its own IA item with no placement: rendered as a
+       control on each rule's row; Editar on each row and a closed Nueva regla disclosure
+       stand for create and edit, whose forms are not drawn.
+    3. The fixture holds no rules: the six rules take their text and category from the feed's
+       rows; the domicilio amount range is made up; the archived category, Seguro de tarjeta,
+       is FR-30's card insurance seed. Each rule's category reads in words, categoría
+       Domicilios, in the result-line's filter wording, since no arrow glyph exists.
+    4. The stored transfer rules: their consequence is stated once above them, and they take
+       the same stated order as the rules.
+*/
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-3xs: .6875rem; --t-2xs: .75rem; --t-sm: .875rem; --t-base: 1rem; --t-md: 1.25rem; --t-lg: 1.5625rem;
+  --s-2xs: .25rem; --s-xs: .5rem; --s-sm: .75rem; --s-md: 1rem; --s-lg: 1.5rem; --s-xl: 2.5rem; --s-2xl: 4rem;
+  --tap: 44px;
+  --sidebar: 15rem;
+  --header: 61px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--token-bg); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { background: var(--token-bg); color: var(--token-text); font: 400 var(--t-sm)/1.6 var(--font-body); font-variant-numeric: tabular-nums; padding: var(--s-xl) var(--s-lg) var(--s-2xl); }
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible { outline: 2px solid var(--token-focus); outline-offset: 3px; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; border-radius: 0; }
+ul { list-style: none; }
+.label { font: 400 var(--t-3xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--token-text-secondary); }
+
+/* Study page around the frames (not app chrome) */
+.study-head { max-width: 46rem; margin-bottom: var(--s-2xl); }
+.study-title { margin-top: var(--s-2xs); font: 800 var(--t-lg)/1.1 var(--font-display); }
+.study-head p + p, .study-cap p { margin-top: var(--s-xs); color: var(--token-text-secondary); }
+.study-cap { max-width: 46rem; margin-bottom: var(--s-md); }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-xl); }
+.frame { flex: none; border: 1px solid var(--token-border); background: var(--token-bg); }
+.wide { width: 1442px; --pad: 4rem; }
+.narrow { width: 362px; --pad: 1.25rem; }
+.chrome { display: flex; align-items: center; min-height: 2.25rem; padding-inline: var(--s-md); background: var(--token-bg-raised); border-bottom: 1px solid var(--token-border); }
+
+/* Shell: app-header, wordmark, skip-link, sidebar-nav, nav-link, group-label */
+.app { position: relative; }
+.skip-link { position: absolute; top: 0; left: var(--s-xs); z-index: 600; display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding-inline: var(--s-md); background: var(--token-bg-raised); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+.skip-link span { border-bottom: 1px solid var(--token-border-interactive); }
+.skip-link:not(:focus) { width: 1px; height: 1px; min-width: 0; min-height: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.app-header { position: sticky; top: 0; z-index: 200; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-xs) var(--s-lg); padding: var(--s-xs) var(--pad); background: var(--token-bg); border-bottom: 1px solid var(--token-border); }
+.wordmark { display: inline-flex; align-items: center; min-height: var(--tap); font: 800 var(--t-sm)/1.1 var(--font-display); font-stretch: 75%; letter-spacing: -.015em; text-transform: uppercase; touch-action: manipulation; }
+.wordmark span { padding-bottom: 1px; border-bottom: 1px solid var(--token-border-interactive); }
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: calc(900px - var(--header)); }
+.sidebar { position: sticky; top: var(--header); z-index: 200; align-self: start; max-height: calc(100vh - var(--header)); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-lg) var(--s-xs) var(--s-xl); background: var(--token-bg); }
+.group-label { padding: 0 var(--s-sm) var(--s-xs); border-bottom: 1px solid var(--token-border); }
+.nav-list + .group-label { margin-top: var(--s-lg); }
+.nav-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-sm); min-height: var(--tap); padding-inline: var(--s-sm); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; touch-action: manipulation; }
+.nav-link > span:first-child { padding-bottom: 2px; border-bottom: 1px solid var(--token-border-interactive); }
+.nav-link[aria-current="page"] > span:first-child { padding-bottom: 1px; border-bottom: 2px solid var(--token-accent); }
+.main { min-width: 0; padding: var(--s-xl) var(--pad) var(--s-2xl); }
+.wide .main { border-inline-start: 1px solid var(--token-border); }
+.narrow .main { padding-top: var(--s-lg); }
+
+/* Page structure */
+.page-title { margin-bottom: var(--s-xl); font: 700 var(--t-lg)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.section-heading { margin-bottom: var(--s-xs); font: 700 var(--t-md)/1.1 var(--font-display); font-stretch: 85%; letter-spacing: -.03em; text-transform: uppercase; overflow-wrap: anywhere; }
+.sec + .sec { margin-top: var(--s-2xl); }
+.sub { margin-top: var(--s-xl); }
+.order-line, .note { max-width: 46ch; margin-bottom: var(--s-xs); color: var(--token-text-secondary); }
+.after { margin-top: var(--s-md); }
+
+/* list-row */
+.list { border-bottom: 1px solid var(--token-border); }
+.lrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-lg); row-gap: var(--s-xs); padding-block: var(--s-sm); border-top: 1px solid var(--token-border); }
+.lname { overflow-wrap: anywhere; }
+.cells { color: var(--token-text-secondary); overflow-wrap: anywhere; }
+.cells > span + span::before { content: "·"; content: "·" / ""; margin-inline: .45em; }
+.narrow .lrow { grid-template-columns: minmax(0, 1fr); }
+
+/* control, disclosure, status-mark */
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: 1px solid var(--token-border-interactive); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--token-text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: border-color 120ms cubic-bezier(.65, 0, .35, 1); }
+.disclosure { border-inline-start: 1px solid var(--token-border); padding-inline-start: calc(var(--s-md) + 1px); }
+.disclosure[aria-expanded="true"] { border-inline-start: 2px solid var(--token-accent); padding-inline-start: var(--s-md); }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-lg); }
+.lrow .acts { justify-content: flex-end; }
+.narrow .lrow .acts { justify-content: flex-start; }
+.mark { display: inline-flex; align-items: center; gap: var(--s-xs); padding: calc(var(--s-2xs) + 1px) calc(var(--s-xs) + 1px); }
+.mark-solid { padding: var(--s-2xs) var(--s-xs); border: 1px solid var(--token-border-interactive); }
+@media (hover: hover) and (pointer: fine) {
+  .control:hover { border-color: var(--token-accent-hover); }
+  .wordmark:hover span, .skip-link:hover span, .nav-link:hover > span:first-child { border-bottom-color: var(--token-accent-hover); }
+}
+@media (prefers-reduced-motion: reduce) { .control { transition-duration: 1ms; } }
+@media (forced-colors: active) {
+  .nav-link[aria-current="page"] > span:first-child { border-bottom-color: Highlight; }
+  :focus-visible { outline-color: Highlight; }
+}
+</style>
+</head>
+<body>
+
+<header class="study-head">
+<p class="label">Cuatro Finance · diseño UX · 27/11/2026 · pantalla clave</p>
+<p class="study-title">Categorías y reglas</p>
+<p>Maqueta 1:1 de Release 1 con los datos ficticios de Mariana, una protagonista inventada: ninguna cifra es real. EXPERIENCE.md y DESIGN.md ganan sobre esta maqueta.</p>
+</header>
+
+<section class="study" aria-label="Categorías y reglas en reposo">
+<div class="study-cap">
+<p class="label">En reposo · Release 1</p>
+<p>Categorías por orden alfabético, cada una con Renombrar, Combinar y Archivar, el grupo Archivadas al final y Nueva categoría. Reglas en el orden en que se aplican, cada una con Aplicar a movimientos existentes; la regla que Claude registró lleva Registrada por Claude y Confirmar (G5), y ya está en efecto. A la izquierda el navegador a 1440 px; a la derecha, 360 px.</p>
+</div>
+<div class="canvas">
+
+<div class="frame wide">
+<div class="chrome"><span class="label">Navegador · 1440 px</span></div>
+<div class="app">
+<a class="skip-link" href="#w-main"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button">Salir</button>
+</header>
+<div class="shell">
+<nav class="sidebar">
+<p class="label group-label" id="w-g1">Día a día</p>
+<ul class="nav-list" aria-labelledby="w-g1">
+<li><a class="nav-link" href="#"><span>Resumen</span></a></li>
+<li><a class="nav-link" href="#"><span>Por revisar</span> <span>4</span></a></li>
+<li><a class="nav-link" href="#"><span>Movimientos</span></a></li>
+<li><a class="nav-link" href="#"><span>Cuentas</span></a></li>
+<li><a class="nav-link" href="#"><span>Importar</span></a></li>
+<li><a class="nav-link" href="#"><span>Alertas</span></a></li>
+</ul>
+<p class="label group-label" id="w-g2">Control</p>
+<ul class="nav-list" aria-labelledby="w-g2">
+<li><a class="nav-link" href="#" aria-current="page"><span>Categorías y reglas</span></a></li>
+<li><a class="nav-link" href="#"><span>Conexiones y registro</span></a></li>
+<li><a class="nav-link" href="#"><span>Configuración</span></a></li>
+</ul>
+</nav>
+<div class="main" id="w-main" tabindex="-1">
+<h1 class="page-title">Categorías y reglas</h1>
+
+<section class="sec" aria-labelledby="w-s1">
+<h2 class="section-heading" id="w-s1">Categorías</h2>
+<p class="order-line">Por orden alfabético</p>
+<ul class="list">
+<li class="lrow"><span class="lname" id="w-c1">Cuota de manejo</span><div class="acts"><button class="control" type="button" aria-describedby="w-c1">Renombrar</button><button class="control" type="button" aria-describedby="w-c1">Combinar</button><button class="control" type="button" aria-describedby="w-c1">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c2">Domicilios</span><div class="acts"><button class="control" type="button" aria-describedby="w-c2">Renombrar</button><button class="control" type="button" aria-describedby="w-c2">Combinar</button><button class="control" type="button" aria-describedby="w-c2">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c3">Efectivo</span><div class="acts"><button class="control" type="button" aria-describedby="w-c3">Renombrar</button><button class="control" type="button" aria-describedby="w-c3">Combinar</button><button class="control" type="button" aria-describedby="w-c3">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c4">GMF (4x1000)</span><div class="acts"><button class="control" type="button" aria-describedby="w-c4">Renombrar</button><button class="control" type="button" aria-describedby="w-c4">Combinar</button><button class="control" type="button" aria-describedby="w-c4">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c5">Hogar</span><div class="acts"><button class="control" type="button" aria-describedby="w-c5">Renombrar</button><button class="control" type="button" aria-describedby="w-c5">Combinar</button><button class="control" type="button" aria-describedby="w-c5">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c6">Intereses ganados</span><div class="acts"><button class="control" type="button" aria-describedby="w-c6">Renombrar</button><button class="control" type="button" aria-describedby="w-c6">Combinar</button><button class="control" type="button" aria-describedby="w-c6">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c7">Mercado</span><div class="acts"><button class="control" type="button" aria-describedby="w-c7">Renombrar</button><button class="control" type="button" aria-describedby="w-c7">Combinar</button><button class="control" type="button" aria-describedby="w-c7">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c8">Restaurantes</span><div class="acts"><button class="control" type="button" aria-describedby="w-c8">Renombrar</button><button class="control" type="button" aria-describedby="w-c8">Combinar</button><button class="control" type="button" aria-describedby="w-c8">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c9">Ropa</span><div class="acts"><button class="control" type="button" aria-describedby="w-c9">Renombrar</button><button class="control" type="button" aria-describedby="w-c9">Combinar</button><button class="control" type="button" aria-describedby="w-c9">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c10">Salud</span><div class="acts"><button class="control" type="button" aria-describedby="w-c10">Renombrar</button><button class="control" type="button" aria-describedby="w-c10">Combinar</button><button class="control" type="button" aria-describedby="w-c10">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c11">Suscripciones</span><div class="acts"><button class="control" type="button" aria-describedby="w-c11">Renombrar</button><button class="control" type="button" aria-describedby="w-c11">Combinar</button><button class="control" type="button" aria-describedby="w-c11">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="w-c12">Transporte</span><div class="acts"><button class="control" type="button" aria-describedby="w-c12">Renombrar</button><button class="control" type="button" aria-describedby="w-c12">Combinar</button><button class="control" type="button" aria-describedby="w-c12">Archivar</button></div></li>
+</ul>
+<h3 class="section-heading sub" id="w-s1a">Archivadas</h3>
+<ul class="list" aria-labelledby="w-s1a">
+<li class="lrow"><span class="lname">Seguro de tarjeta</span><span class="label mark">Archivada</span></li>
+</ul>
+<div class="after"><button class="control disclosure" type="button" aria-expanded="false" aria-controls="w-new-cat">Nueva categoría</button><div id="w-new-cat" hidden></div></div>
+</section>
+
+<section class="sec" aria-labelledby="w-s2">
+<h2 class="section-heading" id="w-s2">Reglas</h2>
+<p class="order-line">En el orden en que se aplican</p>
+<ul class="list">
+<li class="lrow"><div><p class="lname" id="w-r1">“domicilio”</p><p class="cells"><span>categoría Domicilios</span><span>cuenta Tarjeta 2</span><span>de COP 20.000 a COP 80.000</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-r1">Editar</button><button class="control" type="button" aria-describedby="w-r1">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="w-r2">“suscripción de música”</p><p class="cells"><span>categoría Suscripciones</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-r2">Editar</button><button class="control" type="button" aria-describedby="w-r2">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="w-r3">“almuerzo”</p><p class="cells"><span>categoría Restaurantes</span></p></div><div class="acts"><span class="label mark mark-solid">Registrada por Claude</span><button class="control" type="button" aria-describedby="w-r3">Confirmar</button><button class="control" type="button" aria-describedby="w-r3">Editar</button><button class="control" type="button" aria-describedby="w-r3">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="w-r4">“mercado”</p><p class="cells"><span>categoría Mercado</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-r4">Editar</button><button class="control" type="button" aria-describedby="w-r4">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="w-r5">“taxi”</p><p class="cells"><span>categoría Transporte</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-r5">Editar</button><button class="control" type="button" aria-describedby="w-r5">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="w-r6">“gmf”</p><p class="cells"><span>categoría GMF (4x1000)</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-r6">Editar</button><button class="control" type="button" aria-describedby="w-r6">Aplicar a movimientos existentes</button></div></li>
+</ul>
+<div class="after"><button class="control disclosure" type="button" aria-expanded="false" aria-controls="w-new-rule">Nueva regla</button><div id="w-new-rule" hidden></div></div>
+
+<h3 class="section-heading sub" id="w-s3">Reglas de transferencia</h3>
+<p class="note">Si una fila coincide y no tiene contraparte, queda en Por revisar como Posible transferencia.</p>
+<p class="order-line">En el orden en que se aplican</p>
+<ul class="list" aria-labelledby="w-s3">
+<li class="lrow"><div><p class="lname" id="w-t1">“transferencia recibida”</p><p class="cells"><span>Transferencia</span><span>cuenta Ahorros USD</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-t1">Editar</button></div></li>
+<li class="lrow"><div><p class="lname" id="w-t2">“pago tarjeta”</p><p class="cells"><span>Transferencia</span><span>cuenta Ahorros principal</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="w-t2">Editar</button></div></li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</div>
+
+<div class="frame narrow">
+<div class="chrome"><span class="label">Navegador · 360 px, bajo 760</span></div>
+<div class="app">
+<a class="skip-link" href="#n-main"><span>Saltar al contenido</span></a>
+<header class="app-header">
+<a class="wordmark" href="#"><span>Cuatro Finance</span></a>
+<button class="control" type="button" aria-haspopup="dialog">Menú</button>
+</header>
+<div class="main" id="n-main" tabindex="-1">
+<h1 class="page-title">Categorías y reglas</h1>
+
+<section class="sec" aria-labelledby="n-s1">
+<h2 class="section-heading" id="n-s1">Categorías</h2>
+<p class="order-line">Por orden alfabético</p>
+<ul class="list">
+<li class="lrow"><span class="lname" id="n-c1">Cuota de manejo</span><div class="acts"><button class="control" type="button" aria-describedby="n-c1">Renombrar</button><button class="control" type="button" aria-describedby="n-c1">Combinar</button><button class="control" type="button" aria-describedby="n-c1">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c2">Domicilios</span><div class="acts"><button class="control" type="button" aria-describedby="n-c2">Renombrar</button><button class="control" type="button" aria-describedby="n-c2">Combinar</button><button class="control" type="button" aria-describedby="n-c2">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c3">Efectivo</span><div class="acts"><button class="control" type="button" aria-describedby="n-c3">Renombrar</button><button class="control" type="button" aria-describedby="n-c3">Combinar</button><button class="control" type="button" aria-describedby="n-c3">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c4">GMF (4x1000)</span><div class="acts"><button class="control" type="button" aria-describedby="n-c4">Renombrar</button><button class="control" type="button" aria-describedby="n-c4">Combinar</button><button class="control" type="button" aria-describedby="n-c4">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c5">Hogar</span><div class="acts"><button class="control" type="button" aria-describedby="n-c5">Renombrar</button><button class="control" type="button" aria-describedby="n-c5">Combinar</button><button class="control" type="button" aria-describedby="n-c5">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c6">Intereses ganados</span><div class="acts"><button class="control" type="button" aria-describedby="n-c6">Renombrar</button><button class="control" type="button" aria-describedby="n-c6">Combinar</button><button class="control" type="button" aria-describedby="n-c6">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c7">Mercado</span><div class="acts"><button class="control" type="button" aria-describedby="n-c7">Renombrar</button><button class="control" type="button" aria-describedby="n-c7">Combinar</button><button class="control" type="button" aria-describedby="n-c7">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c8">Restaurantes</span><div class="acts"><button class="control" type="button" aria-describedby="n-c8">Renombrar</button><button class="control" type="button" aria-describedby="n-c8">Combinar</button><button class="control" type="button" aria-describedby="n-c8">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c9">Ropa</span><div class="acts"><button class="control" type="button" aria-describedby="n-c9">Renombrar</button><button class="control" type="button" aria-describedby="n-c9">Combinar</button><button class="control" type="button" aria-describedby="n-c9">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c10">Salud</span><div class="acts"><button class="control" type="button" aria-describedby="n-c10">Renombrar</button><button class="control" type="button" aria-describedby="n-c10">Combinar</button><button class="control" type="button" aria-describedby="n-c10">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c11">Suscripciones</span><div class="acts"><button class="control" type="button" aria-describedby="n-c11">Renombrar</button><button class="control" type="button" aria-describedby="n-c11">Combinar</button><button class="control" type="button" aria-describedby="n-c11">Archivar</button></div></li>
+<li class="lrow"><span class="lname" id="n-c12">Transporte</span><div class="acts"><button class="control" type="button" aria-describedby="n-c12">Renombrar</button><button class="control" type="button" aria-describedby="n-c12">Combinar</button><button class="control" type="button" aria-describedby="n-c12">Archivar</button></div></li>
+</ul>
+<h3 class="section-heading sub" id="n-s1a">Archivadas</h3>
+<ul class="list" aria-labelledby="n-s1a">
+<li class="lrow"><span class="lname">Seguro de tarjeta</span><span class="label mark">Archivada</span></li>
+</ul>
+<div class="after"><button class="control disclosure" type="button" aria-expanded="false" aria-controls="n-new-cat">Nueva categoría</button><div id="n-new-cat" hidden></div></div>
+</section>
+
+<section class="sec" aria-labelledby="n-s2">
+<h2 class="section-heading" id="n-s2">Reglas</h2>
+<p class="order-line">En el orden en que se aplican</p>
+<ul class="list">
+<li class="lrow"><div><p class="lname" id="n-r1">“domicilio”</p><p class="cells"><span>categoría Domicilios</span><span>cuenta Tarjeta 2</span><span>de COP 20.000 a COP 80.000</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-r1">Editar</button><button class="control" type="button" aria-describedby="n-r1">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="n-r2">“suscripción de música”</p><p class="cells"><span>categoría Suscripciones</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-r2">Editar</button><button class="control" type="button" aria-describedby="n-r2">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="n-r3">“almuerzo”</p><p class="cells"><span>categoría Restaurantes</span></p></div><div class="acts"><span class="label mark mark-solid">Registrada por Claude</span><button class="control" type="button" aria-describedby="n-r3">Confirmar</button><button class="control" type="button" aria-describedby="n-r3">Editar</button><button class="control" type="button" aria-describedby="n-r3">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="n-r4">“mercado”</p><p class="cells"><span>categoría Mercado</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-r4">Editar</button><button class="control" type="button" aria-describedby="n-r4">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="n-r5">“taxi”</p><p class="cells"><span>categoría Transporte</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-r5">Editar</button><button class="control" type="button" aria-describedby="n-r5">Aplicar a movimientos existentes</button></div></li>
+<li class="lrow"><div><p class="lname" id="n-r6">“gmf”</p><p class="cells"><span>categoría GMF (4x1000)</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-r6">Editar</button><button class="control" type="button" aria-describedby="n-r6">Aplicar a movimientos existentes</button></div></li>
+</ul>
+<div class="after"><button class="control disclosure" type="button" aria-expanded="false" aria-controls="n-new-rule">Nueva regla</button><div id="n-new-rule" hidden></div></div>
+
+<h3 class="section-heading sub" id="n-s3">Reglas de transferencia</h3>
+<p class="note">Si una fila coincide y no tiene contraparte, queda en Por revisar como Posible transferencia.</p>
+<p class="order-line">En el orden en que se aplican</p>
+<ul class="list" aria-labelledby="n-s3">
+<li class="lrow"><div><p class="lname" id="n-t1">“transferencia recibida”</p><p class="cells"><span>Transferencia</span><span>cuenta Ahorros USD</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-t1">Editar</button></div></li>
+<li class="lrow"><div><p class="lname" id="n-t2">“pago tarjeta”</p><p class="cells"><span>Transferencia</span><span>cuenta Ahorros principal</span></p></div><div class="acts"><button class="control" type="button" aria-describedby="n-t2">Editar</button></div></li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+
+</div>
+</section>
+
+</body>
+</html>

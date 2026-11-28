@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Autorizar acceso · maqueta clave · Cuatro Finance</title>
+<style>
+/*
+  Cuatro Finance key-screen mock: Autorizar acceso, Release 1. Rendered 27/11/2026 for the BMad UX step.
+  EXPERIENCE.md and DESIGN.md win on any conflict with this mock (EXPERIENCE.md, top note; DESIGN.md, Precedence).
+  Every behavior shown is the PRD's required behavior, as EXPERIENCE.md specifies it.
+
+  Governing spine sections
+  EXPERIENCE.md
+    Information Architecture: the Autorizar acceso row; Screens without the nav; Page titles.
+    Screens, Autorizar acceso: Content items 1 to 3; Components; Actions; States.
+    Voice and Tone: Fixed strings (Shell, Controls, Source labels); Screen strings (Autorizar acceso).
+    Component Patterns: app-header, wordmark, skip-link, page-title, consent-panel, control, notice.
+    State Patterns, Surface walk, Autorizar acceso: Ready; Refused client.
+    Interaction Primitives: Input, Focus, Writes (A7, one use).
+    Key Flows: UJ-2 S2 (the consent screen names claude.ai web before the grant); UJ-2, failure path (A15).
+    Responsive & Platform: the one breakpoint; the 360 floor.
+  DESIGN.md
+    Frontmatter tokens; Typography (body-strong for the consent client; Case); Layout & Spacing (The shell,
+    outside the shell; Prose and page width); Shapes; Components: app-header, wordmark, skip-link, page-title,
+    consent-panel, control, notice; checkbox, radio (the grants are controls, not a radio).
+  .memlog.md: call 2f amended (L122); calls 6a, 6b, 7b, 7c; A2 (L133), A7, A15 (L146); V4 (L107).
+
+  Composition notes
+    The header holds the wordmark as plain text and Salir at every width, with no nav and no Menú
+    (DESIGN.md, app-header), so the 360 frame keeps Salir. The content is one column, start aligned at the
+    measure under the wordmark, as Composition 2 (L174) rules for the screens outside the shell.
+    The three controls sit {spacing.s-lg} apart and stack when they do not fit, each at its own width.
+    Open in the spines and not invented here: DESIGN.md's consent-panel asks the refusal notice to name why,
+    while the fixed string states the refusal alone; the fixed string is drawn as written. The refusal shows
+    no client line, since the opening line names only the three acceptance clients.
+
+  Mock only
+    Each frame stands for its own document; buttons are type button, so nothing submits. page-pad is resolved
+    per frame (4rem at 1440, 1.25rem at 360), since vw would read the mock page rather than the frame. The
+    frame viewport clips at its own edge and does not scroll, so the sticky header draws in place.
+
+  Hex values used (DESIGN.md frontmatter, reference renders for mocks only)
+    bg #060509, bg-raised #0d0c13, text #eeeef2, text-secondary #98979f, border #282830,
+    border-interactive #656471, accent #8f7ef0, accent-hover #ada1ff, focus #c6bdff.
+*/
+
+:root {
+  color-scheme: dark;
+  --token-bg: #060509;
+  --token-bg-raised: #0d0c13;
+  --token-text: #eeeef2;
+  --token-text-secondary: #98979f;
+  --token-border: #282830;
+  --token-border-interactive: #656471;
+  --token-accent: #8f7ef0;
+  --token-accent-hover: #ada1ff;
+  --token-focus: #c6bdff;
+  --font-display: "Bricolage Grotesque", "Archivo", system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+  --t-lg: 1.5625rem;
+  --t-md: 1.25rem;
+  --t-base: 1rem;
+  --t-sm: 0.875rem;
+  --t-2xs: 0.75rem;
+  --t-3xs: 0.6875rem;
+  --s-xs: 0.5rem;
+  --s-sm: 0.75rem;
+  --s-md: 1rem;
+  --s-lg: 1.5rem;
+  --s-xl: 2.5rem;
+  --tap: 44px;
+  --measure: 46ch;
+  --stroke-hair: 1px;
+  --stroke-focus: 2px;
+  --focus-offset: 3px;
+  --dur-micro: 120ms;
+  --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
+  --page-pad: 4rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { background: var(--token-bg); }
+body {
+  margin: 0;
+  padding: var(--s-lg);
+  color: var(--token-text);
+  font-family: var(--font-body);
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, p { margin: 0; }
+button { margin: 0; font: inherit; color: inherit; }
+::selection { background: var(--token-accent); color: var(--token-bg); }
+:focus-visible { outline: var(--stroke-focus) solid var(--token-focus); outline-offset: var(--focus-offset); }
+
+/* The mock page and its frames, not part of the app */
+.study-head { display: grid; gap: var(--s-xs); max-width: 80ch; margin-bottom: var(--s-xl); }
+.study-title { font-family: var(--font-display); font-size: var(--t-lg); font-weight: 800; line-height: 1.1; }
+.study-lede, .caption { color: var(--token-text-secondary); }
+.study { display: grid; gap: var(--s-sm); padding-block: var(--s-xl); border-top: var(--stroke-hair) solid var(--token-border); }
+.study-h { font-family: var(--font-display); font-size: var(--t-md); font-weight: 700; line-height: 1.2; }
+.caption { max-width: 110ch; }
+.canvas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-lg); margin-top: var(--s-xs); }
+.frame { flex: none; border: var(--stroke-hair) solid var(--token-border); background: var(--token-bg); }
+.frame--desk { width: 1442px; }
+.frame--narrow { width: 362px; }
+.chrome {
+  display: flex;
+  align-items: center;
+  height: 2.25rem;
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+}
+.vp { position: relative; min-height: 560px; overflow: hidden; }
+.vp--narrow { --page-pad: 1.25rem; }
+
+/* App */
+.lbl {
+  font-family: var(--font-mono);
+  font-size: var(--t-3xs);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--token-text-secondary);
+}
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 600;
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding-inline: var(--s-md);
+  background: var(--token-bg-raised);
+  color: var(--token-text);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  line-height: 1.4;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transform: translateY(-100%);
+}
+.skip-link span { border-bottom: var(--stroke-hair) solid var(--token-border-interactive); }
+.skip-link:focus-visible { transform: none; }
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-xs) var(--s-lg);
+  padding: var(--s-xs) var(--page-pad);
+  background: var(--token-bg);
+  border-bottom: var(--stroke-hair) solid var(--token-border);
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--t-sm);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+  text-transform: uppercase;
+  color: var(--token-text);
+}
+.page { padding: var(--page-pad); }
+.column { display: grid; gap: var(--s-lg); max-width: var(--measure); }
+.page-title {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  font-weight: 700;
+  font-stretch: 85%;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: var(--token-text);
+}
+.consent-panel { display: grid; gap: var(--s-lg); max-width: var(--measure); }
+.consent-client { font-size: var(--t-base); line-height: 1.55; color: var(--token-text); overflow-wrap: anywhere; }
+.grants { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-lg); }
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: var(--s-xs) var(--s-md);
+  background: none;
+  border: var(--stroke-hair) solid var(--token-border-interactive);
+  border-radius: 0;
+  color: var(--token-text);
+  font-family: var(--font-mono);
+  font-size: var(--t-2xs);
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: border-color var(--dur-micro) var(--ease-toggle);
+}
+.notice { padding: var(--s-sm) var(--s-md); border: var(--stroke-hair) solid var(--token-border-interactive); overflow-wrap: anywhere; }
+
+@media (hover: hover) and (pointer: fine) {
+  .control:hover { border-color: var(--token-accent-hover); }
+  .skip-link:hover span { border-bottom-color: var(--token-accent-hover); }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .control { transition-duration: 1ms; }
+}
+</style>
+</head>
+<body>
+
+<header class="study-head">
+  <p class="lbl">Cuatro Finance · Release 1 · maqueta clave</p>
+  <p class="study-title">Autorizar acceso</p>
+  <p class="study-lede">Maqueta 1:1 para el paso de UX del 27/11/2026. EXPERIENCE.md y DESIGN.md mandan sobre ella en cualquier conflicto, y solo muestra el comportamiento que el PRD exige. A la izquierda, el navegador a 1440 px; a la derecha, un marco de 360 px que hace de pantalla táctil.</p>
+</header>
+
+<section class="study" aria-labelledby="s1">
+  <h2 class="study-h" id="s1">1. Panel de consentimiento para claude.ai web</h2>
+  <p class="caption">Screens, Autorizar acceso, items 1 y 2; consent-panel; Surface walk, Ready; UJ-2 S2. El encabezado lleva la marca como texto y Salir en todo ancho, sin navegación (call 2f amended). El cliente se nombra con sus propias palabras (V4) y dos controles nombran cada permiso completo; luego No autorizar, que termina la solicitud sin permiso (A2). Los tres se apilan cuando no caben.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#a1-main"><span>Saltar al contenido</span></a>
+        <header class="app-header">
+          <span class="wordmark">Cuatro Finance</span>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <main class="page" id="a1-main" tabindex="-1">
+          <div class="column">
+            <h1 class="page-title">Autorizar acceso</h1>
+            <div class="consent-panel">
+              <p class="consent-client">claude.ai web pide acceso a tus datos de Cuatro Finance.</p>
+              <form class="grants">
+                <button class="control" type="button">Permitir lectura</button>
+                <button class="control" type="button">Permitir lectura y escritura</button>
+                <button class="control" type="button">No autorizar</button>
+              </form>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <div class="frame frame--narrow">
+      <div class="chrome"><span class="lbl">Navegador · 360 px · pantalla táctil</span></div>
+      <div class="vp vp--narrow">
+        <a class="skip-link" href="#n1-main"><span>Saltar al contenido</span></a>
+        <header class="app-header">
+          <span class="wordmark">Cuatro Finance</span>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <main class="page" id="n1-main" tabindex="-1">
+          <div class="column">
+            <h1 class="page-title">Autorizar acceso</h1>
+            <div class="consent-panel">
+              <p class="consent-client">claude.ai web pide acceso a tus datos de Cuatro Finance.</p>
+              <form class="grants">
+                <button class="control" type="button">Permitir lectura</button>
+                <button class="control" type="button">Permitir lectura y escritura</button>
+                <button class="control" type="button">No autorizar</button>
+              </form>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="study" aria-labelledby="s2">
+  <h2 class="study-h" id="s2">2. Cliente rechazado</h2>
+  <p class="caption">Screens, Autorizar acceso, item 3; Surface walk, Refused client (FR-51); UJ-2, failure path (A15): el panel dice el rechazo en una línea, dentro de un aviso, y no muestra ningún control de permiso. Salir sigue en el encabezado.</p>
+  <div class="canvas">
+    <div class="frame frame--desk">
+      <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
+      <div class="vp">
+        <a class="skip-link" href="#a2-main"><span>Saltar al contenido</span></a>
+        <header class="app-header">
+          <span class="wordmark">Cuatro Finance</span>
+          <button class="control" type="button">Salir</button>
+        </header>
+        <main class="page" id="a2-main" tabindex="-1">
+          <div class="column">
+            <h1 class="page-title">Autorizar acceso</h1>
+            <div class="consent-panel">
+              <p class="notice">Este cliente no puede conectarse a Cuatro Finance.</p>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+</body>
+</html>
