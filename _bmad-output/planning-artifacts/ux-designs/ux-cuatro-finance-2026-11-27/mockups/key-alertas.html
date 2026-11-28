@@ -63,6 +63,8 @@
        for it.
 */
 :root {
+  --dur-micro: 120ms;
+  --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
   color-scheme: dark;
   --token-bg: #060509;
   --token-bg-raised: #0d0c13;
@@ -135,7 +137,7 @@ table { border-collapse: separate; border-spacing: 0; }
 .pos { margin-top: var(--s-md); }
 
 /* control, text-link, status-mark */
-.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: 1px solid var(--token-border-interactive); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--token-text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: border-color 120ms cubic-bezier(.65, 0, .35, 1); }
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: 1px solid var(--token-border-interactive); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--token-text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: border-color var(--dur-micro) var(--ease-toggle); }
 .link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; overflow-wrap: anywhere; }
 .link > span { padding-bottom: 1px; border-bottom: 1px solid var(--token-border-interactive); }
 .mark { display: inline-flex; align-items: center; gap: var(--s-xs); padding: calc(var(--s-2xs) + 1px) calc(var(--s-xs) + 1px); }
@@ -177,7 +179,7 @@ table { border-collapse: separate; border-spacing: 0; }
   .wide .alerts tbody tr:hover > *, .crop .alerts tbody tr:hover > * { background: var(--token-bg-raised); }
 }
 .wide .alerts tbody tr:focus-within > *, .crop .alerts tbody tr:focus-within > * { background: var(--token-bg-raised); }
-@media (prefers-reduced-motion: reduce) { .control { transition-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { :root { --dur-micro: 1ms; } }
 @media (forced-colors: active) {
   .dot { border-color: Highlight; }
   .nav-link[aria-current="page"] > span:first-child { border-bottom-color: Highlight; }

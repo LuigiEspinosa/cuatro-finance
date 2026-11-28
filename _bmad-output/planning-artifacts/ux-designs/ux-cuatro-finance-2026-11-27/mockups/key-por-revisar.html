@@ -63,6 +63,8 @@
        lands on the next item's subject link.
 */
 :root {
+  --dur-micro: 120ms;
+  --ease-toggle: cubic-bezier(0.65, 0, 0.35, 1);
   color-scheme: dark;
   --token-bg: #060509;
   --token-bg-raised: #0d0c13;
@@ -133,7 +135,7 @@ table { border-collapse: separate; border-spacing: 0; }
 .status-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-lg); }
 
 /* control, text-link, field */
-.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: 1px solid var(--token-border-interactive); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--token-text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: border-color 120ms cubic-bezier(.65, 0, .35, 1); }
+.control { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: var(--s-xs) var(--s-md); background: none; border: 1px solid var(--token-border-interactive); font: 400 var(--t-2xs)/1.4 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; text-align: center; color: var(--token-text); cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: border-color var(--dur-micro) var(--ease-toggle); }
 .acts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-lg); }
 .link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; }
 .link > span { padding-bottom: 1px; border-bottom: 1px solid var(--token-border-interactive); }
@@ -145,7 +147,7 @@ table { border-collapse: separate; border-spacing: 0; }
   .control:hover { border-color: var(--token-accent-hover); }
   .link:hover > span, .wordmark:hover span, .skip-link:hover span, .nav-link:hover > span:first-child { border-bottom-color: var(--token-accent-hover); }
 }
-@media (prefers-reduced-motion: reduce) { .control { transition-duration: 1ms; } }
+@media (prefers-reduced-motion: reduce) { :root { --dur-micro: 1ms; } }
 
 /* data-table as review-item, wide form */
 .table { width: 100%; border-bottom: 1px solid var(--token-border); }
