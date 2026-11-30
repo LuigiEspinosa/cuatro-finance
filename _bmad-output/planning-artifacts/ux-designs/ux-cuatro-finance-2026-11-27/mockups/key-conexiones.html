@@ -36,8 +36,10 @@
       records, the range undo's dates in a disclosure on the client's row, whose open form is not
       drawn). The 360 frame draws the stacked form that the 47.5em container query gives the app.
     Data added for the Deshacer states, as the captions say: the Domicilio Mariana entered by hand
-      and voided on 21/11/2026 (key-movimientos.html shows it voided), and Claude Desktop's category
-      edit of 21/11/2026 that her edit of 23/11/2026 overrode (key-alertas.html counts it).
+      and voided on 21/11/2026 (key-movimientos.html shows it voided), and the category edit of
+      21/11/2026 by the Claude grant connected that day, which her edit of 23/11/2026 overrode
+      (key-alertas.html counts it). Two client rows share the hosted display name Claude and are
+      told apart by connection date and 24-hour time (spine AD-16, AD-17).
 
   Hex values used (DESIGN.md frontmatter, for this mock only)
     bg #060509 · bg-raised #0d0c13 · text #eeeef2 · text-secondary #98979f · border #282830 ·
@@ -349,7 +351,7 @@ fieldset { border: 0; min-width: 0; }
 
 <section class="study" aria-labelledby="s1">
   <h2 class="study-h" id="s1">1. Conexiones y registro</h2>
-  <p class="caption">Los tres clientes, ordenados por fecha de conexión, los más recientes primero. Claude Code se lee Revocado con su fecha, no ofrece Revocar y conserva su deshacer por fechas (A9). Deshacer por fechas es una divulgación en el renglón del cliente: abre las fechas, que luego abren la vista previa en Deshacer; aquí está cerrada (Composition 6). Debajo, el registro filtrado del 26/11/2026 al 27/11/2026: cada llamada con su cliente, su herramienta, su hora y sus entradas, y cada escritura con antes y después. El foco está en el Deshacer del Taxi, el paso 4 de UJ-6, y su fila toma el fondo elevado. La fecha de conexión de Claude Code sale del caso límite de UJ-2 (esa misma noche); los vencimientos de Claude Desktop, de los 30 y 90 días de NFR-5.</p>
+  <p class="caption">Los tres clientes, ordenados por fecha de conexión, los más recientes primero. Las dos filas Claude comparten el nombre del cliente alojado y se distinguen por su fecha y hora de conexión, en la fila, en la pregunta de Revocar y en la vista previa del deshacer por fechas. Claude Code se lee Revocado con su fecha, no ofrece Revocar y conserva su deshacer por fechas (A9). Deshacer por fechas es una divulgación en el renglón del cliente: abre las fechas, que luego abren la vista previa en Deshacer; aquí está cerrada (Composition 6). Debajo, el registro filtrado del 26/11/2026 al 27/11/2026: cada llamada con su cliente, su herramienta, su hora y sus entradas, y cada escritura con antes y después. El foco está en el Deshacer del Taxi, el paso 4 de UJ-6, y su fila toma el fondo elevado. La fecha de conexión de Claude Code sale del caso límite de UJ-2 (esa misma noche); los vencimientos de Claude conectado el 21/11/2026, de los 30 y 90 días de NFR-5.</p>
   <div class="canvas">
     <div class="frame frame--desk">
       <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
@@ -393,7 +395,7 @@ fieldset { border: 0; min-width: 0; }
                   <tr>
                     <th scope="col" class="w-client">Cliente</th>
                     <th scope="col">Permisos</th>
-                    <th scope="col" class="w-date">Conectado</th>
+                    <th scope="col" class="w-datetime">Conectado</th>
                     <th scope="col" class="w-datetime">Último uso</th>
                     <th scope="col">Vigencia</th>
                     <th scope="col">Acciones</th>
@@ -401,28 +403,28 @@ fieldset { border: 0; min-width: 0; }
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row" id="cl1">Claude Desktop</th>
+                    <th scope="row" id="cl1">Claude</th>
                     <td>Lectura y escritura</td>
-                    <td>21/11/2026</td>
+                    <td id="cl1-con">21/11/2026 20:30</td>
                     <td>27/11/2026 21:01</td>
                     <td><span class="lines"><span>Lectura vence el 19/02/2027</span><span>Escritura vence el 21/12/2026</span></span></td>
-                    <td><div class="controls"><button class="control" type="button" aria-describedby="cl1">Revocar</button><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl1-fechas" aria-describedby="cl1">Deshacer por fechas</button><div id="cl1-fechas" hidden></div></div></td>
+                    <td><div class="controls"><button class="control" type="button" aria-describedby="cl1 cl1-con">Revocar</button><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl1-fechas" aria-describedby="cl1 cl1-con">Deshacer por fechas</button><div id="cl1-fechas" hidden></div></div></td>
                   </tr>
                   <tr>
                     <th scope="row" id="cl2">Claude Code</th>
                     <td>Lectura</td>
                     <td>20/11/2026</td>
                     <td>20/11/2026 22:15</td>
-                    <td><span class="lines"><span>Revocado el 23/11/2026</span><span class="sec">Para volver a usarlo, conéctate de nuevo desde Claude.</span></span></td>
+                    <td><span class="lines"><span>Revocado el 23/11/2026</span><span class="sec">Para volver a usarlo, conéctate de nuevo desde Claude Code.</span></span></td>
                     <td><div class="controls"><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl2-fechas" aria-describedby="cl2">Deshacer por fechas</button><div id="cl2-fechas" hidden></div></div></td>
                   </tr>
                   <tr>
-                    <th scope="row" id="cl3">claude.ai web</th>
+                    <th scope="row" id="cl3">Claude</th>
                     <td>Lectura y escritura</td>
-                    <td>20/11/2026</td>
+                    <td id="cl3-con">20/11/2026 21:40</td>
                     <td>27/11/2026 21:06</td>
                     <td><span class="lines"><span>Lectura vence el 18/02/2027</span><span>Escritura vence el 20/12/2026</span></span></td>
-                    <td><div class="controls"><button class="control" type="button" aria-describedby="cl3">Revocar</button><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl3-fechas" aria-describedby="cl3">Deshacer por fechas</button><div id="cl3-fechas" hidden></div></div></td>
+                    <td><div class="controls"><button class="control" type="button" aria-describedby="cl3 cl3-con">Revocar</button><button class="control control--disclosure" type="button" aria-expanded="false" aria-controls="cl3-fechas" aria-describedby="cl3 cl3-con">Deshacer por fechas</button><div id="cl3-fechas" hidden></div></div></td>
                   </tr>
                 </tbody>
               </table>
@@ -466,7 +468,7 @@ fieldset { border: 0; min-width: 0; }
                 <tbody>
                   <tr>
                     <th scope="row" id="lg1">27/11/2026 21:06</th>
-                    <td>claude.ai web</td>
+                    <td>Claude</td>
                     <td>leer patrimonio neto</td>
                     <td></td>
                     <td></td>
@@ -474,7 +476,7 @@ fieldset { border: 0; min-width: 0; }
                   </tr>
                   <tr>
                     <th scope="row" id="lg2">27/11/2026 21:01</th>
-                    <td>Claude Desktop</td>
+                    <td>Claude</td>
                     <td>registrar movimiento</td>
                     <td class="sec wrap">cuenta: Ahorros USD, fecha: 27/11/2026, monto: 6,99, moneda: USD, descripción: Suscripción de música</td>
                     <td><div class="chg"><a class="tl" href="#"><span class="u">Suscripción de música</span></a><p class="ba"><span class="lbl">Después</span><span>Ahorros USD, Suscripciones, −USD 6,99</span></p></div></td>
@@ -482,7 +484,7 @@ fieldset { border: 0; min-width: 0; }
                   </tr>
                   <tr>
                     <th scope="row" id="lg3">27/11/2026 21:00</th>
-                    <td>Claude Desktop</td>
+                    <td>Claude</td>
                     <td>registrar movimiento</td>
                     <td class="sec wrap">cuenta: Ahorros principal, fecha: 27/11/2026, monto: 48.000, moneda: COP, descripción: Almuerzo</td>
                     <td><div class="chg"><a class="tl" href="#"><span class="u">Almuerzo</span></a><p class="ba"><span class="lbl">Después</span><span>Ahorros principal, Restaurantes, −COP 48.000</span></p></div></td>
@@ -490,7 +492,7 @@ fieldset { border: 0; min-width: 0; }
                   </tr>
                   <tr class="is-within">
                     <th scope="row" id="lg4">26/11/2026 19:42</th>
-                    <td>Claude Desktop</td>
+                    <td>Claude</td>
                     <td>registrar movimiento</td>
                     <td class="sec wrap">cuenta: Tarjeta 1, fecha: 26/11/2026, monto: 35.000, moneda: COP, descripción: Taxi</td>
                     <td><div class="chg"><a class="tl" href="#"><span class="u">Taxi</span></a><p class="ba"><span class="lbl">Después</span><span>Tarjeta 1, Transporte, −COP 35.000</span></p></div></td>
@@ -506,7 +508,7 @@ fieldset { border: 0; min-width: 0; }
                   </tr>
                   <tr>
                     <th scope="row" id="lg6">26/11/2026 08:15</th>
-                    <td>claude.ai web</td>
+                    <td>Claude</td>
                     <td>gastos por categoría</td>
                     <td class="sec wrap">desde: 01/11/2026, hasta: 26/11/2026</td>
                     <td></td>
@@ -558,7 +560,7 @@ fieldset { border: 0; min-width: 0; }
           </nav>
           <main class="content" id="m2" tabindex="-1">
             <h1 class="page-title">Deshacer</h1>
-            <p class="measure mt-md">Escritura de Claude Desktop del 26/11/2026 a las 19:42: registró Taxi.</p>
+            <p class="measure mt-md">Escritura de Claude del 26/11/2026 a las 19:42: registró Taxi.</p>
             <p class="measure mt-2xs" id="pv-count-2">Deshacerla cambia 1 movimiento: queda anulado y sigue en el historial.</p>
             <table class="table mt-md" aria-labelledby="pv-count-2">
               <thead>
@@ -578,7 +580,7 @@ fieldset { border: 0; min-width: 0; }
                   <th scope="row"><a class="tl" href="#"><span class="u">Taxi</span></a></th>
                   <td>Tarjeta 1</td>
                   <td>Transporte</td>
-                  <td>Claude Desktop</td>
+                  <td>Claude</td>
                   <td class="num">−COP 35.000</td>
                   <td class="num"><span class="mark">Anulado</span> <span class="struck">−COP 35.000</span></td>
                 </tr>
@@ -601,7 +603,7 @@ fieldset { border: 0; min-width: 0; }
         </header>
         <main class="content" id="m2n" tabindex="-1">
           <h1 class="page-title">Deshacer</h1>
-          <p class="measure mt-md">Escritura de Claude Desktop del 26/11/2026 a las 19:42: registró Taxi.</p>
+          <p class="measure mt-md">Escritura de Claude del 26/11/2026 a las 19:42: registró Taxi.</p>
           <p class="measure mt-2xs" id="pv-count-2n">Deshacerla cambia 1 movimiento: queda anulado y sigue en el historial.</p>
           <table class="stack mt-sm" aria-labelledby="pv-count-2n">
             <thead>
@@ -610,7 +612,7 @@ fieldset { border: 0; min-width: 0; }
             <tbody>
               <tr>
                 <th scope="row" class="s-head"><a class="tl" href="#"><span class="u">Taxi</span></a></th>
-                <td class="s-meta"><span>26/11/2026</span><span>Tarjeta 1</span><span>Transporte</span><span>Claude Desktop</span></td>
+                <td class="s-meta"><span>26/11/2026</span><span>Tarjeta 1</span><span>Transporte</span><span>Claude</span></td>
                 <td class="s-pair"><span class="lbl">Antes</span><span class="s-val">−COP 35.000</span></td>
                 <td class="s-pair"><span class="lbl">Después</span><span class="s-val"><span class="mark">Anulado</span><span class="struck">−COP 35.000</span></span></td>
               </tr>
@@ -626,7 +628,7 @@ fieldset { border: 0; min-width: 0; }
 
 <section class="study" aria-labelledby="s3">
   <h2 class="study-h" id="s3">3. Deshacer con el aviso de posible duplicado</h2>
-  <p class="caption">Otro deshacer, fuera del recorrido de UJ-6: la anulación de un Domicilio que Mariana registró a mano, cuando después Claude Desktop registró el mismo cargo, de la misma cuenta y el mismo monto dentro de la ventana de A-5. El aviso lista los dos registros: el que este deshacer restaura y el duplicado que anula su primera opción (Composition 6). El aviso del PRD es una nota encima de la acción, y el par de controles de la página toma el lugar de Deshacer; no se abre ningún diálogo, porque la página es su propia confirmación. El Domicilio anulado y su anulación son datos añadidos a la ficha para este estado.</p>
+  <p class="caption">Otro deshacer, fuera del recorrido de UJ-6: la anulación de un Domicilio que Mariana registró a mano, cuando después Claude registró el mismo cargo, de la misma cuenta y el mismo monto dentro de la ventana de A-5. El aviso lista los dos registros: el que este deshacer restaura y el duplicado que anula su primera opción (Composition 6). El aviso del PRD es una nota encima de la acción, y el par de controles de la página toma el lugar de Deshacer; no se abre ningún diálogo, porque la página es su propia confirmación. El Domicilio anulado y su anulación son datos añadidos a la ficha para este estado.</p>
   <div class="canvas">
     <div class="frame frame--desk">
       <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
@@ -687,12 +689,12 @@ fieldset { border: 0; min-width: 0; }
               </tbody>
             </table>
             <div class="notice mt-lg">
-              <p>Posible duplicado: después de esta anulación, Claude Desktop registró el mismo cargo. Si conservas ambos, cuenta dos veces.</p>
+              <p>Posible duplicado: después de esta anulación, Claude registró el mismo cargo. Si conservas ambos, cuenta dos veces.</p>
               <ul class="dup-list mt-xs">
                 <li>Domicilio del 20/11/2026 en Tarjeta 2 por −COP 42.900, fuente Manual: vuelve con este deshacer.</li>
-                <li>Domicilio del 20/11/2026 en Tarjeta 2 por −COP 42.900, fuente Claude Desktop: lo anula Deshacer y anular el duplicado.</li>
+                <li>Domicilio del 20/11/2026 en Tarjeta 2 por −COP 42.900, fuente Claude: lo anula Deshacer y anular el duplicado.</li>
               </ul>
-              <a class="tl tl--sec mt-2xs" href="#"><span class="u">Domicilio registrado por Claude Desktop</span></a>
+              <a class="tl tl--sec mt-2xs" href="#"><span class="u">Domicilio registrado por Claude</span></a>
             </div>
             <div class="controls mt-lg">
               <button class="control" type="button">Deshacer y anular el duplicado</button>
@@ -708,7 +710,7 @@ fieldset { border: 0; min-width: 0; }
 
 <section class="study" aria-labelledby="s4">
   <h2 class="study-h" id="s4">4. Deshacer rechazado</h2>
-  <p class="caption">El rechazo que nombra la escritura que lo bloquea (FR-55): la categoría que puso la escritura de Claude Desktop ya no está, porque una edición posterior de Mariana la cambió. La nota nombra esa edición junto al valor actual, dice cómo quitar el bloqueo y enlaza el movimiento, cuyo historial lista esa edición con su propio Deshacer. No hay control para aplicar. La escritura y la edición son datos añadidos a la ficha para este estado; la escritura es la edición de movimiento que key-alertas.html cuenta el 21/11/2026.</p>
+  <p class="caption">El rechazo que nombra la escritura que lo bloquea (FR-55): la categoría que puso la escritura de Claude ya no está, porque una edición posterior de Mariana la cambió. La nota nombra esa edición junto al valor actual, dice cómo quitar el bloqueo y enlaza el movimiento, cuyo historial lista esa edición con su propio Deshacer. No hay control para aplicar. La escritura y la edición son datos añadidos a la ficha para este estado; la escritura es la edición de movimiento que key-alertas.html cuenta el 21/11/2026.</p>
   <div class="canvas">
     <div class="frame frame--desk">
       <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
@@ -742,7 +744,7 @@ fieldset { border: 0; min-width: 0; }
           </nav>
           <main class="content" id="m4" tabindex="-1">
             <h1 class="page-title">Deshacer</h1>
-            <p class="measure mt-md">Escritura de Claude Desktop del 21/11/2026 a las 21:10: cambió la categoría de Domicilio.</p>
+            <p class="measure mt-md">Escritura de Claude del 21/11/2026 a las 21:10: cambió la categoría de Domicilio.</p>
             <div class="notice mt-lg">
               <p>No se puede deshacer esta escritura. La categoría ya no es Restaurantes: tu edición del 23/11/2026 a las 08:05 la cambió a Domicilios. Para deshacerla, deshaz primero esa edición desde el historial del movimiento.</p>
               <a class="tl tl--sec mt-2xs" href="#"><span class="u">Domicilio</span></a>

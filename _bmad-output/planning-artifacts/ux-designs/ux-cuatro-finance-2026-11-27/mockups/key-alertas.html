@@ -12,7 +12,7 @@
   wherever they differ.
 
   Spine sections that govern this screen
-    EXPERIENCE.md, Screens, Alertas: purpose, Release 1 scope (five always-on types), content
+    EXPERIENCE.md, Screens, Alertas: purpose, Release 1 scope (eight always-on types), content
       in IA order (the list newest first; the daily counts of Claude writes, never emailed;
       failed sends), components, actions.
     EXPERIENCE.md, Component Patterns rows: app-header, wordmark, sidebar-nav, nav-link,
@@ -22,7 +22,7 @@
     EXPERIENCE.md, State Patterns: State vocabularies, Alert (the type is a word with no mark;
       Envío fallido is the one marked state); Surface walk, Alertas: Failed send.
     EXPERIENCE.md, Interaction Primitives: Pointer and targets (a row with one link), Paging.
-    EXPERIENCE.md, Key Flows: UJ-2 S4 (Alertas, the alert-row naming claude.ai web).
+    EXPERIENCE.md, Key Flows: UJ-2 S4 (Alertas, the alert-row naming Claude).
     EXPERIENCE.md, Voice and Tone: V2 (dd/mm/aaaa, 24-hour Bogotá time), Screen strings
       (Envío fallido, Más recientes primero), Fixed strings (Hoy, the client names).
     DESIGN.md: frontmatter tokens; Typography; Layout and Spacing; Strokes; Shapes (the 4px
@@ -47,7 +47,7 @@
        them by date is the other reading. No write types are named in the spines: these use
        FR-54's tool list in words. Today's count is the fixture's two Claude writes and
        26/11/2026 holds the Taxi, as key-conexiones.html's audit log shows them; 21/11/2026,
-       the day Claude Desktop connected, holds what it must have written before (the
+       the day the second Claude grant connected, holds what it must have written before (the
        Domicilio, the almuerzo rule, UJ-4's import and statement entry), made up, plus the
        category edit of the Domicilio that key-conexiones.html's refused undo names.
        Composition 9 (L181) now rules the placement: the counts sit in their own list after
@@ -56,7 +56,8 @@
        hour key-configuracion.html gives Recordatorios de pago: an alert for the fixture's
        05/12/2026 due date first fires on 02/12/2026 under A-9, after today.
     3. The clients fixture implies three new connected client alerts (UJ-2 S4 lands here);
-       Claude Code's 20/11/2026 follows key-conexiones.html; every time is made up.
+       Claude Code's 20/11/2026 follows key-conexiones.html; every time is made up. Each client
+       alert names the grant's connection date and time (EXPERIENCE.md, Alertas).
     4. No column words are fixed: Tipo, Fecha, Hora, Detalle; the row's one link (the account
        or the client) is its row header, as text-link in table reads.
     5. The failed sends line is a plain line with its count: the screen names no component
@@ -235,9 +236,9 @@ table { border-collapse: separate; border-spacing: 0; }
 <colgroup><col class="col-type"><col class="col-date"><col class="col-time"><col></colgroup>
 <thead><tr><th scope="col" class="label">Tipo</th><th scope="col" class="label">Fecha</th><th scope="col" class="label">Hora</th><th scope="col" class="label">Detalle</th></tr></thead>
 <tbody>
-<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude Desktop</span></a></th></tr>
-<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code</span></a></th></tr>
-<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>claude.ai web</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude, conectado el 21/11/2026 a las 20:30</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code, conectado el 20/11/2026 a las 22:05</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>Claude, conectado el 20/11/2026 a las 21:40</span></a></th></tr>
 <tr><td>Pago próximo</td><td>02/11/2026</td><td>07:00</td><th scope="row"><a class="link" href="#"><span>Tarjeta 1</span></a></th></tr>
 </tbody>
 </table>
@@ -273,9 +274,9 @@ table { border-collapse: separate; border-spacing: 0; }
 <colgroup><col class="col-type"><col class="col-date"><col class="col-time"><col></colgroup>
 <thead><tr><th scope="col" class="label">Tipo</th><th scope="col" class="label">Fecha</th><th scope="col" class="label">Hora</th><th scope="col" class="label">Detalle</th></tr></thead>
 <tbody>
-<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude Desktop</span></a></th></tr>
-<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code</span></a></th></tr>
-<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>claude.ai web</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude, conectado el 21/11/2026 a las 20:30</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code, conectado el 20/11/2026 a las 22:05</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>Claude, conectado el 20/11/2026 a las 21:40</span></a></th></tr>
 <tr><td>Pago próximo</td><td>02/11/2026</td><td>07:00</td><th scope="row"><a class="link" href="#"><span>Tarjeta 1</span></a></th></tr>
 </tbody>
 </table>
@@ -314,9 +315,9 @@ table { border-collapse: separate; border-spacing: 0; }
 <colgroup><col class="col-type"><col class="col-date"><col class="col-time"><col></colgroup>
 <thead><tr><th scope="col" class="label">Tipo</th><th scope="col" class="label">Fecha</th><th scope="col" class="label">Hora</th><th scope="col" class="label">Detalle</th></tr></thead>
 <tbody>
-<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude Desktop</span></a></th></tr>
-<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code</span></a></th></tr>
-<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>claude.ai web</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>21/11/2026</td><td>20:30</td><th scope="row"><a class="link" href="#"><span>Claude, conectado el 21/11/2026 a las 20:30</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>22:05</td><th scope="row"><a class="link" href="#"><span>Claude Code, conectado el 20/11/2026 a las 22:05</span></a></th></tr>
+<tr><td>Nuevo cliente conectado</td><td>20/11/2026</td><td>21:40</td><th scope="row"><a class="link" href="#"><span>Claude, conectado el 20/11/2026 a las 21:40</span></a></th></tr>
 <tr><td><div class="tcell"><span>Pago próximo</span><span class="label mark mark-now"><span class="dot"></span><span class="vh">requiere atención</span>Envío fallido</span></div></td><td>02/11/2026</td><td>07:00</td><th scope="row"><a class="link" href="#"><span>Tarjeta 1</span></a></th></tr>
 </tbody>
 </table>

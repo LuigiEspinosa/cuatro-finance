@@ -19,7 +19,7 @@
     Component Patterns: app-header, wordmark, skip-link, page-title, consent-panel, control, notice.
     State Patterns, Surface walk, Autorizar acceso: Ready; Refused client.
     Interaction Primitives: Input, Focus, Writes (A7, one use).
-    Key Flows: UJ-2 S2 (the consent screen names claude.ai web before the grant); UJ-2, failure path (A15).
+    Key Flows: UJ-2 S2 (the consent screen names Claude before the grant); UJ-2, failure path (A15).
     Responsive & Platform: the one breakpoint; the 360 floor.
   DESIGN.md
     Frontmatter tokens; Typography (body-strong for the consent client; Case); Layout & Spacing (The shell,
@@ -236,8 +236,8 @@ button { margin: 0; font: inherit; color: inherit; }
 </header>
 
 <section class="study" aria-labelledby="s1">
-  <h2 class="study-h" id="s1">1. Panel de consentimiento para claude.ai web</h2>
-  <p class="caption">Screens, Autorizar acceso, items 1 y 2; consent-panel; Surface walk, Ready; UJ-2 S2. El encabezado lleva la marca como texto y Salir en todo ancho, sin navegación (call 2f amended). El cliente se nombra con sus propias palabras (V4) y dos controles nombran cada permiso completo; luego No autorizar, que termina la solicitud sin permiso (A2). Los tres se apilan cuando no caben.</p>
+  <h2 class="study-h" id="s1">1. Panel de consentimiento para Claude</h2>
+  <p class="caption">Screens, Autorizar acceso, items 1 y 2; consent-panel; Surface walk, Ready; UJ-2 S2. El encabezado lleva la marca como texto y Salir en todo ancho, sin navegación (call 2f amended). El cliente se nombra con su nombre visible, de la lista de dos entradas de la app (V4; spine AD-16) y dos controles nombran cada permiso completo; luego No autorizar, que termina la solicitud sin permiso (A2). Los tres se apilan cuando no caben.</p>
   <div class="canvas">
     <div class="frame frame--desk">
       <div class="chrome"><span class="lbl">Navegador · 1440 px</span></div>
@@ -251,7 +251,7 @@ button { margin: 0; font: inherit; color: inherit; }
           <div class="column">
             <h1 class="page-title">Autorizar acceso</h1>
             <div class="consent-panel">
-              <p class="consent-client">claude.ai web pide acceso a tus datos de Cuatro Finance.</p>
+              <p class="consent-client">Claude pide acceso a tus datos de Cuatro Finance.</p>
               <form class="grants">
                 <button class="control" type="button">Permitir lectura</button>
                 <button class="control" type="button">Permitir lectura y escritura</button>
@@ -274,7 +274,7 @@ button { margin: 0; font: inherit; color: inherit; }
           <div class="column">
             <h1 class="page-title">Autorizar acceso</h1>
             <div class="consent-panel">
-              <p class="consent-client">claude.ai web pide acceso a tus datos de Cuatro Finance.</p>
+              <p class="consent-client">Claude pide acceso a tus datos de Cuatro Finance.</p>
               <form class="grants">
                 <button class="control" type="button">Permitir lectura</button>
                 <button class="control" type="button">Permitir lectura y escritura</button>
