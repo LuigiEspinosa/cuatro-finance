@@ -74,12 +74,12 @@ The owner's calls on the post-final review of 2026-11-27 and on its reviewer gat
 - **PF-15. Advisory fixes.** The version an advisory names as its fix may skip the 7-day delay after the owner reviews its changes. Rejected: the delay for every version, which keeps a known advisory open for up to a week.
 - **PF-16. Runaway clients.** A per-client write limit with an alert, and an undo of one client's writes over a time range. Rejected: relying on revocation, single undos, and restores.
 - **PF-17. Host upkeep.** NFR-13 sets unattended host updates, monthly rebuilds, and an away rule. Rejected: upkeep by hand alone.
-- **Lows.** Rejected: L-3's capture stop rule, since the planning features do not depend on Claude capture, and L-5, since SM-1 already counts only closing balances the owner entered or confirmed. Deferred: L-2 to the epic that builds FR-48, L-3's effort estimate to the epics step, and L-21 to the architecture step's §3.3 re-check.
+- **Lows.** Rejected: L-3's capture stop rule, since the planning features do not depend on Claude capture, and L-5, since SM-1 already counts only closing balances the owner entered or confirmed. Deferred: L-2 to the epic that builds FR-48, L-3's effort estimate to the epics step, and L-21 to the architecture step's §3.3 re-check, resolved on 2026-11-28 by architecture AD-16 and AD-17 (a connected client is one grant).
 - **G-7. Unused categories.** A category with no spending never counts as irregular: it projects its budget, or is unestimated until the ledger covers 6 months, after which it projects zero and feeds no account. Rejected: unestimated at any age, which keeps unused categories in every left-out list for good.
 - **G-10. Open advisories.** An advisory the owner accepted, mitigated, or answered by taking the affected part offline, recorded with its ID and a revisit date, stops blocking a deploy that adds no known advisory, NFR-13's rebuilds included. Rejected: blocking every deploy until a fix exists, which would stop the monthly rebuilds and every defect fix.
 - **Triage NO-1. Goal funding accounts.** A goal is funded only by a COP or USD savings account. Rejected: a crypto funding account, which needs price conversion, precision, and round-up rules that no journey uses.
-- **Triage NO-2. Self-check authorization.** The hourly self-check reads the server's published metadata and stops before authorization, holding no grant; FR-50's recorded check covers an authorized read each release. Rejected: a fourth, health-only client identity, which adds a credential, a scope, a lapse alert, and a renewal every 90 days.
-- **Triage NO-3. Release 2 alert setting.** The setting covers only the budget and statement expected types, so the five Release 1 types stay always on. Rejected: letting the owner turn off payment due alerts.
+- **Triage NO-2. Self-check authorization.** The hourly self-check reads the server's published metadata and stops before authorization, holding no grant; FR-50's recorded check covers an authorized read each release. Rejected: a third, health-only client identity, which adds a credential, a scope, a lapse alert, and a renewal every 90 days.
+- **Triage NO-3. Release 2 alert setting.** The setting covers only the budget and statement expected types, so the eight Release 1 types stay always on. Rejected: letting the owner turn off payment due alerts.
 - **Triage NO-4. All-principal mark.** The owner or Claude may mark a loan or mortgage payment all principal, since Claude can already enter a split with no interest. Rejected: an owner-only mark, which would protect nothing.
 
 ## 3. Technical choices for the architecture step
@@ -94,7 +94,7 @@ The facts in this section were verified on 2026-11-25 (assessment §7 and §10).
 - When the demo returns, it is a separate deployment with its own database, and only it may ever expose a no-auth connector, with per-IP and global rate limits and result-size caps (F7.2-06). The returning demo refuses every write in one central layer, never through per-route checks.
 - Before the VPS work, a local capture-loop check runs the AI connection on a local instance with a fictional ledger, driven from Claude Code (T-01, `prd.md` §10).
 - Design input (T-27, `prd.md` §5.1): sign-in, TOTP, and authorization attempts are limited per account and per source, and repeated failures raise an alert that cannot be turned off.
-- Open for this step (T-31): which endpoints Claude's connector service calls; whether its source addresses are published, so the connector path could be allowlisted; and whether the screens could be reachable only from the owner's devices, for example over a private network on a free tier, within NFR-12. Until T-31 is settled, decision 7's wording stands.
+- Open for this step (T-31): which endpoints Claude's connector service calls; whether its source addresses are published, so the connector path could be allowlisted; and whether the screens could be reachable only from the owner's devices, for example over a private network on a free tier, within NFR-12. Settled by the architecture step (spine AD-19; Open Question 7): only the MCP endpoint, the OAuth discovery documents, the token endpoint, and the health check are public, and every other path sits behind the owner's Cloudflare Access login.
 
 ### 3.2 Job runner
 
@@ -107,6 +107,7 @@ The facts in this section were verified on 2026-11-25 (assessment §7 and §10).
   - Balance snapshots: daily, only if history is stored (§3.6, FR-46).
   - Payment due reminders: daily (FR-48, A-9).
   - Budget threshold checks: daily, from Release 2 (FR-33).
+  - Missed occurrences: daily, from Release 2 (FR-41, A-11).
   - Statement expected check: daily (FR-29, A-12).
   - Backup: daily (FR-15).
   - Restore check: monthly (FR-15).
@@ -124,7 +125,7 @@ The facts in this section were verified on 2026-11-25 (assessment §7 and §10).
 - Transport: Streamable HTTP. The 2026-07-28 spec is stateless (no initialize handshake, no session header) and deprecates HTTP+SSE (F7.2-02). Keep the SDK's legacy option on until Claude's rollout of the 2026-07-28 spec completes (F7.2-04).
 - Authorization: `@better-auth/mcp` with `@better-auth/cimd` and the JWT plugin, which need better-auth ^1.7.28 as a peer (F7.2-05). Advertise `client_id_metadata_document_supported: true` and `none` in `token_endpoint_auth_methods_supported`; otherwise Claude falls back to dynamic client registration, which stays off, and sign-in fails. Redirect matching ignores the port of loopback redirects, which Claude Code uses (F7.2-04).
 - Scopes: read and write. Paged results and result-size caps. Tool descriptions per FR-57.
-- Grants (T-04, NFR-5): a write grant lasts at most 30 days and a read grant at most 90, after which the owner reconnects with TOTP; short-lived access tokens sit under each grant. Only the client identities of the three acceptance apps (FR-50) may ask for consent, and the consent screen and the new-client alert name the client.
+- Grants (T-04, NFR-5): a grant's write scope lasts at most 30 days and its read scope at most 90, after which the owner reconnects with TOTP; short-lived access tokens sit under each grant. Only the client identities of the three acceptance apps (FR-50) may ask for consent, and the consent screen and the new-client alert name the client.
 - Untrusted text (T-26): read tools return third-party text, such as a statement description, in a delimited, length-bounded field marked as statement text, and the server instructions and tool descriptions say such text is data, never an instruction.
 - Public repository (T-29): the server instructions and tool descriptions also say the repository is public, so a drafted development prompt stays generic: a fictional owner, made-up numbers, account types instead of institutions or merchants, and no statement text.
 - Verification (T-30): each journey's end-to-end check sends Claude's steps as tool calls through a scripted MCP client (§3.7). A scheduled self-check runs that client against the deployed connection (connect and read the published metadata, stopping before authorization) and alerts on failure (NFR-11, triage NO-2).
@@ -176,7 +177,7 @@ The facts in this section were verified on 2026-11-25 (assessment §7 and §10).
 
 ### 3.9 Operations
 
-One person runs the app (adversarial M4). The recurring work is the owner's: dependency upgrades and advisory triage under NFR-6, the restore checks (FR-15), the FR-63 recovery drill (before U2, before any later migration that touches auth tables, and at least yearly), and each account's statement import every month. Host upkeep follows NFR-13: within NFR-12's cost, this step picks how the host installs security updates unattended, how every service is rebuilt from its patched base at least monthly and after an advisory at high or above in that base, and which source reports those base advisories. The architecture step keeps the stack small enough for one person to run.
+One person runs the app (adversarial M4). The recurring work is the owner's: dependency upgrades and advisory triage under NFR-6, the restore checks (FR-15), the FR-63 recovery drill (before U2, before any later migration that touches auth tables, and at least yearly), and each account's statement import every month. Host upkeep follows NFR-13: within NFR-12's cost, this step picks how the host installs security updates unattended, how every service is rebuilt from its patched base at least monthly and after an advisory at high or above in that base, and which source reports those base advisories. One named exception: the tunnel connector's image, which the deployment pulls but cannot rebuild, keeps an exact pin moved by an owner-reviewed commit at least every 6 months and after a fixable advisory in it, and a scheduled check fails and emails the owner when the pinned release is more than 9 months old (architecture AD-32). The architecture step keeps the stack small enough for one person to run.
 
 ## 4. Upgrade plan
 
@@ -251,7 +252,7 @@ From a digest of the Cuatro design contract (cuatro-portfolio, contract 2.0.0), 
   - Categories, rules, and the review queue (FR-30 to FR-32, except FR-32's Release 2 part)
   - The record-keeping half of FR-36 and FR-37 (cuota counts, purchase rates and dated card rates, due days, statement minimums, and payment splits)
   - A minimal dashboard (FR-45)
-  - The payment due, new client, backup, repeated failed attempts, and write limit alerts, always on (FR-48, FR-54, FR-64)
+  - The eight always-on alert types: payment due, new connected client, failed backup or restore check, repeated failed attempts, write limit reached, connection revoked for security, access recovery from the server, and backup storage nearly full (FR-48, FR-54, FR-63, FR-64)
   - The read, write, and capture tools and the spending by category compute tool (FR-53)
 - Release 2, the planning features, starts after the go/no-go. It covers:
   - Budgets and goals (FR-33 to FR-35)

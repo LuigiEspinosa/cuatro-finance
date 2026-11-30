@@ -2,7 +2,7 @@
 title: Cuatro Finance
 status: final
 created: 2026-11-26
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # PRD: Cuatro Finance
@@ -63,7 +63,7 @@ Mariana is fictional, and so is every detail and number below. She is 34, a UX r
   Capabilities: FR-1, FR-18, FR-21, FR-22, FR-36, FR-37, FR-43, FR-45.
 
 - **UJ-2. Mariana connects Claude.**
-  In claude.ai she adds a custom connector with her Cuatro Finance address. The app's sign-in opens; she enters her password and TOTP code, and the consent screen names the client, claude.ai web, before she grants read and write. Back in Claude she asks for her net worth, and Claude answers with the app's figure and its rate date. Minutes later an email names the new client; the connected-clients page lists claude.ai web with both scopes, today's date, and the date each scope's grant lapses. **Edge case:** that evening she connects Claude Code on her laptop; its sign-in returns through a local redirect on a random port, and it still connects.
+  In claude.ai she adds a custom connector with her Cuatro Finance address. The app's sign-in opens; she enters her password and TOTP code, and the consent screen names the client, Claude, before she grants read and write. Back in Claude she asks for her net worth, and Claude answers with the app's figure and its rate date. Minutes later an email names the new client; the connected-clients page lists Claude with both scopes, today's date, and the date each scope's grant lapses. **Edge case:** that evening she connects Claude Code on her laptop; its sign-in returns through a local redirect on a random port, and it still connects.
   Capabilities: FR-1, FR-48, FR-50, FR-51, FR-52.
 
 - **UJ-3. Mariana tells Claude about her day.**
@@ -97,9 +97,9 @@ Downstream workflows and readers use these terms exactly. No other section intro
 **People and AI**
 
 - **Owner**: the one person who uses Cuatro Finance and holds its only account. Journeys use a fictional owner, Mariana.
-- **Claude**: the owner's AI assistant, reaching the app through the AI connection. In this PRD, Claude means any connected client; acceptance covers claude.ai web, Claude Desktop, and Claude Code.
+- **Claude**: the owner's AI assistant, reaching the app through the AI connection. In this PRD, Claude means any connected client; acceptance covers claude.ai web, Claude Desktop, and Claude Code. As a connected client's display name, Claude means only the hosted client identity (FR-51); the feed's source filter also offers Claude for every connected client at once (UJ-6).
 - **AI connection**: the app's MCP server, through which Claude reads, computes, and writes. One per deployment.
-- **Connected client**: a Claude app the owner has authorized on the AI connection. It holds a grant with read scope, or read and write scope. Only claude.ai web, Claude Desktop, and Claude Code can connect (FR-51).
+- **Connected client**: one completed authorization of a Claude app on the AI connection (one grant), with read scope, or read and write scope. Claude's apps connect through two client identities (FR-51): the hosted one, shared by claude.ai web, Claude Desktop, Claude's phone apps, and Cowork, which the app shows as "Claude", and Claude Code's own, which it shows as "Claude Code". Two authorizations from one identity are two connected clients, told apart by connection date and 24-hour Bogotá time.
 - **Grant**: a connected client's authorization: its scopes, issued through a sign-in that completed TOTP, each scope with an absolute lifetime (NFR-5). Short-lived access tokens are issued under it.
 - **Scope**: a permission a connected client holds: read, or write. Write scope always comes with read scope.
 - **Tool**: one operation the AI connection exposes. Tools come in three families: read, compute, and write.
@@ -161,7 +161,7 @@ Downstream workflows and readers use these terms exactly. No other section intro
 - **Cleared**: said of a transaction a statement row has confirmed, by a match or by posting from that row. The cleared balance is the opening balance or starting debt, plus the adjustments in force, plus the cleared transactions, each placed by the date of the row that cleared it (FR-29).
 - **Reconciliation**: comparing a statement's closing balance with the account's cleared balance at the statement's closing date, each cleared transaction placed by the date of the row that cleared it; uncleared transactions in the statement period show as pending, not as a difference (FR-29).
 - **Current through date**: for an account that receives statements, the closing date of its last reconciled statement, or its opening date before its first reconciliation, shown beside the date of the newest transaction Claude or the owner captured on it (FR-45). An account that receives no statements has no current through date and is never flagged; its newest capture date stands alone. An archived account leaves the dashboard's list and the compute responses' check (FR-45, FR-53).
-- **Review queue**: the items waiting for the owner's decision, listed with their resolutions in FR-32: uncategorized transactions, near duplicates, matches to confirm, unmatched Claude captures, unmatched transfer candidates, Claude-entered inputs awaiting the owner's confirmation (FR-65), expected statements, re-locked rates, loan and mortgage payments awaiting their split, statement rows whose matched transaction Claude voided, and, from Release 2, occurrences to fulfil or to confirm as missed and, once FR-42 starts, subscription price changes.
+- **Review queue**: the items waiting for the owner's decision, listed with their resolutions in FR-32: uncategorized transactions, near duplicates, matches to confirm, unmatched Claude captures, unmatched transfer candidates, Claude-entered inputs awaiting the owner's confirmation (FR-65), expected statements, re-locked rates, fetched rates or prices outside their source's band, re-locks that would pass A-14's bound, loan and mortgage payments awaiting their split, statement rows whose matched transaction Claude voided, and, from Release 2, occurrences to fulfil or to confirm as missed and, once FR-42 starts, subscription price changes.
 - **Category**: a label for spending or income; each category is one or the other (FR-30). A credit in a spending category, such as a refund, nets against that category's spending for its period (a reversal instead lowers its purchase month's spending, FR-36), so budgets, the spending report, and spending by category show the net figure (FR-33, FR-47, FR-53).
 - **Rule**: a stored pattern that assigns a category to matching transactions.
 
@@ -219,7 +219,7 @@ Downstream workflows and readers use these terms exactly. No other section intro
 Product rules the features rely on. FRs cite them as R-n.
 
 - **R-1** COP is the primary currency. Amounts render in es-CO conventions; COP shows no decimals. A COP amount carries the code COP and a USD amount the code USD, never a bare "$"; a crypto quantity carries its asset's code, and a UVR balance the label UVR. Dates render day, month, year. Text input parses under R-13.
-- **R-2** Each calendar date has exactly one TRM in force: the published rate whose validity covers that date. The latest TRM is the one in force on today's Bogotá date, and a balance snapshot uses the TRM in force on its own date. A USD transaction keeps the TRM of its date as its locked rate; current balances convert at the latest TRM. Correcting a USD transaction's date or amount re-locks it at the TRM of the corrected date, and the official TRM replacing a manual one re-locks every transaction that used the manual one (FR-20). Each re-lock is an audited write that cannot be undone on its own: undoing the correction behind it restores what the correction changed and re-locks the transaction at the TRM now in force for its restored date; an official TRM re-lock is final. Nothing else changes a locked rate.
+- **R-2** Each calendar date has exactly one TRM in force: the published rate whose validity covers that date. The latest TRM is the one in force on today's Bogotá date, and a balance snapshot uses the TRM in force on its own date. A USD transaction keeps the TRM of its date as its locked rate; current balances convert at the latest TRM. Correcting a USD transaction's date or amount re-locks it at the TRM of the corrected date, and the official TRM replacing a manual one re-locks every transaction that used the manual one (FR-20), except that a re-lock whose COP value would pass A-14's bound is not applied and waits in the review queue (FR-32). Each re-lock is an audited write that cannot be undone on its own: undoing the correction behind it restores what the correction changed and re-locks the transaction at the TRM now in force for its restored date; an official TRM re-lock is final. Nothing else changes a locked rate.
 - **R-3** Every interest rate is an EA rate. The monthly rate is (1 + EA) raised to the power 1/12, minus 1.
 - **R-4** A credit card has a statement cut day and a payment due day each month. Every purchase is a cuota purchase of 1 or more cuotas; one in more than 1 cuota carries an installment schedule at its own EA rate, the card's by default. A card's USD charges live on a linked USD card account that shares the card's statement cut day and payment due day (A-3); paying it from a COP account is a conversion transfer (FR-26).
 - **R-5** How a card charges interest (for example, on a 1-cuota purchase paid in full by the payment due date), its amortization method, its day-count rule for a partial first period, how a payment above the minimum spreads across its balances, and whether a change in its rate reprices pending cuotas come from the card's statement terms, entered per card, never from a hard-coded rule (A-4). When a rate change does not reprice, each purchase keeps the rate it was made at; when it does, only purchases made at the card's rate move to the new one.
@@ -386,7 +386,7 @@ The database is the only irreplaceable data (assessment §8), so protecting it i
 - A written runbook restores a working app from the off-server copy within 4 hours (RTO), using only that copy and the keys and secrets a restore needs, which are held outside the server (for example, in a password manager kept apart from the TOTP seed and backup codes).
 - An automated restore check runs monthly: it restores the latest off-server copy into a scratch database and passes when row counts and account balances equal those recorded at backup time. Its result shows in the app (NFR-11). A failed check, no passing check within 35 days, or no backup within 26 hours raises an alert (FR-48, A-12).
 - A manual restore check passes before any migration that touches auth or money tables, the auth library upgrade included.
-- At any time, the owner can export every existing record type as files, and each later feature extends the export to its own records. The export writes stored values exactly, with a currency code on every amount, never the display rounding.
+- At any time, the owner can export every existing record type as files, and each later feature extends the export to its own records. The export writes stored values exactly, with a currency code on every amount, never the display rounding. A text cell that begins with =, +, -, @, a tab, a carriage return, or an apostrophe is written with one leading apostrophe, a reversible rule the README documents and not a change of value; amounts and dates are never escaped.
 
 #### FR-16: Deployable package [new]
 
@@ -413,6 +413,7 @@ The owner can recover TOTP access without losing the ledger. (reconcile of the o
 
 **Consequences (testable):**
 - Signed in with TOTP, the owner can regenerate backup codes, which invalidates the old ones, and can move TOTP to a new authenticator after entering a code from the current one; after a move, the old authenticator's codes fail.
+- Regenerating backup codes or moving TOTP starts by asking for the current password and a TOTP code, every time, and goes through only within 5 minutes of that entry.
 - The README documents how someone with access to the server restores the owner's access when the authenticator and every backup code are lost. That procedure runs on a test deployment and must pass before the auth library upgrade (U2 in `addendum.md`) and before any later migration that touches auth tables, which wait until it does; it also runs at least yearly, each run recorded with its date and result.
 
 #### FR-64: Attempt limits [baseline]
@@ -458,7 +459,7 @@ Every amount keeps its currency and, for USD, its locked rate. (assessment §5, 
 - Every transaction carries its account's currency, never a default COP label.
 - A USD transaction stores its locked rate and its COP value at that rate, and neither is recomputed except by a re-lock under R-2.
 - Totals across currencies show in COP: history at each transaction's locked rate, current balances at the latest TRM, with the rate date shown (NFR-8).
-- A fetched TRM, UVR, or price is stored only if it parses, is positive, and covers the expected date; otherwise the job fails visibly (NFR-11) and the last good value stays in use with its date.
+- A fetched TRM, UVR, or price is stored only if it parses, is positive, and covers the expected date; otherwise the job fails visibly (NFR-11) and the last good value stays in use with its date. A fetched value outside its source's band around the last good value is not stored either: it waits in the review queue until the owner confirms or discards it (FR-32), and the last good value stays in use meanwhile.
 - Past TRMs are fetched on demand for any date a transaction needs. A transaction whose TRM is not yet available posts with its rate pending and locks when the rate arrives, never at a stale rate; until then it counts at the latest TRM, and totals that include it are marked provisional.
 - When no TRM covers a date 3 days after it (A-12), the app offers manual entry of that date's TRM, recorded in the audit log. When the official TRM arrives, it replaces the manual one and re-locks the transactions that used it as an audited write (R-2), and the re-lock is flagged in the review queue (FR-32).
 
@@ -633,11 +634,13 @@ The owner can add, rename, merge, and archive categories; Claude with write scop
   - Claude-entered input awaiting confirmation (an account term, a statement entry, an opening balance, a starting debt, or an adjustment): confirm it, or reject it so it never takes effect (FR-65);
   - statement expected: clears when the statement reconciles, or the owner dismisses it (FR-29);
   - re-locked rate: acknowledge it (FR-20, R-2);
+  - fetched rate or price outside its source's band around the last good value, which is not stored: confirm it, or discard it; only the owner resolves it (FR-20);
+  - re-lock that would pass A-14's bound, which is not applied: correct the transaction (R-2, A-14). It closes, logged, when a write to that transaction leaves its converted COP value within A-14's bound, or when the transaction is voided;
   - loan or mortgage payment awaiting its split: enter its interest and charges from the lender's statement, or mark it all principal (FR-37);
   - statement row whose matched transaction Claude voided: post it as new, or keep it skipped (FR-25);
   - (Release 2) an occurrence with two or more fulfilling transactions: pick one, or none; and a missed occurrence: link the transaction that fulfilled it, or confirm it missed (FR-41);
   - (Release 2, once FR-42 starts) a price change on a confirmed subscription: accept the new amount, keep the old one, or mark it a separate charge (FR-42).
-- Claude with write scope can resolve review queue items, except a Claude-entered input awaiting confirmation, which only the owner confirms, in the app (FR-65). Every resolution is logged and can be undone (FR-55).
+- Claude with write scope can resolve review queue items, except a Claude-entered input awaiting confirmation, which only the owner confirms, in the app (FR-65), and a fetched rate or price outside its band, which only the owner confirms or discards (FR-20). Every resolution is logged and can be undone (FR-55), except confirming a fetched rate or price outside its band: the value it stores and the locks and re-locks that follow are final, like any fetched value (R-2, FR-20), so that confirmation offers no undo.
 - An item closes, logged, when an undo or a void removes what it is about: for a statement row whose matched transaction Claude voided, that void; for a payment awaiting its split, that payment; for a waiting input, the input itself.
 - The dashboard shows the number of review queue items.
 
@@ -845,7 +848,7 @@ Gated: detection starts when the ledger holds six months of card and account his
 
 ### 5.10 Alerts
 
-**Description:** Claude cannot start a conversation, so time-sensitive notices need their own channel: email (decision 5). An alert carries no amounts: only its type, a count or the client's name where FR-48 says, and a link. Claude briefs the owner on demand through the read tools. Realizes UJ-2.
+**Description:** Claude cannot start a conversation, so time-sensitive notices need their own channel: email (decision 5). An alert carries no amounts: only its type, a count or the client's name (with a grant's connection time) where FR-48 says, and a link. Claude briefs the owner on demand through the read tools. Realizes UJ-2.
 
 **Functional Requirements:**
 
@@ -854,12 +857,12 @@ Gated: detection starts when the ledger holds six months of card and account his
 (decision 5)
 
 **Consequences (testable):**
-- Alert types: payment due, 3 days ahead and on the day (A-9); new connected client (FR-51); failed backup or restore check (FR-15); repeated failed attempts (FR-64); write limit reached (FR-54); budget threshold or limit (FR-33); and statement expected (FR-29).
-- Release 1 ships the email channel and the alert list together with FR-15, and five alert types, always on with no per-type setting: payment due, new connected client, failed backup or restore check, repeated failed attempts (FR-64), and write limit reached (FR-54).
+- Alert types, ten in all: payment due, 3 days ahead and on the day (A-9); new connected client (FR-51); failed backup or restore check (FR-15); repeated failed attempts (FR-64); write limit reached (FR-54); connection revoked for security, when a refresh token that was already rotated is presented and its grant is revoked (NFR-5); access recovery from the server, when a provisioning or TOTP recovery run completes on the host (FR-2, FR-63); backup storage nearly full, when the forecast use of the backup storage passes 60 percent of its free tier (FR-15); budget threshold or limit (FR-33); and statement expected (FR-29).
+- Release 1 ships the email channel and the alert list together with FR-15, and eight alert types, always on with no per-type setting: payment due, new connected client, failed backup or restore check, repeated failed attempts (FR-64), write limit reached (FR-54), connection revoked for security (NFR-5), access recovery from the server (FR-63), and backup storage nearly full (FR-15).
 - In Release 1, before the recurring calendar exists, a payment due alert is skipped once a payment to that liability account (a transfer into it, never a refund or a reversal) has posted since the last statement cut day for a card, the previous payment due date for a loan or the mortgage, and, before the first such date, the account's opening date.
 - A liability that is archived or holds no debt raises no payment due alert; the type itself stays always on.
-- (Release 2) The budget and statement expected types arrive with a per-type on or off setting that covers only those two types; the five Release 1 types stay always on.
-- An alert email holds the alert type, the client's name for a new connected client or a write limit alert, a count for the types that carry one (how many categories crossed, for a budget alert; how many accounts, for statement expected), and a link to the app, and nothing NFR-7 excludes.
+- (Release 2) The budget and statement expected types arrive with a per-type on or off setting that covers only those two types; the eight Release 1 types stay always on.
+- An alert email holds the alert type, the client's display name and its grant's connection date and 24-hour Bogotá time for a new connected client, write limit reached, or connection revoked for security alert (FR-51), a count for the types that carry one (how many categories crossed, for a budget alert; how many accounts, for statement expected), and a link to the app, and nothing NFR-7 excludes.
 - A new connected client alert is sent within 5 minutes, and a scheduled alert within 1 hour of its job (A-13); a failed send shows in the app (NFR-11).
 - Every alert also lands in the alert list, which the owner sees in the app and Claude reads through a read tool. On each day Claude writes anything, the alert list also records that day's count of Claude writes by type, never sent by email.
 
@@ -892,7 +895,7 @@ Gated: detection starts when the ledger holds six months of card and account his
 
 **Consequences (testable):**
 - Connecting a client needs the owner's sign-in with password and TOTP, asked even while a session is open; the consent screen names the client, and the owner grants read scope, or read and write scope.
-- Authorization accepts only the client identities of the three acceptance apps (claude.ai web, Claude Desktop, and Claude Code); any other client is refused.
+- Authorization accepts only Claude's two client identities: the hosted one, which the acceptance apps claude.ai web and Claude Desktop share with Claude's phone apps and Cowork, and Claude Code's; any other client is refused. The app names a connected client by its identity's display name, "Claude" for the hosted one and "Claude Code" for Claude Code's, and tells two connected clients with one name apart by connection date and 24-hour Bogotá time.
 - Claude Code completes sign-in through its loopback redirect, shown in the recorded FR-50 check (UJ-2).
 - A connected-clients page lists each connected client with its scopes, connection date, last use, and the date each scope's grant lapses; the owner can revoke any of them, and revocation and lapse follow NFR-5.
 - Every new connection raises an alert that names the client (FR-48).
@@ -925,7 +928,7 @@ With write scope, Claude can do only what this list names, and §7.2 and `addend
 **Consequences (testable):**
 - No write tool deletes or archives an account, merges or archives a category, sets a balance or a debt directly, sets a cash buffer (FR-43), changes an opening balance, opening date, or starting debt other than by an adjustment (FR-18), flags a subscription as unwanted, or changes sign-in, TOTP, connected clients, or alert settings.
 - Account terms, statement entries, opening balances, starting debts, and adjustments that Claude enters take effect only once the owner confirms them in the app (FR-65); every other write takes effect at once, logged and undoable (FR-55).
-- Each connected client may make at most 100 write calls an hour and 500 a day (A-13). Beyond either limit, a write call changes nothing, returns a limit error, and is logged. The first refusal in each hour or day raises an alert that names the client (FR-48).
+- Each connected client may make at most 100 write calls an hour and 500 a day (A-13). Beyond either limit, a write call changes nothing, returns a limit error, and is logged. The first refusal in each hour or day raises an alert that names the client by its display name and its grant's connection date and 24-hour Bogotá time (FR-48).
 - A deletion requested through Claude becomes a void; the void tool is the connection's only removal.
 - A write tool called with read scope changes nothing, returns a scope error, and is logged.
 - Amounts and dates arrive as text with a declared format; the money layer parses them under R-13, and the response returns the values stored. Text R-13 rejects is refused with its reason.
@@ -937,10 +940,10 @@ With write scope, Claude can do only what this list names, and §7.2 and `addend
 (S8-35)
 
 **Consequences (testable):**
-- Every tool call is logged with its connected client, tool, time, and inputs; every write from any source also keeps before and after values (A-10).
-- The feed shows Claude's transactions with source Claude.
-- The owner can undo any logged write from the app, except a rate re-lock on its own (R-2). An undo reverts one write call as a unit: it first lists every record it will change, with before and after values, and restores only the fields that write changed. When one of those fields no longer holds the value that write set, the undo is refused and names the write that changed it; a later write that was itself undone no longer blocks the undo.
-- Undoing a write that created a record voids that record, whatever later edits changed, so it stays in history and counts in SM-C1. Such an undo is refused while other live records reference the record (transactions on an account; transactions, rules, or budgets in a category; contributions to a goal; fulfilled occurrences of a recurring event), and it names them; the owner can archive an account or a category instead (FR-12, FR-30).
+- Every tool call, refused ones included, is logged with its connected client, tool, time, and validated inputs, with one exception: a call refused for invalid input is logged with its refusal code and the input's size only, never its content. Every write from any source also keeps before and after values (A-10).
+- The feed shows each transaction a connected client wrote with that client's display name, Claude or Claude Code, as its source (FR-51).
+- The owner can undo any logged write from the app, except a write a job derives from state, which is never undone on its own and offers no undo: a rate re-lock (R-2), a first rate lock or an official TRM replacing a manual one with its re-locks (FR-20), a missed mark (FR-41), and a statement expected item (FR-29). Confirming a fetched rate or price outside its band, with the locks and re-locks that follow it, offers no undo either (FR-20, FR-32). An undo reverts one write call as a unit: it first lists every record it will change, with before and after values, and restores only the fields that write changed. When one of those fields no longer holds the value that write set, the undo is refused and names the write that changed it; a later write that was itself undone no longer blocks the undo.
+- Undoing a write that created a record voids that record, whatever later edits changed, so it stays in history and counts in SM-C1. Such an undo is refused while other live records reference the record (transactions on an account; transactions, rules, or budgets in a category; contributions to a goal; fulfilled occurrences of a recurring event; a transfer link a later write made to it), and it names them, naming a transfer link by the write that made it, which the owner undoes first; the owner can archive an account or a category instead (FR-12, FR-30).
 - Undoing a void warns when a transaction posted since is a likely duplicate of the restored one (A-5), and offers to void that transaction (whose clearing row, if any, then clears the restored one) or to keep both, so one charge never counts twice.
 - The owner can undo one connected client's writes over a chosen time range as one action. The range undo first lists every record it will change, undoes that client's writes newest first, lists and skips any single undo the rule above refuses, and applies only after the owner confirms, undoing only the listed writes; if a listed record changed after the list was made, it lists again first.
 - Undoing a merge splits it back from what the merge recorded (FR-30), and undoing one side of a transfer reverts both.
@@ -1045,7 +1048,7 @@ Every input that a figure rests on records who entered it, and the inputs with t
   - Each journey UJ-1 to UJ-8 has one end-to-end check, with TOTP handled by a test authenticator: the check drives the screens and sends each Claude step as its tool calls through a scripted MCP client, asserting tool responses and stored state, never Claude's wording; Claude's own steps are FR-50's recorded manual check. Each release runs the checks for the journey steps it ships, so the UJ-7 and UJ-8 checks come with Release 2.
 - **NFR-11 Operability.** An external monitor checks the health endpoint at least every 5 minutes and emails the owner after 2 failed checks in a row, so the owner learns within 10 minutes that the app is unreachable. A scheduled self-check runs a scripted MCP client against the deployed AI connection every hour (A-12): it connects and reads the server's published metadata, stopping before authorization so it holds no grant, and a failed self-check marks the health endpoint as failing, so the monitor alerts. FR-50's recorded check covers an authorized read at each release. A failed scheduled job (any job in the one list of `addendum.md` §3.2) shows in the app with its last success time, and a job in use with no success within twice its interval shows as failed and marks the health endpoint as failing, so the monitor alerts even when the job runner itself has stopped.
 - **NFR-12 Cost.** The app runs on one small VPS plus free tiers; no paid API is required. The AI connection relies on the owner's Claude plan (A-15).
-- **NFR-13 Host upkeep and time away.** The host installs operating system security updates automatically. Every service of the deployment is rebuilt from its patched base at least monthly, and again after an advisory at high or above in that base; NFR-6's 7-day delay governs the app's package dependencies, not these updates. While the owner is away, the scheduled jobs, backups, restore checks, alerts, and the external monitor run unattended, and items that need the owner wait in the review queue. On return, the owner reconnects any connected client whose grant lapsed or that was disconnected after 30 days unused (NFR-5) and imports each account's missed statements in date order, so each statement period starts where the last one closed (FR-29). `addendum.md` §3.9 holds the mechanisms.
+- **NFR-13 Host upkeep and time away.** The host installs operating system security updates automatically. Every service of the deployment is rebuilt from its patched base at least monthly, and again after an advisory at high or above in that base; NFR-6's 7-day delay governs the app's package dependencies, not these updates. One named exception: the tunnel connector's image, which the deployment pulls but cannot rebuild, keeps an exact pin moved by an owner-reviewed commit at least every 6 months and after a fixable advisory in it, and a scheduled check fails and emails the owner when the pinned release is more than 9 months old (architecture AD-32). While the owner is away, the scheduled jobs, backups, restore checks, alerts, and the external monitor run unattended, and items that need the owner wait in the review queue. On return, the owner reconnects any connected client whose grant lapsed or that was disconnected after 30 days unused (NFR-5) and imports each account's missed statements in date order, so each statement period starts where the last one closed (FR-29). `addendum.md` §3.9 holds the mechanisms.
 
 ## 7. Constraints and Guardrails
 
@@ -1055,7 +1058,8 @@ Every input that a figure rests on records who entered it, and the inputs with t
 - Statement file formats are described generically. When the build needs real institution names, they live in a git-excluded note under `.private/`. Test fixtures are fictional, never scrubbed real exports.
 - Security gaps from the assessment appear in committed files only as required behavior, with the baseline tag and a section pointer. The response recorded for an open advisory (NFR-6) never appears in committed files.
 - Data reaches Claude only through tools the owner authorized, and the app sends nothing to any LLM API (NFR-7).
-- Owner decision on provider exposure: the owner accepts that the AI provider receives the ledger data that tool responses carry, and the full content of any statement PDF Claude reads, which carries identity details the tool rules exclude (such as a name, an address, or a full account number). This happens through claude.ai web, Claude Desktop, and Claude Code, under the data settings of the owner's Claude account. To keep the exposure small, read tools answer narrowly by default (FR-52), and capture prefers the in-app XLS or CSV import for any account that offers one, with a PDF through Claude as the fallback (FR-27).
+- Owner decision on provider exposure: the owner accepts that the AI provider receives the ledger data that tool responses carry, and the full content of any statement PDF Claude reads, which carries identity details the tool rules exclude (such as a name, an address, or a full account number). This happens through claude.ai web, Claude Desktop, and Claude Code, and through Claude's phone apps and Cowork, which share the hosted client identity (FR-51), under the data settings of the owner's Claude account. To keep the exposure small, read tools answer narrowly by default (FR-52), and capture prefers the in-app XLS or CSV import for any account that offers one, with a PDF through Claude as the fallback (FR-27).
+- Owner decision on tunnel exposure: the owner accepted that Cloudflare terminates TLS and sees all traffic on the hostname in plaintext, the AI connection's included (architecture AD-19).
 - Operating rule: the finance connector is never combined in one conversation with connectors that can send data out.
 - The owner treats a drafted development prompt as untrusted text and reviews it before it reaches a coding agent or a committed file (FR-57).
 
@@ -1141,7 +1145,7 @@ The release sequence in §10 is binding. Release 1 is the working ledger, and it
 | §5.7 Debt, cards, and payment planning | FR-36 and FR-37, record keeping: cuota counts, purchase rates and dated card rates, due days, statement minimums, and splits | FR-36 and FR-37, the rest: schedules, estimated minimums, and payment spread; FR-38 to FR-40 | |
 | §5.8 Recurring calendar, subscriptions, and forecast | | FR-41, FR-43, FR-44 | FR-42, gated until the ledger holds six months of card and account history |
 | §5.9 Dashboard, net worth, and reports | FR-45, minimal: landing, net worth, debt summary, review queue count, current through dates | FR-45, the rest: budget status and the lowest forecast balance; FR-46, FR-47 | |
-| §5.10 Alerts | FR-48: the email channel and the alert list (with FR-15), and the payment due, new connected client, failed backup or restore check, repeated failed attempts (FR-64), and write limit (FR-54) types, always on | FR-48: the budget and statement expected types and the per-type setting; FR-49 | |
+| §5.10 Alerts | FR-48: the email channel and the alert list (with FR-15), and the payment due, new connected client, failed backup or restore check, repeated failed attempts (FR-64), write limit (FR-54), connection revoked for security, access recovery from the server, and backup storage nearly full types, always on | FR-48: the budget and statement expected types and the per-type setting; FR-49 | |
 | §5.11 The AI connection | FR-50 to FR-52, FR-54 to FR-57, FR-65, for Release 1 records; FR-53's spending by category for a period | FR-53, the other compute tools; FR-52 and FR-54 for Release 2 records | |
 | §5.12 Redesign | FR-58, FR-59, FR-61, FR-62; FR-60 for Release 1 screens | FR-60 for Release 2 screens | |
 
@@ -1151,7 +1155,7 @@ Everything else in §9.2 is deferred past the MVP.
 
 The release sequence is binding; §9.3 lists every FR by release.
 
-- **Release 1, the working ledger:** §5.1 to §5.4 and FR-30 to FR-32, except the Release 2 parts of FR-29 and FR-32; the record-keeping half of FR-36 and FR-37 (cuota counts, purchase rates and dated card rates, due days, statement minimums, and splits); a minimal FR-45; FR-48 with five alert types (payment due, new connected client, failed backup or restore check, FR-64's repeated failed attempts, and FR-54's write limit), always on with no per-type setting; the read, write, and capture tools of §5.11, with FR-53's spending by category for a period; and those screens on the contract (§5.12). FR-48's email channel and alert list land with FR-15.
+- **Release 1, the working ledger:** §5.1 to §5.4 and FR-30 to FR-32, except the Release 2 parts of FR-29 and FR-32; the record-keeping half of FR-36 and FR-37 (cuota counts, purchase rates and dated card rates, due days, statement minimums, and splits); a minimal FR-45; FR-48 with eight alert types (payment due, new connected client, failed backup or restore check, FR-64's repeated failed attempts, FR-54's write limit, connection revoked for security, access recovery from the server, and backup storage nearly full), always on with no per-type setting; the read, write, and capture tools of §5.11, with FR-53's spending by category for a period; and those screens on the contract (§5.12). FR-48's email channel and alert list land with FR-15.
 - **Local capture-loop check:** before the VPS work, a local check of the capture loop runs: the AI connection on a local instance with a fictional ledger, driven from Claude Code.
 - **Launch:** Release 1's first deploy. It starts the success clock (§11).
 - **Go/no-go point:** Release 2 starts only after one statement cycle is reconciled on every account that receives statements.
@@ -1191,12 +1195,12 @@ Launch is Release 1's first deploy, and it starts the success clock. Baseline: t
 ## 12. Open Questions
 
 1. Is the mortgage UVR denominated? The owner checks; the answer decides whether FR-23 applies. Not a blocker: the architecture keeps UVR optional until then.
-2. Do Claude's phone apps reach custom connectors? The architecture step verifies before the capture epic, since capture at the moment of spending decides how much conversational capture repeats the statement. It affects capture on the go, not the MVP scope.
+2. Resolved on 2026-11-28: Claude's phone apps reach custom connectors through the hosted client identity and are admitted, but they are not acceptance apps (architecture AD-16).
 3. Are the match window of 3 business days (A-5) and the tolerances of A-11 right? Validate against real statements during the import epic.
 4. Which statement file formats does the import build first? The owner writes the git-excluded institution note before the import epic, and FR-27 builds only the parsers it names.
 5. Resolved on 2026-11-28: debits, debt, categories, and chart series read without hue, by sign, words, position, and structure, and no contract addition was needed (the UX spines, `ux-designs/ux-cuatro-finance-2026-11-27/`, calls 1a to 1f).
 6. Resolved on 2026-11-26: the product name is Cuatro Finance.
-7. Which parts of the deployment must be reachable from outside the host? The architecture step answers through `addendum.md` §3.1; until then decision 7's wording stands.
+7. Resolved on 2026-11-28: only /mcp, the discovery documents, the token endpoint, and /health are public; every other path sits behind the owner's Cloudflare Access login (architecture AD-19).
 
 ## 13. Assumptions Index
 
