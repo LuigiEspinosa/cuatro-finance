@@ -4,7 +4,7 @@
 
 ## Goal
 
-Put the repository on maintained framework versions with nothing unused in its dependency set, and make the 7-day rule for adopting a new dependency version hold mechanically on every install. This is the floor of the build order (AD-33): every later story, starting with Epic 2's continuous checks and single write path, builds on a dependency set that installs from a clean checkout, builds, and passes typecheck, tests, and lint. The remaining upgrade steps, U2 to U6, continue from this floor in Epic 5.
+The repository moves onto maintained framework versions with nothing unused in its dependency set, and the package manager itself refuses to resolve any dependency version published less than 7 days ago, so every later story starts from a known-good floor. This is the first step of the build order, ahead of the skeleton that Epic 2 builds. It covers only the first upgrade step, U1 (Next.js and React); the steps after it, U2 to U6, belong to Epic 5.
 
 ## Stories
 
@@ -14,22 +14,24 @@ Put the repository on maintained framework versions with nothing unused in its d
 
 ## Requirements & Constraints
 
-- The dependency set stays within known-safe bounds (FR-8). For this epic that means next and eslint-config-next at 16.4.6 and react and react-dom at 19.3.1, each pinned as an exact version (U1).
-- A new dependency version is adopted only after it has been public for 7 days (NFR-6). The one exception is the version a known advisory names as its fix, a known advisory being one the package manager's audit of production dependencies reports at high or above: that version may be adopted at once, only after the owner reviews its changes, with the advisory id recorded in its commit.
-- A package nothing uses is deleted, never upgraded. The unused testing-library packages leave with nothing in their place: no DOM test environment is added, and they come back only when component tests are planned.
-- Typecheck, tests, and lint pass before every push (NFR-10). Lint allows no warning beyond the five the owner accepted (two on existing forms, three on post-sign-in redirects), and no new warning is allowed. Every bug fix comes with a regression test, and test fixtures are fictional.
-- Typecheck and tests run after each upgrade step, before any other upgrade starts.
-- After each story, an install from a clean checkout with the frozen lockfile, followed by a build, succeeds. The generated database client is not committed, so only a clean tree shows a missing generate step, and the deployment is later built the same way (FR-16). This check stays out of the pre-push checks on purpose; until Epic 2's continuous checks run it on every push, it is run by hand.
+- The dependency set stays within known-safe bounds (FR-8).
+- A new dependency version is adopted only after it has been public for 7 days. The one exception is the version a known advisory names as its fix, which may be adopted at once after the owner reviews its changes, recorded with the advisory id. A known advisory is one the package manager's audit of production dependencies reports at high or above (NFR-6).
+- The response recorded for an open advisory lives outside the public repository and never appears in a committed file (NFR-6).
+- Nothing unused stays: a package nothing uses is deleted, never upgraded. The testing-library packages return only together with component tests, and no DOM test environment stands in for them until then.
+- Typecheck, tests, and lint pass before every push (NFR-10). Lint allows no warning beyond the five the owner accepted, so a warning the eslint-config-next upgrade adds is a failure. Every bug fix comes with a regression test.
+- Each story is checked once from a clean checkout: a frozen-lockfile install with the 7-day hold set, then a build. The generated database client is not committed, so only a clean tree shows a missing generate step.
 
 ## Technical Decisions
 
-- pnpm stays at 10.34.7 as pinned. The major upgrades (U7: ESLint 10, Vitest 5, Vite 8, TypeScript 6 or 7, Prisma 8, pnpm past 10, date-holidays 4.x) are not this epic's work.
-- The React Compiler stays off. Two of the accepted lint warnings have no runtime effect only while it is off, so enabling it waits until those two forms are patched or replaced.
-- The 7-day hold lives in `pnpm-workspace.yaml` (AD-32): `minimumReleaseAge` is 10080 minutes, and the advisory exception above enters `minimumReleaseAgeExclude` only as an exact version.
+- U1 sets next and eslint-config-next to 16.4.6 and react and react-dom to 19.3.1, each as an exact version.
+- Upgrades run in a fixed sequence, U1 to U6, each step followed by typecheck and tests before any other upgrade starts.
+- Major moves wait for the deferred step U7 (ESLint 10, TypeScript 6 or 7, Vitest 5, Vite 8, Prisma 8, pnpm past 10, and date-holidays 4.x), unless NFR-6 needs a major version to clear an advisory. The React Compiler stays off until the two accepted warnings on the account forms are gone, since those warnings have no runtime effect only while it is off.
+- The package manager enforces the hold itself (AD-32): `minimumReleaseAge` set to 10080 minutes in `pnpm-workspace.yaml`, under the pinned pnpm 10.34.7.
+- Only a known advisory's named fix may enter `minimumReleaseAgeExclude`, and only as an exact version, after the owner reviews its changes, with the advisory id recorded in the commit that adds it (NFR-6, AD-32).
 - No dependency automation that opens pull requests is adopted.
 
 ## Cross-Story Dependencies
 
-- Story 1.2 starts only after Story 1.1 has landed, so no unused package is ever upgraded.
-- Story 1.2 lands before Story 1.3's hold exists, so nothing enforces the 7-day rule mechanically yet: every version the U1 lockfile change adds or changes, indirect ones included, must have been public for at least 7 days (10080 minutes, by the registry's publish time) when it is adopted (NFR-6).
+- Build order (AD-33 and owner ruling 8): Story 1.1, then Story 1.3, then Story 1.2. The unused packages leave before U1, and owner ruling 8 puts the hold in before U1 too, so it checks every version U1 adds, indirect ones included.
+- Epic 2 brings continuous checks on every push to main (typecheck, tests, lint, and the clean-checkout install and build). Until they run, each Epic 1 story runs these checks by hand.
 - The five accepted lint warnings are retired in later epics as the code carrying them is patched or replaced (the post-sign-in redirects in Epic 3). Fixing them is not this epic's work.

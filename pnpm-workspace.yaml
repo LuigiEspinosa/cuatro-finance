@@ -5,3 +5,9 @@ allowBuilds:
   prisma: true
   sharp: true
   unrs-resolver: true
+
+# NFR-6, AD-32: pnpm refuses to resolve any dependency version under 7 days old.
+# Only the version a known advisory (high or above in `pnpm audit --prod`) names
+# as its fix may enter minimumReleaseAgeExclude: as an exact name@version, after
+# the owner reviews its changes, with the advisory id in its commit.
+minimumReleaseAge: 10080

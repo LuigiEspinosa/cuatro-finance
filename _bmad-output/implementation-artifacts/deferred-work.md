@@ -36,3 +36,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-1-remove-the-unused-testing-library-packages.md`
   summary: Word Story 1.3's criterion and AD-32's advisory exception the way NFR-6 does, so only the version a known advisory names as its fix may skip the 7-day hold.
   evidence: NFR-6 defines a known advisory as one the package manager's audit of production dependencies reports at high or above, while Story 1.3's criterion in `epics.md` and AD-32 in the architecture spine say "a version an advisory names as its fix". Story 1.1's review corrected the same wording in `epic-1-context.md`, which Story 1.3's build loads in place of the PRD.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
+  summary: Record an accepted advisory's NFR-6 response outside the repository, never through `pnpm audit --ignore` or `--ignore-unfixable`, which store the accepted ids in `pnpm-workspace.yaml`.
+  evidence: pnpm 10.34.7's audit command writes those ids through its settings writer, and `pnpm-workspace.yaml` is committed, while NFR-6 keeps the recorded response outside the public repository. Story 1.3's review raised it because the file's new comment names `pnpm audit --prod`; the rule belongs with NFR-6's deploy check.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
+  summary: Add a test, run by `pnpm test`, that reads pnpm's effective config at the repository root and asserts that `minimumReleaseAge` is 10080 and that every `minimumReleaseAgeExclude` entry is an exact `name@version` (NFR-6, AD-32).
+  evidence: Story 1.3's verification-gap review found that no gate reads the setting: typecheck, the four test files, lint and the frozen-lockfile clean checkout all pass with or without it, and that story's boundaries ruled out test files. `__tests__/repo-config.test.ts` already loads real repository config, and Epic 2's continuous checks would then run the case on every push.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
+  summary: Decide whether NFR-6's advisory exception also admits the same-version sibling packages a fix release needs, each as an exact `minimumReleaseAgeExclude` entry under the same advisory id, and word AD-32 and Story 1.3's criterion to match.
+  evidence: `next` 16.4.5 pins `@next/env` and its eight `@next/swc-*` builds at 16.4.5, and they publish together, so the hold would refuse them while the rule admits only the version the advisory names. Story 1.3's comment states the rule as NFR-6, AD-32 and the story's criterion word it, so the change starts in the planning record.
