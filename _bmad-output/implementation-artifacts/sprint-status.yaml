@@ -1,0 +1,322 @@
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created, ready for development
+#   - in-progress: Developer actively working on implementation
+#   - review: Implementation complete, ready for review
+#   - done: Story completed
+
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+
+# Action Item Status:
+#   - open: Committed during a retrospective, not yet addressed
+#   - in-progress: Actively being worked on
+#   - done: Completed
+
+# WORKFLOW NOTES:
+# ===============
+# - Epic transitions to 'in-progress' automatically when its first story starts (via build's sprint sync)
+# - Stories can be worked in parallel if team capacity allows
+# - Developer typically creates the next story after the previous one is 'done' to incorporate learnings
+# - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
+# - Retrospective appends its action items to action_items; the status view surfaces open ones
+generated: 12-01-2026 02:45
+last_updated: 12-01-2026 03:02
+project: cuatro-finance
+project_key: NOKEY
+tracking_system: file-system
+story_location: _bmad-output/implementation-artifacts
+development_status:
+  epic-1: backlog
+  1-1-remove-the-unused-testing-library-packages: backlog
+  1-2-u1-next-js-16-4-6-and-react-19-3-1: backlog
+  1-3-hold-every-new-dependency-version-for-7-days: backlog
+  epic-1-retrospective: optional
+
+  epic-2: backlog
+  2-1-continuous-checks-on-every-push-to-main: backlog
+  2-2-lint-rules-for-money-arithmetic-and-module-boundaries: backlog
+  2-3-bogotá-dates-and-one-business-day-calendar: backlog
+  2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-preci: backlog
+  2-5-the-ledger-s-tables-reshaped: backlog
+  2-6-rates-prices-and-planning-tables-reshaped: backlog
+  2-7-one-guard-at-every-entry-point: backlog
+  2-8-one-write-path-with-its-audit: backlog
+  2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-an: backlog
+  2-10-attempt-limits-counted: backlog
+  2-11-the-logger-and-the-privacy-canary: backlog
+  2-12-the-access-check-and-the-security-headers: backlog
+  2-13-one-config-module-and-its-secrets: backlog
+  2-14-one-way-to-load-the-environment-the-owner-provisioning-comma: backlog
+  epic-2-retrospective: optional
+
+  epic-3: backlog
+  3-1-adopt-the-cuatro-design-contract: backlog
+  3-2-the-floor-and-per-screen-checks: backlog
+  3-3-the-shell-its-navigation-and-one-strings-module: backlog
+  3-4-sessions-in-the-shell-the-shared-dialog-and-the-error-pages: backlog
+  3-5-iniciar-sesión-rebuilt: backlog
+  3-6-the-shared-post-sign-in-redirect-rebuilt: backlog
+  3-7-cuentas-rebuilt: backlog
+  3-8-movimientos-and-nuevo-movimiento-rebuilt: backlog
+  3-9-cuenta-rebuilt-details-opening-values-archive-and-delete: backlog
+  3-10-resumen-rebuilt-and-the-root-address: backlog
+  epic-3-retrospective: optional
+
+  epic-4: backlog
+  4-1-the-job-runner-and-the-health-endpoint-s-first-parts: backlog
+  4-2-one-image-for-the-app-and-the-worker-published-from-ci: backlog
+  4-3-the-compose-topology-development-and-the-local-drill-stack: backlog
+  4-4-the-daily-encrypted-backup: backlog
+  4-5-the-outbox-the-email-channel-and-alertas: backlog
+  4-6-restore-checks-backup-age-checks-and-their-alerts: backlog
+  4-7-configuración-estado-del-sistema: backlog
+  4-8-export-every-record-type: backlog
+  4-9-the-restore-runbook-and-the-restore-set: backlog
+  4-10-seguridad-regenerate-the-backup-codes-and-move-totp: backlog
+  4-11-totp-recovery-from-the-server-and-the-drill: backlog
+  epic-4-retrospective: optional
+
+  epic-5: backlog
+  5-1-u2-better-auth-1-7-28-with-its-two-factor-migration: backlog
+  5-2-u3-vitest-4-1-12-and-vite-7-3-8: backlog
+  5-3-u4-prisma-7-10-1: backlog
+  5-4-u5-types-node-aligned-with-node-24: backlog
+  5-5-u6-middleware-renamed-to-proxy: backlog
+  epic-5-retrospective: optional
+
+  epic-6: backlog
+  6-1-the-daily-trm-fetched-and-checked: backlog
+  6-2-locked-rates-and-rates-pending: backlog
+  6-3-transfers-between-the-owner-s-accounts: backlog
+  6-4-the-uvr-mortgage-or-its-fields-removed: backlog
+  epic-6-retrospective: optional
+
+  epic-7: backlog
+  7-1-the-authorization-server-and-the-consent-screen: backlog
+  7-2-refusals-stale-requests-and-the-connecting-client-s-line: backlog
+  7-3-the-mcp-endpoint-and-the-tool-contract: backlog
+  7-4-grants-checked-on-every-call-scopes-and-the-write-limit: backlog
+  7-5-conexiones-y-registro-the-connected-clients: backlog
+  7-6-the-first-read-tools-accounts-net-worth-and-alerts: backlog
+  7-7-the-hourly-self-check-and-the-connection-switch: backlog
+  7-8-the-uj-2-journey-check: backlog
+  epic-7-retrospective: optional
+
+  epic-8: backlog
+  8-1-the-undo-engine: backlog
+  8-2-deshacer-and-a-deshacer-link-on-every-result: backlog
+  8-3-the-audit-log: backlog
+  8-4-undo-one-client-s-writes-over-a-range-of-days: backlog
+  epic-8-retrospective: optional
+
+  epic-9: backlog
+  9-1-categories-and-their-seed: backlog
+  9-2-rules-as-data: backlog
+  9-3-the-review-queue-and-its-first-item-type: backlog
+  9-4-provenance-and-the-owner-s-confirmation: backlog
+  9-5-the-category-rule-and-review-tools: backlog
+  epic-9-retrospective: optional
+
+  epic-10: backlog
+  10-1-crypto-accounts: backlog
+  10-2-crypto-prices-fetched-and-entered-by-hand: backlog
+  10-3-tasas-out-of-band-values-and-the-rate-review-items: backlog
+  10-4-card-terms-and-ea-rates: backlog
+  10-5-cuota-purchases: backlog
+  10-6-loans-the-mortgage-and-their-payment-splits: backlog
+  10-7-the-account-tools: backlog
+  10-8-opening-values-and-adjustments-entered-by-claude: backlog
+  10-9-the-debt-summary-on-resumen: backlog
+  10-10-payment-due-alerts: backlog
+  10-11-the-uj-1-journey-check: backlog
+  epic-10-retrospective: optional
+
+  epic-11: backlog
+  11-1-movimiento-one-transaction-s-record: backlog
+  11-2-edit-a-transaction-and-its-notes: backlog
+  11-3-void-a-transaction-and-undo-a-void: backlog
+  11-4-the-feed-s-filters: backlog
+  11-5-spending-by-category: backlog
+  11-6-capture-through-claude: backlog
+  11-7-correct-void-categorize-and-read-through-claude: backlog
+  11-8-the-uj-3-journey-check: backlog
+  epic-11-retrospective: optional
+
+  epic-12: backlog
+  12-1-upload-column-mapping-and-the-parsers: backlog
+  12-2-the-one-classifier-duplicates-matches-and-links: backlog
+  12-3-the-preview-and-the-confirmation: backlog
+  12-4-the-import-review-items-and-a-matched-transaction-s-void: backlog
+  12-5-statement-entry-and-reconciliation: backlog
+  12-6-reconciled-marks-and-their-warnings: backlog
+  12-7-expected-statements-current-through-dates-and-their-settings: backlog
+  12-8-undo-an-import-and-its-matches: backlog
+  12-9-the-import-and-statement-tools: backlog
+  12-10-the-metrics-tool: backlog
+  12-11-the-uj-4-uj-5-and-uj-6-journey-checks: backlog
+  epic-12-retrospective: optional
+
+  epic-13: backlog
+  13-1-deploys-pulled-by-the-host: backlog
+  13-2-the-deploy-gate: backlog
+  13-3-the-host-part-of-health-and-its-monitors: backlog
+  13-4-host-upkeep-unattended: backlog
+  13-5-the-host-runbooks: backlog
+  13-6-the-performance-run-on-the-host: backlog
+  epic-13-retrospective: optional
+
+  epic-14: backlog
+  14-1-the-release-2-switch: backlog
+  14-2-recurring-events-and-planned-events: backlog
+  14-3-occurrences-and-their-fulfilment: backlog
+  14-4-missed-occurrences-and-their-review-items: backlog
+  14-5-festivos-the-owner-s-holiday-overrides: backlog
+  14-6-subscriptions-as-recurring-expense-events: backlog
+  14-7-the-cash-buffer: backlog
+  14-8-the-recurring-tools: backlog
+  epic-14-retrospective: optional
+
+  epic-15: backlog
+  15-1-monthly-budgets: backlog
+  15-2-budget-history: backlog
+  15-3-budget-alerts: backlog
+  15-4-budget-status-on-resumen: backlog
+  15-5-the-budget-tools: backlog
+  15-6-the-uj-7-journey-check: backlog
+  15-7-the-uj-1-and-uj-3-release-2-journey-steps: backlog
+  epic-15-retrospective: optional
+
+  epic-16: backlog
+  16-1-installment-schedules-for-cuota-purchases: backlog
+  16-2-the-card-s-payment-spread-terms: backlog
+  16-3-loan-and-mortgage-schedules: backlog
+  16-4-the-forecast-engine: backlog
+  16-5-the-payment-plan: backlog
+  16-6-deudas-the-plan-and-the-monthly-extra: backlog
+  16-7-the-payoff-comparison: backlog
+  16-8-payment-scenarios: backlog
+  16-9-proyección: backlog
+  16-10-the-lowest-forecast-balance-on-resumen: backlog
+  16-11-the-compute-tools: backlog
+  16-12-the-uj-4-release-2-journey-check: backlog
+  epic-16-retrospective: optional
+
+  epic-17: backlog
+  17-1-goals-and-their-progress: backlog
+  17-2-contributions-and-withdrawals: backlog
+  17-3-planned-contributions-and-the-goal-plan: backlog
+  17-4-the-goal-tools: backlog
+  17-5-the-uj-8-journey-check: backlog
+  epic-17-retrospective: optional
+
+  epic-18: backlog
+  18-1-net-worth-history: backlog
+  18-2-the-spending-report: backlog
+  epic-18-retrospective: optional
+
+  epic-19: backlog
+  19-1-the-statement-expected-alert: backlog
+  19-2-alertas-y-resumen-semanal: backlog
+  19-3-the-weekly-digest: backlog
+  epic-19-retrospective: optional
+
+  epic-20: backlog
+  20-1-the-weekly-subscription-scan: backlog
+  20-2-price-changes-on-confirmed-subscriptions: backlog
+  20-3-the-proposal-tools: backlog
+  epic-20-retrospective: optional
+owner_tasks:
+  # Things only the owner can do, never dev stories (epics.md, Owner tasks), in the epics' order.
+  # Each summary opens with where the task sits. Status stays pending until the owner records it
+  # done, and the story a pending task gates waits for it.
+  - id: OT-1
+    summary: "Epic 3, after Story 3.1: review the design contract adoption commit;
+      the release record names it with the review date (FR-58)"
+    status: pending
+  - id: OT-2
+    summary: "Epic 3, after OT-1: in cuatro-portfolio, add the adopted-versions row
+      and make the Registry entry a Satellite entry, file the contract change requests,
+      and retire or keep the apps/finance copy on purpose"
+    status: pending
+  - id: OT-3
+    summary: "Epic 4, before Story 4.2: choose the VPS CPU architecture (AD-33)"
+    status: pending
+  - id: OT-4
+    summary: "Epic 4, before Story 4.4: create the backup bucket with Object Lock,
+      its retention and lifecycle rules, its cost caps and alerts, and the worker
+      key with only the rights AD-29 lists (AD-29)"
+    status: pending
+  - id: OT-5
+    summary: "Epic 4, before Story 4.4: create the backup heartbeat check with its
+      26-hour grace (AD-29)"
+    status: pending
+  - id: OT-6
+    summary: "Epic 4, with Story 4.9: generate the recovery identity on the owner's
+      machine, hand over only its public key, and keep its private key in the restore
+      set (AD-29)"
+    status: pending
+  - id: OT-7
+    summary: "After Epic 4, before Epic 5: run the manual restore check and the FR-63
+      drill on the local drill stack, and record both in ops/drill-log.md"
+    status: pending
+  - id: OT-8
+    summary: "Epic 6, before Story 6.4: answer Open Question 1, which decides whether
+      FR-23's UVR fields apply"
+    status: pending
+  - id: OT-9
+    summary: "Epic 10, before Story 10.2: create the crypto price source's free API
+      key"
+    status: pending
+  - id: OT-10
+    summary: "Epic 12, before Story 12.1: write the git-excluded note naming the statement
+      file formats to build (Open Question 4)"
+    status: pending
+  - id: OT-11
+    summary: "Epic 12, after Story 12.3: check the match window and tolerances (A-5,
+      A-11) against real statements and keep or change them (Open Question 3); a change
+      goes through a correct-course pass before OT-12"
+    status: pending
+  - id: OT-12
+    summary: "After Epic 12, before Epic 13: run the local capture-loop check, record
+      the FR-58 manual pass and FR-14's README check, approve the Release 1 strings,
+      and record the restore-set check and host-loss drill"
+    status: pending
+  - id: OT-13
+    summary: "Epic 13, after Story 13.6: pick the VPS provider and plan within AD-32's
+      floor, set the host up by its rebuild runbook, and create the tunnel carrying
+      only the admin SSH route"
+    status: pending
+  - id: OT-14
+    summary: "Epic 13, after OT-13: put the app behind Cloudflare Access with no Bypass
+      application, install the deploy script and its units, confirm every section
+      5.1 FR passes, make the first deploy, then provision the owner and enrol TOTP"
+    status: pending
+  - id: OT-15
+    summary: "Epic 13, after OT-14: add the Bypass applications AD-19 lists, create
+      the health monitors, verify the email sending domain, launch, and record FR-50's
+      check and NFR-9's host run"
+    status: pending
+  - id: OT-16
+    summary: "Epic 16, before Story 16.2: state the payment spread terms the cards'
+      statement terms give, described by type only (FR-36, R-5)"
+    status: pending
+  - id: OT-17
+    summary: "Epic 20, before Story 20.1: confirm six months of card and account history,
+      and check whether real descriptors carry changing reference numbers, with fictional
+      examples only (FR-42)"
+    status: pending
+  - id: OT-18
+    summary: "Release 2 go/no-go, once Epics 14 to 19 have landed: confirm one statement
+      cycle reconciled on every account that receives statements, record the Release
+      2 checks, approve the Release 2 strings, and flip RELEASE to 2"
+    status: pending
+  # Story 19.1 also waits on an open owner call: one statement expected alert per run counting the accounts, or one per review item.
