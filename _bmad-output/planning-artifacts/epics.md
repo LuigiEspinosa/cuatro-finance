@@ -173,7 +173,7 @@ From the architecture spine (each decision cited by its AD id in the stories), t
 
 - AD-16: better-auth with its two-factor plugin and, from U2, `mcp()` with `cimd()` and the core JWT plugin; dynamic client registration off; `isMetadataDocumentUrlAllowed` admits exactly the two Claude client metadata documents; an explicit list of served better-auth paths; trusted-device skip off; trusted origins exactly the public origin. The host provisioning command and the TOTP recovery command both read secrets from an interactive prompt. Attempt counts are stored in the database.
 - AD-17: a grants table owned by the connection module (issued, write lapse at 30 days, read lapse at 90 days, last use, revoked, with AD-7's state and version), re-checked on every tool call; access tokens live at most 1 hour; the grant row and the new connected client alert are written from the consent hook; one revoke command; the write limit is counted per grant per Bogotá clock hour and calendar day under a lock on the grant row; error codes `scope_missing` and `limit_reached`.
-- AD-18: `/mcp` on `createMcpHandler` with `legacy: 'stateless'` until FR-50's recorded check shows all three apps connecting without it, validating Host and Origin, answering JSON, with the protected resource metadata. Tools are thin adapters in `lib/connection/tools/`: read tools named `get_` or `list_`, compute tools `compute_`, write tools a plain verb, read and compute tools annotated read-only; names, descriptions, and the one server instructions string are in English, and every string meant for the owner is in es-CO Spanish; owner-only commands are never tools; a client-chosen request id is unique per grant; statement text comes back in a delimited field of at most 500 characters; a response holds at most 25.000 characters.
+- AD-18: `/mcp` on `createMcpHandler` with `legacy: 'stateless'` until FR-50's recorded check shows all three apps connecting without it, validating Host and Origin, answering JSON, with the protected resource metadata. Tools are thin adapters in `lib/connection/tools/`: read tools named `get_` or `list_`, compute tools `compute_`, write tools a plain verb, read and compute tools annotated read-only; names, descriptions, and the one server instructions string are in English, and every string meant for the owner is in es-CO Spanish; owner-only commands are never tools; a client-chosen request id is unique per grant; statement text comes back in its own field marked as untrusted text, at most 500 code points, a longer one cut with a marker; a response holds at most 25.000 characters.
 - AD-19: only `/mcp`, the OAuth discovery documents, the token endpoint, and `/health` are public, through Cloudflare Access Bypass applications; every other path sits behind the owner's Access login, and the app verifies the Access assertion on every non-Bypass path (the team domain and application audience live in the config module, and production refuses to start without them); the security headers go on every response; FR-64's source is the address Cloudflare reports.
 
 **Contract and UI platform**
@@ -258,9 +258,9 @@ Where an FR spans epics, each epic takes the consequences named beside it. Every
 - FR-9: Epic 2
 - FR-10: Epic 2
 - FR-11: Epic 3
-- FR-12: Epic 3
+- FR-12: Epic 3; Epic 16 (archived accounts left out of the forecast and the payment plan)
 - FR-13: Epic 3
-- FR-14: Epic 2 (the README brought in line); Epic 13 (the recorded check, OT-12)
+- FR-14: Epic 2 (the README brought in line); Epic 3 (the README's sign-in and TOTP setup steps); Epic 4 (the README's backup code and TOTP move steps); OT-12 after Epic 12 (the recorded check)
 - FR-15: Epic 4; each later epic registers its records
 - FR-16: Epic 2 (refusing to start without its public address); Epic 4 (one deployment unit from a clean checkout); Epic 13 (the host and the first deploy)
 - FR-17: Epic 2
@@ -288,7 +288,7 @@ Where an FR spans epics, each epic takes the consequences named beside it. Every
 - FR-39: Epic 16
 - FR-40: Epic 16
 - FR-41: Epic 14
-- FR-42: Epic 20, gated
+- FR-42: Epic 14 (the parts that need no detection); Epic 20 (detection, gated)
 - FR-43: Epic 14
 - FR-44: Epic 16
 - FR-45: Epic 3 (landing, empty pointer, net worth); Epic 9 (review count); Epic 10 (debt summary, crypto price date); Epic 12 (current through dates, statement minimums); Epic 15 (budget status); Epic 16 (lowest forecast balance)
@@ -299,7 +299,7 @@ Where an FR spans epics, each epic takes the consequences named beside it. Every
 - FR-50: Epic 7; Epic 13 (the recorded check per app)
 - FR-51: Epic 7
 - FR-52: Epic 7 (first read tools); each domain epic; Epic 12 (the metrics tool); Release 2 epics for their records
-- FR-53: Epic 11 (spending by category); Epic 12 (current through checks); Epic 16 (payment plan, payoff comparison, scenarios, forecast); Epic 17 (goal plan)
+- FR-53: Epic 11 (spending by category, its current through check at the default limit); Epic 12 (the limit's setting); Epic 16 (payment plan, payoff comparison, scenarios, forecast); Epic 17 (goal plan)
 - FR-54: Epic 7 (scopes, the write limit, deletion as a void); each domain epic; Release 2 epics for their records
 - FR-55: Epic 2 (every write audited); Epic 7 (every tool call logged); Epic 8 (undo, range undo, the audit log); named inverses in their epics
 - FR-56: Epic 11
@@ -309,7 +309,7 @@ Where an FR spans epics, each epic takes the consequences named beside it. Every
 - FR-60: Epic 3 and every Release 1 UI epic; Release 2 epics for their screens
 - FR-61: Epic 3 and every UI epic
 - FR-62: Epic 3 and every UI epic
-- FR-63: Epic 4
+- FR-63: Epic 4; Epic 7 (the host commands end every grant)
 - FR-64: Epic 2 (counting); Epic 3 (the notice); Epic 4 (the always-on alert); Epic 7 (authorization attempts)
 - FR-65: Epic 9 (provenance and owner confirmation); Epic 10 (terms, opening values, adjustments, cuota purchases); Epic 12 (statement entries)
 
@@ -320,21 +320,21 @@ Where an FR spans epics, each epic takes the consequences named beside it. Every
 Every FR and NFR, with the stories whose criteria or sources cite it (generated from the stories below; owner tasks are listed in the Epic List).
 
 - FR-1: 3.5, 4.10, 5.1
-- FR-2: 2.9, 2.14, 3.5, 4.5, 7.1, 7.4
-- FR-3: 2.9, 3.3, 3.4, 7.1
-- FR-4: 2.7, 2.8, 3.4, 3.9, 11.1
-- FR-5: 2.5, 2.7, 3.7, 3.9
-- FR-6: 2.1, 2.13, 4.2
+- FR-2: 2.7, 2.14, 3.5, 4.5, 7.1, 7.4
+- FR-3: 2.7, 3.3, 3.4, 7.1
+- FR-4: 2.8, 2.9, 3.4, 3.9, 11.1
+- FR-5: 2.5, 2.8, 3.7, 3.9
+- FR-6: 2.1, 2.13, 4.3
 - FR-7: 2.13
 - FR-8: 1.2, 3.5, 5.1, 7.1, 13.2
-- FR-9: 2.8, 3.8, 9.3
-- FR-10: 2.8, 3.8, 11.4
+- FR-9: 2.9, 3.8, 9.3
+- FR-10: 2.9, 3.8, 11.4
 - FR-11: 2.3, 3.8, 6.3, 10.5
-- FR-12: 3.7, 3.9, 6.4, 7.6, 8.1, 10.9, 12.1
+- FR-12: 3.7, 3.9, 6.4, 7.6, 8.1, 10.9, 12.1, 16.4, 16.5
 - FR-13: 3.10
-- FR-14: 2.14, 5.1
+- FR-14: 2.14, 3.5, 4.10, 5.1
 - FR-15: 4.4, 4.6, 4.7, 4.8, 4.9, 5.1, 13.2
-- FR-16: 2.13, 4.1, 4.2, 13.1, 13.2
+- FR-16: 2.13, 4.2, 4.3, 13.1, 13.2
 - FR-17: 2.1
 - FR-18: 2.5, 3.7, 3.8, 3.9, 10.1, 10.4, 10.6, 10.7, 10.8, 11.6, 12.5, 12.6, 14.2
 - FR-19: 2.4, 7.3, 7.6, 10.1, 10.7, 11.7, 16.11, 17.4, 18.1
@@ -372,38 +372,38 @@ Every FR and NFR, with the stories whose criteria or sources cite it (generated 
 - FR-51: 7.1, 7.2, 7.5, 8.4
 - FR-52: 7.3, 7.6, 9.5, 10.7, 11.7, 12.10, 14.8, 15.5, 16.11, 17.4, 18.1
 - FR-53: 11.7, 12.7, 16.11, 17.4
-- FR-54: 7.4, 7.5, 9.5, 10.7, 11.6, 11.7, 12.9, 14.7, 14.8, 15.5, 16.6, 16.8, 16.11, 17.2, 17.4, 19.2, 20.3
-- FR-55: 2.7, 3.9, 7.3, 8.1, 8.2, 8.3, 8.4, 9.1, 9.2, 9.3, 9.4, 9.5, 10.3, 10.5, 11.1, 11.2, 11.3, 11.4, 11.6, 12.4, 12.6, 12.7, 12.8, 14.3, 14.4, 17.2
+- FR-54: 7.4, 7.5, 9.5, 10.7, 11.6, 11.7, 12.9, 14.7, 14.8, 15.5, 16.6, 16.8, 16.11, 17.2, 17.3, 17.4, 19.2, 20.3
+- FR-55: 2.8, 3.9, 7.3, 8.1, 8.2, 8.3, 8.4, 9.1, 9.2, 9.3, 9.4, 9.5, 10.3, 10.5, 11.1, 11.2, 11.3, 11.4, 11.6, 12.4, 12.6, 12.7, 12.8, 14.3, 14.4, 17.2
 - FR-56: 3.8, 11.6
 - FR-57: 7.3, 9.5, 10.7, 11.6, 11.7, 12.9, 14.8, 15.5, 15.6, 16.11, 17.4, 20.3
 - FR-58: 3.1, 3.2
 - FR-59: 3.1, 3.2, 9.1
-- FR-60: 3.3, 4.5, 4.7, 7.5, 9.1, 12.1, 14.1, 14.2, 15.1, 16.6, 16.9, 17.1, 18.2
+- FR-60: 3.3, 3.10, 4.5, 4.7, 7.5, 9.1, 12.1, 14.1, 14.2, 15.1, 16.6, 16.9, 17.1, 18.2
 - FR-61: 3.2, 3.3
 - FR-62: 3.1, 3.3
-- FR-63: 4.5, 4.10, 4.11, 5.1, 13.2, 13.4
+- FR-63: 4.5, 4.10, 4.11, 5.1, 7.1, 13.2, 13.4
 - FR-64: 2.10, 3.5, 4.5, 7.2
 - FR-65: 2.5, 8.1, 9.4, 9.5, 10.1, 10.4, 10.5, 10.6, 10.7, 10.8, 11.7, 12.5, 12.9, 16.11
 
 - NFR-1: 2.2, 2.4, 6.2, 10.1, 16.1, 16.4, 17.3
-- NFR-2: 2.3, 2.4, 4.3
+- NFR-2: 2.3, 2.4, 4.1
 - NFR-3: 3.1, 3.2, 3.3, 3.5, 3.8, 4.10, 12.1
-- NFR-4: 2.9, 3.4, 3.5
+- NFR-4: 2.7, 3.4, 3.5
 - NFR-5: 7.1, 7.2, 7.4, 7.5, 13.5
-- NFR-6: 1.2, 1.3, 5.1, 5.2, 5.3, 13.2, 13.4
+- NFR-6: 1.2, 1.3, 5.1, 5.2, 5.3, 13.2, 13.3, 13.4
 - NFR-7: 2.11, 3.7, 4.5, 7.3, 7.6, 8.3, 10.10, 12.10, 15.3, 19.1, 19.3
-- NFR-8: 3.7, 3.10, 6.1, 6.2, 7.6, 10.2, 17.1, 18.1
+- NFR-8: 3.7, 3.10, 6.1, 6.2, 7.6, 10.2, 17.1, 17.3, 18.1
 - NFR-9: 7.6, 11.4, 13.6, 18.1
-- NFR-10: 1.1, 1.2, 2.1, 2.3, 2.4, 2.14, 3.2, 3.5, 3.6, 5.1, 5.2, 5.3, 5.4, 5.5, 6.2, 7.8, 10.1, 10.4, 10.11, 11.8, 12.2, 12.10, 12.11, 15.1, 15.2, 15.6, 16.1, 16.2, 16.3, 16.4, 16.5, 16.7, 16.8, 16.12, 17.3, 17.5, 18.2, 20.1
-- NFR-11: 4.3, 4.4, 4.5, 4.6, 4.7, 6.1, 7.7, 10.2, 10.10, 12.7, 13.3, 14.4
-- NFR-12: 4.2, 4.4, 13.5
+- NFR-10: 1.1, 1.2, 2.1, 2.3, 2.4, 2.14, 3.2, 3.5, 3.6, 5.1, 5.2, 5.3, 5.4, 5.5, 6.2, 7.8, 10.1, 10.4, 10.11, 11.8, 12.1, 12.2, 12.10, 12.11, 15.1, 15.2, 15.6, 15.7, 16.1, 16.2, 16.3, 16.4, 16.5, 16.7, 16.8, 16.12, 17.3, 17.5, 18.2, 20.1
+- NFR-11: 4.1, 4.4, 4.5, 4.6, 4.7, 6.1, 7.7, 10.2, 10.10, 12.7, 13.3, 14.4, 15.3, 19.3, 20.1
+- NFR-12: 4.3, 4.4, 13.5
 - NFR-13: 9.3, 12.5, 13.3, 13.4, 13.5
 
 ## Epic List
 
-The epics follow AD-33's interleave: steps 1 to 6 are Epics 1 to 5, step 7 is Epics 6 to 12 (fix-first defect fixes first, then the AI connection, undo before the screens that link to it, then the domain epics), and step 8 is Epic 13. Release 2 follows as Epics 14 to 20, after the go/no-go point.
+The epics follow AD-33's interleave: steps 1 to 6 are Epics 1 to 5, step 7 is Epics 6 to 12 (fix-first defect fixes first, then the AI connection, undo before the screens that link to it, then the domain epics), and step 8 is Epic 13. Release 2 follows as Epics 14 to 20: Epics 14 to 19 are built dark under `RELEASE=1` and switched on at the go/no-go point (OT-18), and Epic 20 may land before or after it.
 
-This structure applies three calls the PRD and the spine leave to this step, recommended and approved with it on 2026-11-30: (1) a defect fix inside FR-18, FR-20, FR-26, FR-45, or FR-23 is any Release 1 consequence of those FRs that needs no new feature (no FR-65 confirmation, import, crypto, review queue, or AI connection), and lands before any new feature; (2) every fix-first screen is replaced with its redesigned version in Epic 3, each shipping only the parts whose features exist then; (3) deferred items 4, 5, and 8 land together in Epic 2 with FR-2's provisioning command. Two more rulings, recommended and approved on 2026-11-30 with Epic 3: (4) deleting an account without transactions, regenerating the backup codes, and moving TOTP each ask first in a confirm-dialog and offer no undo, as EXPERIENCE.md's confirmations table states, a clarification of FR-55's undo exceptions; (5) a control label or string that neither of EXPERIENCE.md's string tables gives is worded by its story under Voice and Tone, added to `lib/core/strings`, and listed in the story's pull request for the owner's approval. One more, recommended and approved on 2026-11-30 with Epic 12, settling the call the spine's Deferred list leaves to this step: (6) only the owner dismisses a statement expected item, in the app, as FR-32's item text says; no tool resolves it. And one approved on 2026-11-30 with Epics 17 to 20, filling the one link target EXPERIENCE.md does not give: (7) the Release 2 statement expected alert's row links to Por revisar.
+This structure applies three calls the PRD and the spine leave to this step, recommended and approved with it on 2026-11-30: (1) a defect fix inside FR-18, FR-20, FR-26, FR-45, or FR-23 is any Release 1 consequence of those FRs that needs no new feature (no FR-65 confirmation, import, crypto, review queue, or AI connection), and lands before any new feature; (2) every fix-first screen is replaced with its redesigned version in Epic 3, each shipping only the parts whose features exist then; (3) deferred items 4, 5, and 8 land together in Epic 2 with FR-2's provisioning command. Two more rulings, recommended and approved on 2026-11-30 with Epic 3: (4) deleting an account without transactions, regenerating the backup codes, and moving TOTP each ask first in a confirm-dialog and offer no undo, as EXPERIENCE.md's confirmations table states, a clarification of FR-55's undo exceptions; (5) a control label or string that neither of EXPERIENCE.md's string tables gives is worded by its story under Voice and Tone, added to `lib/core/strings`, and listed in `ops/release-record.md` under the story for the owner's approval, reviewed at OT-12 for Release 1 and OT-18 for Release 2 (revised on 2026-12-01, since this repository has no pull requests). One more, recommended and approved on 2026-11-30 with Epic 12, settling the call the spine's Deferred list leaves to this step: (6) only the owner dismisses a statement expected item, in the app, as FR-32's item text says; no tool resolves it. And one approved on 2026-11-30 with Epics 17 to 20, filling the one link target EXPERIENCE.md does not give: (7) the Release 2 statement expected alert's row links to Por revisar.
 
 ### Release 1
 
@@ -413,15 +413,15 @@ The repository builds on maintained framework versions with nothing unused, so e
 
 ### Epic 2: Every push checked, every write guarded and audited
 The owner can trust the base: one guard at every entry point, every write through one audited path scoped to the owner, money and dates in their exact forms, the data layer reshaped, and continuous checks on every push (interleave step 2).
-**FRs covered:** FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-9, FR-10, FR-14, FR-16, FR-17, FR-19, FR-55, FR-64, and the data side of FR-18, FR-20, FR-26. **NFRs:** NFR-1, NFR-2, NFR-4, NFR-7, NFR-10. **ADs:** AD-1, AD-2, AD-3, AD-4, AD-6, AD-7, AD-8, AD-9, AD-10, AD-12, AD-13, AD-19 (app side), AD-27, AD-30, AD-31 (the logger). **Deferred items:** 4, 5, 8. **UX:** none.
+**FRs covered:** FR-2, FR-3, FR-4, FR-5, FR-6, FR-7, FR-9, FR-10, FR-14, FR-16, FR-17, FR-19, FR-55, FR-64, and the data side of FR-18, FR-20, FR-26. **NFRs:** NFR-1, NFR-2, NFR-4, NFR-7, NFR-10. **ADs:** AD-1, AD-2, AD-3, AD-4, AD-6, AD-7, AD-8, AD-9, AD-10, AD-12, AD-13, AD-19 (app side), AD-25 (the release setting), AD-27, AD-30, AD-31 (the logger). **Deferred items:** 4, 5, 8. **UX:** none.
 
 ### Epic 3: The Cuatro design, and the fix-first screens rebuilt on it
 The owner signs in and sees accounts, net worth, and transactions on screens rebuilt on the Cuatro design contract, with the post-sign-in redirects rebuilt and their accepted lint warnings retired (deferred item 1) (interleave step 3).
-**FRs covered:** FR-1, FR-3, FR-11, FR-12, FR-13, FR-58, FR-59, FR-60, FR-61, FR-62, the fix-first parts of FR-18, FR-20, FR-45, and FR-64's notice. **NFRs:** NFR-2, NFR-3, NFR-4, NFR-8, NFR-10. **ADs:** AD-4, AD-5, AD-20, AD-21, AD-22, AD-23, AD-24, AD-27. **Deferred items:** 1. **UX screens:** the shell, Iniciar sesión, the root address, Resumen (Release 1 fix-first parts), Cuentas, Cuenta (details, archive, delete), Movimientos with Nuevo movimiento, the error page. **Journeys:** UJ-1 S1, S2, S7. **Owner tasks:** OT-1, OT-2.
+**FRs covered:** FR-1, FR-3, FR-11, FR-12, FR-13, FR-14 (the README's sign-in and TOTP steps), FR-58, FR-59, FR-60, FR-61, FR-62, the fix-first parts of FR-18, FR-20, FR-45, and FR-64's notice. **NFRs:** NFR-2, NFR-3, NFR-4, NFR-8, NFR-10. **ADs:** AD-4, AD-5, AD-20, AD-21, AD-22, AD-23, AD-24, AD-27. **Deferred items:** 1. **UX screens:** the shell, Iniciar sesión, the root address, Resumen (Release 1 fix-first parts), Cuentas, Cuenta (details, archive, delete), Movimientos with Nuevo movimiento, the error page. **Journeys:** UJ-1 S1, S2, S7. **Owner tasks:** OT-1, OT-2.
 
 ### Epic 4: The ledger protected: backups, restore, export, alerts, and recovery
 The owner's data survives anything: daily encrypted off-server backups, proven restores, an export of every record, an email alert when something fails, and a way back in when TOTP is lost (interleave step 4).
-**FRs covered:** FR-6, FR-15, FR-16, FR-48 (the email channel, the alert list, and four always-on types), FR-63, FR-64 (the alert). **NFRs:** NFR-7, NFR-11, NFR-12. **ADs:** AD-15, AD-16 (the recovery command), AD-26, AD-29, AD-30, AD-31. **UX screens:** Alertas, Configuración (Seguridad, Estado del sistema, Exportar). **Owner tasks:** OT-3, OT-4, OT-5, OT-6 before; OT-7 after.
+**FRs covered:** FR-6, FR-14 (the README's backup code and TOTP move steps), FR-15, FR-16, FR-48 (the email channel, the alert list, and four always-on types), FR-63, FR-64 (the alert). **NFRs:** NFR-7, NFR-11, NFR-12. **ADs:** AD-15, AD-16 (the recovery command), AD-26, AD-29, AD-30, AD-31. **UX screens:** Alertas, Configuración (Seguridad, Estado del sistema, Exportar). **Owner tasks:** OT-3, OT-4, OT-5 before; OT-6 with Story 4.9; OT-7 after.
 
 ### Epic 5: Current auth and toolchain: U2 to U6
 The owner's sign-in runs on the auth library version the AI connection needs, and the toolchain is current, each upgrade followed by typecheck and tests (interleave steps 5 and 6).
@@ -433,7 +433,7 @@ USD amounts keep the TRM of their date, totals convert with their rate dates, an
 
 ### Epic 7: Claude connects to the ledger
 The owner connects Claude from claude.ai, Claude Desktop, and Claude Code with password, TOTP, and a consent screen, sees and revokes connected clients, and Claude reads accounts and net worth through bounded, honest, audited tools (interleave step 7).
-**FRs covered:** FR-8, FR-19, FR-48 (new connected client, connection revoked for security, write limit reached, daily Claude write counts), FR-50, FR-51, FR-52, FR-54, FR-55, FR-57, FR-64. **NFRs:** NFR-5, NFR-7, NFR-9, NFR-11. **ADs:** AD-16, AD-17, AD-18, AD-19, AD-25 (`CONNECTION_ENABLED`), AD-27. **UX screens:** Autorizar acceso, Iniciar sesión (the connecting client's line), Conexiones y registro (clients), Alertas. **Journeys:** UJ-2.
+**FRs covered:** FR-8, FR-19, FR-48 (new connected client, connection revoked for security, write limit reached, daily Claude write counts), FR-50, FR-51, FR-52, FR-54, FR-55, FR-57, FR-63 (the host commands end every grant), FR-64. **NFRs:** NFR-5, NFR-7, NFR-9, NFR-11. **ADs:** AD-16, AD-17, AD-18, AD-19, AD-25 (`CONNECTION_ENABLED`), AD-27. **UX screens:** Autorizar acceso, Iniciar sesión (the connecting client's line), Conexiones y registro (clients), Alertas. **Journeys:** UJ-2.
 
 ### Epic 8: Undo anything, see every change
 The owner sees every change any source made and undoes any logged write after a preview, or a whole connected client's writes over a time range (interleave step 7).
@@ -453,25 +453,25 @@ The owner sees every transaction in one filterable feed with spending by categor
 
 ### Epic 12: Statements in: import, matching, and reconciliation
 The owner imports a statement file, or Claude stages a PDF's rows, sees every duplicate and match before anything posts, and reconciles each account against its statement; the dashboard shows each account's current through date (interleave step 7).
-**FRs covered:** FR-26, FR-27, FR-28, FR-29 (Release 1), FR-32, FR-36, FR-45 (current through dates), FR-52 (the metrics tool), FR-53, FR-54, FR-55, FR-65. **NFRs:** NFR-9, NFR-10. **ADs:** AD-9, AD-11, AD-15. **UX screens:** Importar, Cuenta (statement entry and reconciliation), Por revisar, Resumen, Configuración. **Journeys:** UJ-4 (Release 1 steps), UJ-5, UJ-6. **Owner tasks:** OT-10 before the parser story; OT-11 after the matcher story; OT-12 after the epic.
+**FRs covered:** FR-26, FR-27, FR-28, FR-29 (Release 1), FR-32, FR-36, FR-45 (current through dates), FR-52 (the metrics tool), FR-53, FR-54, FR-55, FR-65. **NFRs:** NFR-9, NFR-10. **ADs:** AD-9, AD-11, AD-15. **UX screens:** Importar, Cuenta (statement entry and reconciliation), Por revisar, Resumen, Configuración. **Journeys:** UJ-4 (Release 1 steps), UJ-5, UJ-6. **Owner tasks:** OT-10 before the parser story; OT-11 after Story 12.3; OT-12 after the epic.
 
 ### Epic 13: Live on the owner's host
 The app runs on the owner's VPS behind Cloudflare Access with only the AI connection's paths public, deploys are pulled and gated by the host, the host is monitored and kept up unattended, and Release 1 launches (interleave step 8).
-**FRs covered:** FR-8, FR-14, FR-16, FR-50. **NFRs:** NFR-6, NFR-9, NFR-11, NFR-12, NFR-13. **ADs:** AD-19, AD-26, AD-28, AD-31, AD-32. **Journeys:** UJ-2 on the deployed app (FR-50's recorded check). **Owner tasks:** OT-13, OT-14, OT-15.
+**FRs covered:** FR-8, FR-16, FR-50; FR-14's recorded README check is OT-12, before this epic. **NFRs:** NFR-6, NFR-9, NFR-11, NFR-12, NFR-13. **ADs:** AD-19, AD-26, AD-28, AD-31, AD-32. **Journeys:** UJ-2 on the deployed app (FR-50's recorded check). **Owner tasks:** OT-13, OT-14, OT-15.
 
 ### Release 2
 
 ### Epic 14: The Release 2 switch and the recurring calendar
 The release setting hides Release 2 until the go/no-go point flips it, and the owner and Claude keep one recurring calendar of income, expenses, payment due dates, and planned events, shifted around Colombian holidays, with a cash buffer per asset account.
-**FRs covered:** FR-32 (occurrence items), FR-41, FR-43. **NFRs:** NFR-2, NFR-10. **ADs:** AD-8, AD-15, AD-25, AD-34. **UX screens:** Recurrentes, Cuenta (Colchón), Configuración (Festivos), Por revisar. **Journeys:** UJ-3 S2.
+**FRs covered:** FR-32 (occurrence items), FR-41, FR-42 (the parts that need no detection), FR-43. **NFRs:** NFR-2, NFR-10. **ADs:** AD-8, AD-15, AD-25, AD-34. **UX screens:** Recurrentes, Cuenta (Colchón), Configuración (Festivos), Por revisar. **Journeys:** UJ-3 S2.
 
 ### Epic 15: Monthly budgets and their history
 The owner and Claude set monthly limits per category with thresholds, alerts fire when categories cross them, and each closed month's limits and spending stay in a history Claude can read.
-**FRs covered:** FR-30 (a merge sums budgets), FR-33, FR-34, FR-45 (budget status), FR-48 (budget type). **NFRs:** NFR-10. **ADs:** AD-9, AD-15. **UX screens:** Presupuestos, Resumen, Alertas. **Journeys:** UJ-7.
+**FRs covered:** FR-30 (a merge sums budgets), FR-33, FR-34, FR-45 (budget status), FR-48 (budget type). **NFRs:** NFR-10. **ADs:** AD-9, AD-15, AD-27. **UX screens:** Presupuestos, Resumen, Alertas. **Journeys:** UJ-7; the Release 2 steps of UJ-1 (S6) and UJ-3 (S2, S4).
 
 ### Epic 16: Debt schedules, the payment plan, scenarios, and the forecast
 The owner and Claude see each debt's schedule, this month's payment plan, avalanche against snowball, what paying more saves, and the next 90 days of every account, each figure with its confidence.
-**FRs covered:** FR-36, FR-37, FR-38, FR-39, FR-40, FR-44, FR-45 (lowest forecast balance), FR-53. **NFRs:** NFR-1, NFR-10. **ADs:** AD-9, AD-13, AD-14. **UX screens:** Deudas, Proyección, Cuenta, Movimiento (the lender's split), Resumen. **Journeys:** UJ-4 (Release 2 steps). **Owner tasks:** OT-16.
+**FRs covered:** FR-36, FR-37, FR-38, FR-39, FR-40, FR-44, FR-45 (lowest forecast balance), FR-53; FR-12 (archived accounts left out of the forecast and the payment plan). **NFRs:** NFR-1, NFR-10. **ADs:** AD-9, AD-13, AD-14. **UX screens:** Deudas, Proyección, Cuenta, Movimiento (the lender's split), Resumen. **Journeys:** UJ-4 (Release 2 steps). **Owner tasks:** OT-16.
 
 ### Epic 17: Goals and sinking funds
 The owner and Claude plan toward a goal with a monthly contribution that fits the cash flow, and see it on track, reached, or missed.
@@ -498,23 +498,23 @@ Things only the owner can do, never dev stories. Each sits before the story that
 - OT-3 (Epic 4, before the image story): choose the VPS CPU architecture (AD-33).
 - OT-4 (Epic 4, before the backup story): create the Backblaze B2 bucket with Object Lock in compliance mode, checking that it works on an account without a card (else AD-29's R2 fallback), with its 30-day retention and lifecycle rule, Caps and Alerts at the free amounts, and the worker's key with only list, read, write, and read-retention rights (AD-29).
 - OT-5 (Epic 4, before the backup story): create the Healthchecks.io check with its 26-hour grace (AD-29).
-- OT-6 (Epic 4, when the backup and restore keys exist): keep the restore set in the password manager, apart from the TOTP seed and backup codes (AD-29).
+- OT-6 (Epic 4, with Story 4.9): generate the recovery identity on the owner's machine and hand over only its public key for `ops/`; keep its private key in the restore set in the password manager, apart from the TOTP seed and backup codes (AD-29).
 - OT-7 (after Epic 4, before Epic 5): run the manual restore check and the FR-63 drill on the local drill stack and record both in `ops/drill-log.md` (PRD section 10 item 2).
 - OT-8 (Epic 6, before the FR-23 story): answer Open Question 1, whether the mortgage is UVR denominated.
 - OT-9 (Epic 10, before the crypto price story): create the CoinGecko Demo key.
 - OT-10 (Epic 12, before the parser story): write the git-excluded institution note naming the statement file formats (Open Question 4).
-- OT-11 (Epic 12, after the matcher story): check the match window and tolerances (A-5, A-11) against real statements and keep or change them (Open Question 3), recording anything committed with fictional examples only.
-- OT-12 (after Epic 12, before Epic 13): run the local capture-loop check on a fictional ledger from Claude Code (PRD section 10); record the FR-58 manual pass for every Release 1 screen in `ops/release-record.md`; record FR-14's check of the README on a fresh drill-stack deployment; record the restore-set check and the host-loss drill in `ops/drill-log.md` (AD-29).
+- OT-11 (Epic 12, after Story 12.3): check the match window and tolerances (A-5, A-11) against real statements and keep or change them (Open Question 3), recording anything committed with fictional examples only; a change is applied through a correct-course pass before OT-12 that updates A-5 and A-11 and every story criterion and fixture stating them.
+- OT-12 (after Epic 12, before Epic 13): run the local capture-loop check on a fictional ledger from Claude Code (PRD section 10); record the FR-58 manual pass for every Release 1 screen in `ops/release-record.md`; record FR-14's check of the README on a fresh drill-stack deployment; review the strings listed in `ops/release-record.md` under each Release 1 story and record their approval (owner ruling 5); record the restore-set check and the host-loss drill in `ops/drill-log.md` (AD-29).
 - OT-13 (Epic 13): pick the VPS provider and plan within AD-32's floor and set it up by the host rebuild runbook; create the Cloudflare tunnel carrying only the admin SSH route (AD-33 step 8).
-- OT-14 (Epic 13): put the app's public hostname behind Cloudflare Access with no Bypass application, an Access session no shorter than 24 hours, its login method, and Bot Fight Mode off; provision the owner and enrol TOTP; keep the NFR-6 advisory record on the host; install `ops/deploy.sh` and its units.
-- OT-15 (Epic 13): add the Bypass applications for `/mcp`, the discovery documents, the token endpoint, and `/health`, with exact paths and no user-agent rule; create the UptimeRobot monitors, one per `/health` part; verify the Resend sending domain with SPF, DKIM, and DMARC; launch by moving the `production` tag; record FR-50's check per app and NFR-9's host run.
+- OT-14 (Epic 13): put the app's public hostname behind Cloudflare Access with no Bypass application, an Access session no shorter than 24 hours, its login method, and Bot Fight Mode off; install `ops/deploy.sh` and its units; keep the NFR-6 advisory record on the host; confirm every section 5.1 FR passes, then make the first deploy by moving the `production` tag; provision the owner and enrol TOTP. Until the Bypass applications exist, only the owner's Access login reaches the app, which is how this order meets FR-16.
+- OT-15 (Epic 13): add the Bypass applications for `/mcp`, the discovery documents, the token endpoint, and `/health`, each an exact path except the two discovery prefixes (`/.well-known/oauth-protected-resource*` and `/.well-known/oauth-authorization-server*`), none with a source allowlist, and no zone rule that blocks or challenges by user agent on them (AD-19); create the UptimeRobot monitors, one per `/health` part; verify the Resend sending domain with SPF, DKIM, and DMARC; then launch; record FR-50's check per app, at launch and again after any Claude connector change, and NFR-9's host run.
 - OT-16 (Epic 16, before the card schedule story): state the payment spread terms the cards' statement terms give, described by type (FR-36, R-5; spine Deferred).
 - OT-17 (Epic 20): confirm the ledger holds six months of card and account history, and run the epic's first check, whether real descriptors carry changing reference numbers, recorded with fictional examples only (FR-42).
-- OT-18 (Release 2 launch): confirm the go/no-go point (one statement cycle reconciled on every account that receives statements), record the Release 2 manual pass, FR-50's check, and NFR-9's run, and flip `RELEASE` to 2.
+- OT-18 (Release 2 launch): confirm the go/no-go point (one statement cycle reconciled on every account that receives statements), record the Release 2 manual pass, FR-50's check, and NFR-9's run, review the strings listed in `ops/release-record.md` under each Release 2 story and record their approval (owner ruling 5), and flip `RELEASE` to 2.
 
 ## Story conventions
 
-Every story follows the template's user story and Given, When, Then criteria. **Builds from** names the requirement and decision ids the story rests on; its criteria come from those sources as written. A UI story builds its screen's content as EXPERIENCE.md's Screens section lists it (UX-DR28) and adds **Screen and states**, the UX screen and the Surface walk states it must render (UX-DR18), and **Design skills and guides**, the design skills and modern-web-guidance guides its implementer reads (the wired persistent fact), each guide's Baseline status read from the guide itself (AD-23). A story that needs a migration, a scheduled job, or a new write tool says so in its criteria. Tests use fictional fixtures only, and money math is checked against fixtures computed outside the code (NFR-10). Typecheck, tests, and lint pass before every push (NFR-10).
+Every story follows the template's user story and Given, When, Then criteria. **Builds from** names the requirement and decision ids the story rests on; its criteria come from those sources as written. A UI story builds its screen's content as EXPERIENCE.md's Screens section lists it (UX-DR28) and adds **Screen and states**, the UX screen and the Surface walk states it must render (UX-DR18), and **Design skills and guides**, the design skills and modern-web-guidance guides its implementer reads (the wired persistent fact), each guide's Baseline status read from the guide itself (AD-23). A story that needs a migration, a scheduled job, or a new write tool says so in its criteria. A story that adds a table holding owner records registers it with the export in the same story, so each later feature extends the export to its own records (FR-15). Tests use fictional fixtures only, and money math is checked against fixtures computed outside the code (NFR-10). Typecheck, tests, and lint pass before every push (NFR-10). A story that fixes a defect adds a regression test for it (NFR-10).
 
 ## Epic 1: A clean, current toolchain
 
@@ -526,7 +526,7 @@ As the owner,
 I want the testing-library packages that nothing uses removed,
 So that the upgrades start from a dependency set with nothing unused, since a package nothing uses is deleted, never upgraded.
 
-**Builds from:** deferred item 3 (addendum 5), addendum 4, AD-33 step 1, NFR-10.
+**Builds from:** deferred item 3 (addendum 5), deferred item 2, addendum 4, AD-33 step 1, NFR-10.
 
 **Acceptance Criteria:**
 
@@ -566,7 +566,7 @@ So that NFR-6's adoption rule holds mechanically on every install.
 **Given** `pnpm-workspace.yaml`
 **When** `minimumReleaseAge` is set to 10080 minutes
 **Then** pnpm refuses to resolve a dependency version published less than 7 days earlier
-**And** a version that an advisory names as its fix can enter `minimumReleaseAgeExclude` only as an exact version, with the advisory id recorded in its commit (NFR-6; AD-32)
+**And** a version that an advisory names as its fix can enter `minimumReleaseAgeExclude` only as an exact version, after the owner reviews its changes, with the advisory id recorded in its commit (NFR-6; AD-32)
 **And** typecheck, tests, and lint pass, and a clean frozen-lockfile install succeeds under the new setting
 
 ## Epic 2: Every push checked, every write guarded and audited
@@ -616,7 +616,7 @@ As the owner,
 I want every business date stored and computed as a Bogotá calendar date,
 So that a transaction entered late in the evening keeps its day and every job runs on the right date.
 
-**Builds from:** NFR-2, R-9, FR-11, FR-36, FR-37, FR-41, AD-8, NFR-10, Consistency Conventions (Naming: data).
+**Builds from:** NFR-2, R-9, FR-11, FR-36, FR-37, FR-41, AD-1 (the date grouping helper), AD-8, NFR-10, Consistency Conventions (Naming: data).
 
 **Acceptance Criteria:**
 
@@ -627,6 +627,7 @@ So that a transaction entered late in the evening keeps its day and every job ru
 **And** a CI test writes a transaction at 19:30 Bogotá and reads back that Bogotá date (AD-8), and one entered at 21:00 in Bogotá keeps that Bogotá date (FR-11)
 **And** the business-day calendar uses `date-holidays` 3.39.2's Colombian public holidays, the Monday moves included, with no owner overrides until FR-41 ships (R-9, FR-41), and the holiday data is checked against Ley 51 de 1983 for two years, Holy Week included (NFR-10)
 **And** the scheduled-date function clamps a day beyond a month's length to that month's last day, then applies the business-day shift, the previous business day by default (FR-36, FR-37, FR-41)
+**And** the date grouping helper moves into this module (AD-1)
 
 ### Story 2.4: The money layer ratified, with exact parsing and crypto precision
 
@@ -647,6 +648,7 @@ So that no figure in the app or from Claude is ever off by a rounding.
 **And** this story names the year range R-13 accepts and decides whether an amount pasted back with its currency code is parsed or refused, under AD-13's sign rule, and its tests record both (architecture Deferred)
 **And** es-CO formatting shows COP with no decimals and USD with two, a four-digit COP amount as 1.234 with no stray ",00", the COP or USD code on every amount and never a bare "$", and a true minus sign (R-1, NFR-2, NFR-10)
 **And** the money layer is tested at negative and zero amounts and at 99.999.999.999,99 in COP and in USD, with one unit more refused (A-14, NFR-10), a CHECK at that bound sits on every `*_centavos` column (AD-3; a migration), and `lib/money` keeps 100 percent coverage of statements and branches (NFR-10)
+**And** an entered quantity at or above 10^15 units or a USD price at or above 10^9 is refused with its reason, and a fetched one fails its job visibly (AD-13)
 
 ### Story 2.5: The ledger's tables reshaped
 
@@ -686,49 +688,7 @@ So that every date has exactly one rate in force and the schema holds only what 
 **And** the rates module owns the TRM, asset price, UVR, and holiday override tables, which as global reference tables carry no `owner_id` (AD-2, Structural Seed)
 **And** the migrations apply cleanly to an empty database and to the fictional seed
 
-### Story 2.7: One write path with its audit
-
-As the owner,
-I want every change from every source to run as one named command through one audited, owner-scoped transaction,
-So that no write escapes the field rules, the version check, or the record of what changed.
-
-**Builds from:** FR-4, FR-5, FR-55 (A-10), UX rules A6 and A7, AD-3, AD-6, AD-7, AD-30 (the database roles).
-
-**Acceptance Criteria:**
-
-**Given** a named command and an actor taken from the guard, the runner, or a host command, never from input
-**When** `runWrite(actor, command, input)` executes it
-**Then** it runs in one SERIALIZABLE transaction, retries the whole command up to three times on a serialization failure or deadlock, returns `conflict` past that bound, and reads the clock once per write call as the audit time (AD-3)
-**And** the input is validated against the command's strict schema, so a request carrying a field the command does not allow is refused (FR-5)
-**And** each target is loaded scoped by `owner_id` and changed in one conditional update carrying its version, so a missing record and another owner's record get the same `not_found`, ownership is confirmed and the record changed in one atomic step, and a changed record gets `conflict` naming the write call that changed it (FR-4, A6)
-**And** a screen submission's one-use key is inserted first under a unique constraint, so a repeat or a concurrent duplicate returns the first outcome and writes nothing, and every result carries a fresh key and the target's current version (A7, AD-3)
-**And** the audit records the write call (id, actor, command, time, validated inputs) and, for each changed record, each changed field's before and after value in canonical text, and for a transaction its account and placement date before and after (FR-55, A-10); this needs the audit migrations, the unique one-use key among them
-**And** each command declares the actor kinds it accepts and refuses any other with `refused`, and repository write functions accept only the handle `runWrite` yields (AD-3)
-**And** the ordered post-write effect list is installed per process at startup, and `runWrite` refuses to run before it is set (AD-3)
-**And** a refusal rolls the command back, then records its audit call in a second transaction, a call refused for `invalid_input` keeping only its code and the input's size (FR-55, AD-3)
-**And** the runtime database role holds only INSERT and SELECT on the audit tables while migrations run under a separate role, and an integration test confirms a 5.000-row batch within the transaction time limit (AD-3, AD-30)
-**And** every account and transaction write, from a screen or a route handler, runs as a command through `runWrite` (FR-4, FR-5, AD-3)
-
-### Story 2.8: Owner-scoped reads, bounded and stable lists, and bad input answered
-
-As the owner,
-I want every read scoped to my records, every list bounded and stable while Claude writes, and every malformed request answered with a reason,
-So that every list pages reliably and every malformed request gets a clear answer with a reason (FR-9, FR-10).
-
-**Builds from:** FR-4, FR-9, FR-10, A-14, AD-1 (sort-key allowlists), AD-2, AD-6, AD-12, Consistency Conventions (Errors).
-
-**Acceptance Criteria:**
-
-**Given** any read of an owned record
-**When** a repository serves it
-**Then** it is scoped by `owner_id`, and a record that does not exist and a record that is not the owner's get one and the same not-found response (FR-4, AD-2)
-**And** screens, tools, and route handlers share one closed set of error codes in `lib/core`, and route handlers answer `{ error: { code, message } }` (AD-6)
-**And** a request body that is not valid JSON gets a 400 response with a reason, never a server error, asserted by one test per JSON route (FR-10, AD-6)
-**And** a list request without a page size uses 50 and the maximum is 200; a size below 1 or above 200 is brought into range, and one that is not a whole number uses the default, so no list request returns more than 200 (FR-9, A-14)
-**And** paging is keyset over each list's allowlisted sort key plus the id, with an opaque cursor held in the address under a strict schema and the position and total counted as each page loads (AD-12, AD-1)
-**And** paging through any transaction list returns each transaction at most once, and every transaction that existed for the whole pass exactly once, including transactions that share a timestamp, while others are added or voided between requests (FR-10)
-
-### Story 2.9: One guard at every entry point
+### Story 2.7: One guard at every entry point
 
 As the owner,
 I want every screen, action, and route to require my session with TOTP completed, and every session to end on time,
@@ -747,13 +707,59 @@ So that no page of an ended session survives anywhere.
 **And** signing in after a session ended returns the owner to the address they were on, filters included, and the return address is accepted only when it starts with one `/` not followed by `/` or `\` (AD-4)
 **And** an early redirect in the middleware never stands in for the guard (AD-4)
 
+### Story 2.8: One write path with its audit
+
+As the owner,
+I want every change from every source to run as one named command through one audited, owner-scoped transaction,
+So that no write escapes the field rules, the version check, or the record of what changed.
+
+**Builds from:** FR-4, FR-5, FR-55 (A-10), UX rules A6 and A7, AD-1 (command schemas in their modules), AD-3, AD-6, AD-7, AD-30 (the database roles).
+
+**Acceptance Criteria:**
+
+**Given** a named command and an actor taken from the guard, the runner, or a host command, never from input
+**When** `runWrite(actor, command, input)` executes it
+**Then** it runs in one SERIALIZABLE transaction, retries the whole command up to three times on a serialization failure or deadlock, returns `conflict` past that bound, and reads the clock once per write call as the audit time (AD-3)
+**And** the input is validated against the command's strict schema, so a request carrying a field the command does not allow is refused (FR-5)
+**And** today's `lib/validators/` become each command's schema in its module (AD-1)
+**And** each target is loaded scoped by `owner_id` and changed in one conditional update carrying its version, so a missing record and another owner's record get the same `not_found`, ownership is confirmed and the record changed in one atomic step, and a changed record gets `conflict` naming the write call that changed it (FR-4, A6)
+**And** a record's version covers only the fields its commands' callers edit, and bookkeeping fields never advance it (AD-3)
+**And** a screen submission's one-use key is inserted first under a unique constraint, so a repeat or a concurrent duplicate returns the first outcome and writes nothing, and every result carries a fresh key and the target's current version (A7, AD-3)
+**And** the audit records the write call (id, actor, command, time, validated inputs) and, for each changed record, each changed field's before and after value in canonical text, and for a transaction its account and placement date before and after (FR-55, A-10); this needs the audit migrations, the unique one-use key among them
+**And** each command declares the actor kinds it accepts and refuses any other with `refused`, and repository write functions accept only the handle `runWrite` yields (AD-3)
+**And** the ordered post-write effect list is installed per process at startup, and `runWrite` refuses to run before it is set (AD-3)
+**And** effects run once per write call in a fixed order (planning, import, review, alerts), each seeing the command's changes and those of the effects before it, and a test asserts that the app sees that list, the worker joining the test in Story 4.1 and the MCP route in Story 7.3 (AD-3)
+**And** a refusal rolls the command back, then records its audit call in a second transaction, a call refused for `invalid_input` keeping only its code and the input's size (FR-55, AD-3)
+**And** the runtime database role holds only INSERT and SELECT on the audit tables while migrations run under a separate role, and an integration test confirms a 5.000-row batch within the transaction time limit (AD-3, AD-30)
+**And** every account and transaction write, from a screen or a route handler, runs as a command through `runWrite` (FR-4, FR-5, AD-3)
+
+### Story 2.9: Owner-scoped reads, bounded and stable lists, and bad input answered
+
+As the owner,
+I want every read scoped to my records, every list bounded and stable while Claude writes, and every malformed request answered with a reason,
+So that every list pages reliably and every malformed request gets a clear answer with a reason (FR-9, FR-10).
+
+**Builds from:** FR-4, FR-9, FR-10, A-14, AD-1 (sort-key allowlists, parameterized raw SQL, escaped wildcards), AD-2, AD-6, AD-12, Consistency Conventions (Errors).
+
+**Acceptance Criteria:**
+
+**Given** any read of an owned record
+**When** a repository serves it
+**Then** it is scoped by `owner_id`, and a record that does not exist and a record that is not the owner's get one and the same not-found response (FR-4, AD-2)
+**And** screens, tools, and route handlers share one closed set of error codes in `lib/core`, and route handlers answer `{ error: { code, message } }` (AD-6)
+**And** a request body that is not valid JSON gets a 400 response with a reason, never a server error, asserted by one test per JSON route (FR-10, AD-6)
+**And** a list request without a page size uses 50 and the maximum is 200; a size below 1 or above 200 is brought into range, and one that is not a whole number uses the default, so no list request returns more than 200 (FR-9, A-14)
+**And** paging is keyset over each list's allowlisted sort key plus the id, with an opaque cursor held in the address under a strict schema and the position and total counted as each page loads (AD-12, AD-1)
+**And** paging through any transaction list returns each transaction at most once, and every transaction that existed for the whole pass exactly once, including transactions that share a timestamp, while others are added or voided between requests (FR-10)
+**And** raw SQL uses only the parameterized template form, and every text filter escapes pattern wildcards, with a test (AD-1)
+
 ### Story 2.10: Attempt limits counted
 
 As the owner,
 I want repeated failed sign-in and TOTP attempts refused for a while, from one source and across sources,
 So that guessing my password or code is never practical.
 
-**Builds from:** FR-64, A-13, AD-3 (the attempt command), AD-16 (attempt counts in the database), AD-19 (the source address).
+**Builds from:** FR-64, A-13, AD-3 (the attempt command, the security event), AD-16 (attempt counts in the database, the attempt source, the per-account paths), AD-19 (the source address).
 
 **Acceptance Criteria:**
 
@@ -761,8 +767,11 @@ So that guessing my password or code is never practical.
 **When** they are counted per source and for the account
 **Then** after 5 failures within 15 minutes from one source, or 20 within an hour for the account, further attempts are refused for 15 minutes, and after the wait a correct attempt succeeds (FR-64, A-13)
 **And** the attempt command runs through `runWrite` under a system actor keyed by source, in its own transaction before any credential is checked, so a refused attempt keeps its count (AD-3), and the counts are stored in the database (AD-16)
-**And** the source is the client address the trusted proxy reports, the address Cloudflare reports in production (AD-19)
-**And** the always-on alert for repeated failures arrives with the outbox (Epic 4), and authorization attempts join the count with the AI connection (Epic 7)
+**And** the source is Cloudflare's connecting-address header in production, where a request without it is refused and no client-supplied forwarding header is read; development, CI, and the drill stack record one fixed local source, still counted per account (AD-16)
+**And** each attempt is one atomic insert and count over a sliding window (AD-16)
+**And** only sign-in, TOTP, authorize, and consent count toward the per-account limit, authorize and consent joining with the AI connection (Epic 7), and token endpoint failures, also from Epic 7, count per source only (AD-16)
+**And** every sign-in and TOTP result, accepted or refused, writes a security event entry (AD-3)
+**And** the always-on alert for repeated failures arrives with the outbox (Epic 4)
 
 ### Story 2.11: The logger and the privacy canary
 
@@ -776,7 +785,7 @@ So that logs can be read and kept without exposing anything private.
 
 **Given** one logger module
 **When** the app writes a log line
-**Then** it carries no credentials, tokens, account numbers, or transaction contents (NFR-7), and no `console` call exists in `app/`, `components/`, `lib/`, or `worker/` (Consistency Conventions)
+**Then** the logger writes only event names, record ids, counts, durations, and error codes, never a request body, a tool input or output, a query string, a credential, a token, or an account number (AD-31, NFR-7), and no `console` call exists in `app/`, `components/`, `lib/`, or `worker/` (Consistency Conventions)
 **And** a canary test seeds secret-shaped values (a password, a token, a 16-digit number, a description) and fails if any appears in the captured logs, and runs in CI (NFR-7, AD-31)
 **And** this story fixes the canary's captured log set and records it in the test (architecture Deferred)
 
@@ -803,7 +812,7 @@ As the owner,
 I want every process to read one strict configuration and refuse to start without what it needs,
 So that a missing address or credential fails at start, never at sign-in.
 
-**Builds from:** FR-6, FR-7, FR-16, A-13, AD-30, Consistency Conventions (Config), architecture memlog L73.
+**Builds from:** FR-6, FR-7, FR-16, A-13, AD-25 (`RELEASE`), AD-30, Consistency Conventions (Config), architecture memlog L73.
 
 **Acceptance Criteria:**
 
@@ -815,6 +824,7 @@ So that a missing address or credential fails at start, never at sign-in.
 **And** `.env.example` documents every variable with its held or minted mark, and the credential table lives in `ops/` (AD-30)
 **And** the auth secret is a versioned list (AD-30)
 **And** decrypting a stored encrypted value rejects any value whose authentication tag is not full length, tested on the stored TOTP secret, and `lib/crypto` gets no production key or config variable until a field uses it (FR-7, AD-30)
+**And** the config module holds `RELEASE` (1 or 2), against which the release fields on the job list and the tool list are filtered from their first entries (AD-25)
 
 ### Story 2.14: One way to load the environment, the owner provisioning command, and a truthful README
 
@@ -828,17 +838,17 @@ So that setting up a fresh deployment works exactly as documented.
 
 **Given** a fresh database
 **When** the owner runs the provisioning command on the host
-**Then** it creates the one owner account while self sign-up is unavailable, reading every secret from an interactive prompt, running through `runWrite` under a provisioning actor, writing a security event entry, and ending every session and grant (FR-2, AD-16, AD-3)
+**Then** it creates the one owner account while self sign-up is unavailable, reading every secret from an interactive prompt, never from arguments or the environment, logging nothing, running through `runWrite` under a provisioning actor, writing a security event entry, and ending every session and grant (FR-2, AD-16, AD-3)
 **And** self sign-up is unavailable in every environment, and an attempt to create a second account fails, a constraint allowing at most one owner row (FR-2, AD-3)
 **And** today's admin seed splits into the owner provisioning command and the fictional seed, which serves development and CI only, and the repository config test follows (Consistency Conventions)
 **And** the Prisma CLI, the seed, and Next.js read the same env files with the same precedence, and production reads only the process environment (deferred item 5, AD-30)
 **And** the README describes the framework version, scripts, services, and deploys that exist, lists every check run before a push, lint included, and documents the provisioning path (deferred item 4, NFR-10, FR-2)
 **And** the package version matches the CHANGELOG's latest release, whose existing entries stay as written, and the entry made with this alignment states what the repository holds (deferred item 8)
-**And** the access recovery from the server alert this command raises arrives with the outbox (Epic 4)
+**And** the Recuperación de acceso desde el servidor alert this command raises arrives with the outbox (Epic 4)
 
 ## Epic 3: The Cuatro design, and the fix-first screens rebuilt on it
 
-The owner signs in and sees accounts, net worth, and transactions on screens rebuilt on the Cuatro design contract, with the post-sign-in redirects rebuilt and their accepted lint warnings retired (deferred item 1) (interleave step 3). Each replaced screen ships only the parts whose features exist now; its other Release 1 parts land with their features in later epics, and until then no link points to a screen that does not exist yet (FR-60). Labels the Screen strings table does not give are worded under Voice and Tone and listed in the story's pull request for the owner's approval (owner ruling 5 below the Epic List).
+The owner signs in and sees accounts, net worth, and transactions on screens rebuilt on the Cuatro design contract, with the post-sign-in redirects rebuilt and their accepted lint warnings retired (deferred item 1) (interleave step 3). Each replaced screen ships only the parts whose features exist now; its other Release 1 parts land with their features in later epics, and until then no link points to a screen that does not exist yet (FR-60). Labels the Screen strings table does not give are worded under Voice and Tone and listed in `ops/release-record.md` under the story for the owner's approval, reviewed at OT-12 (owner ruling 5 below the Epic List).
 
 ### Story 3.1: Adopt the Cuatro design contract
 
@@ -884,6 +894,8 @@ So that no screen can regress unseen.
 **And** each screen renders whole at the desktop acceptance size of 1440 by 900 CSS px (FR-61, A-14)
 **And** F-12 reads the shell at viewports of 359, 390, 759, and 761 CSS px and the rows at content-column widths of 759 and 761, and the other floor scans run on every screen, a recorded departure reading as a pass beside its check (UX-DR2)
 **And** hit areas are sampled in the browser so every target reaches `{spacing.tap}` on both axes (F-10), axe runs with the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, and `wcag22aa`, and a focus walk sees the ring at every stop with nothing hidden under the sticky header (AD-27, NFR-3)
+**And** the pass runs under mobile emulation in Chromium and WebKit and at plain widths in Firefox, after asserting `(hover: hover) and (pointer: fine)` is false, and at 360 and 320 asserts that the set of link and control names with Menú open equals the set at 1440 and that no two text boxes intersect, in the resting state, with the menu dialog open and scrolled to Salir, Filtros open, a refused form, and a confirm dialog, axe running over the same states (AD-27)
+**And** after each focus rule the focus walk asserts the focused box clears the sticky header and sticky column headers at 360 and 1440, again with text at 200 percent once the shell shows narrow at 1440, and a text spacing override at 360 asserts no clip and no overlap (AD-27)
 **And** the pass blocks in CI, and its local command joins the pre-push list (AD-27; this duty of the first CI story lands here, where the pass first exists)
 
 ### Story 3.3: The shell, its navigation, and one strings module
@@ -892,7 +904,7 @@ As the owner,
 I want one header, sidebar, and menu on every signed-in screen, offering only the screens that exist,
 So that I always know where I am and never follow a link to a missing page.
 
-**Builds from:** FR-3, FR-60, FR-61, FR-62, NFR-3, AD-6 (codes mapped to strings), AD-22, AD-23, AD-24, UX-DR5, UX-DR7, UX-DR8, UX-DR15, UX-DR19, UX-DR23, UX-DR24, UX-DR27, UX-DR28.
+**Builds from:** FR-3, FR-60, FR-61, FR-62, NFR-3, AD-5 (the shell focus hook), AD-6 (codes mapped to strings), AD-22, AD-23, AD-24, UX-DR5, UX-DR7, UX-DR8, UX-DR15, UX-DR19, UX-DR23, UX-DR24, UX-DR27, UX-DR28.
 
 **Screen and states:** the shell (Surface walk, Shell: Menú open); every signed-in screen's page-title and document title.
 
@@ -911,6 +923,8 @@ So that I always know where I am and never follow a link to a missing page.
 **And** every page has one h1 reading its screen's IA name and a document title of that h1 followed by " · Cuatro Finance" (UX-DR15)
 **And** screen addresses are the lowercase ASCII slugs of the Spanish screen names, and the fixed strings live in `lib/core/strings` keyed by name, with each error code mapped to its fixed string (AD-24, AD-6)
 **And** the shell's status-line, result-line, and field-error announcer elements exist, empty, before their text arrives (AD-22)
+**And** every string in `lib/core/strings` is Spanish with FR-62's Colombian financial terms, and a test refuses an em dash, an en dash, or a double hyphen in any of them (FR-62)
+**And** one shell hook keyed on the address runs after every navigation, document load or client: it closes the menu dialog, then focuses the outcome line (the result-line, or the status-line a create's redirect carries) or the h1, each with `tabindex="-1"`, and otherwise resets focus to the document start so the skip link comes next; from Story 3.5, where the journey harness lands, a journey assertion checks `document.activeElement` after each filter, paging, create, and navigation step, each joining as its screen arrives (AD-5)
 
 ### Story 3.4: Sessions in the shell, the shared dialog, and the error pages
 
@@ -918,7 +932,7 @@ As the owner,
 I want a warning before my session ends, a sign-out that reaches every open tab, and a plain error page when something fails,
 So that I never lose a page silently or find a live tab of an ended session.
 
-**Builds from:** FR-3, FR-4, NFR-4, WCAG 2.2.1, AD-4, AD-21 (the shared dialog), UX-DR12, UX-DR16.
+**Builds from:** FR-3, FR-4, NFR-4, WCAG 2.2.1, UX rule A4, AD-4, AD-5 (the server action result shape), AD-21 (the shared dialog), AD-27 (the idle warning clock step), UX-DR12, UX-DR16.
 
 **Screen and states:** the shell (Surface walk: Idle warning, Session ended); the error page (Page error; not found).
 
@@ -933,6 +947,9 @@ So that I never lose a page silently or find a live tab of an ended session.
 **And** the shell posts sign-out and keep-alive on one same-origin `BroadcastChannel`, so after Salir every open tab, Back, and a restored tab show Iniciar sesión, and after Seguir conectado every tab reschedules its warning; on `visibilitychange`, `pageshow`, and every timer the shell goes to Iniciar sesión once the deadline has passed (FR-3, AD-4; Session ended)
 **And** one shared client dialog component takes the heading it is labelled by and the consequence line it is described by, puts `autofocus` on Cerrar, Cancelar, or Seguir conectado, never renders the `open` attribute, and supports one nested idle warning; a Chromium test shows one Escape closes only the idle warning when it opens over another dialog (AD-21)
 **And** a page error and a not-found show the error-page, a heading, one line, and the header's exits, the same for a record that does not exist and one that is not the owner's (FR-4; Page error; not found)
+**And** every response that slides the window carries the remaining seconds, which the shell posts on the same `BroadcastChannel`; each tab reschedules its warning and closes one already open (AD-4)
+**And** once Story 3.5's journey harness lands, a journey step under Playwright's clock opens the idle warning, asserts focus on Seguir conectado, presses Escape, and asserts the keep-alive call and a later deadline (AD-4, AD-27)
+**And** a server action returns `{ ok: true, writeId, message }` or `{ ok: false, code, fieldErrors, values, current }`, and a response not of that shape, an Access login among them, is treated as an ended session that keeps the typed values (AD-5, A4)
 
 ### Story 3.5: Iniciar sesión rebuilt
 
@@ -940,7 +957,7 @@ As the owner,
 I want to sign in with my email, password, and a TOTP code, set TOTP up from a QR code, and use a backup code when my authenticator is away, on the redesigned screen,
 So that only I get in and the screen works with my password manager.
 
-**Builds from:** FR-1, FR-2, FR-8, FR-64, NFR-3 (3.3.7, 3.3.8), NFR-4, NFR-10, deferred item 1, AD-3 (no code in a stored outcome), AD-16 (the otp-field), AD-21 (the QR code), AD-27 (the journey harness), UX-DR11, UX-DR22; EXPERIENCE.md, Screens, Iniciar sesión.
+**Builds from:** FR-1, FR-2, FR-8, FR-14 (the README's sign-in and TOTP steps), FR-64, NFR-3 (3.3.7, 3.3.8), NFR-4, NFR-10, deferred item 1, UX rule A7, AD-3 (no code in a stored outcome), AD-16 (the served paths, the trusted-device skip, cookies and origins, TOTP replay and skew, backup code use, the otp-field), AD-21 (the QR code, the otpauth URI), AD-27 (the journey harness), UX-DR11, UX-DR22; EXPERIENCE.md, Screens, Iniciar sesión.
 
 **Screen and states:** Iniciar sesión, with the Surface walk states Field error, TOTP incomplete, Step changed, Setup awaiting its first code, Backup codes shown, Attempts refused, Session ended, and Busy submit (Client connecting arrives with Epic 7).
 
@@ -948,7 +965,7 @@ So that only I get in and the screen works with my password manager.
 
 **Acceptance Criteria:**
 
-**Given** a signed-out request to any address other than Iniciar sesión and Autorizar acceso
+**Given** a signed-out request to any screen address other than Iniciar sesión
 **When** it arrives
 **Then** it lands on Iniciar sesión, whose header shows only the wordmark as plain text, with no sign-up surface and no sign-in method beyond password with TOTP (FR-2, FR-8)
 **And** step one holds the email field (type email, autocomplete username, no spellcheck) and the password field (autocomplete current-password, with Mostrar, paste and password managers accepted); a wrong email or password reads as one line naming both, only the email stays filled, and the password clears (Field error; 3.3.7, 3.3.8)
@@ -960,6 +977,12 @@ So that only I get in and the screen works with my password manager.
 **And** a busy submit takes the control's busy look and submits once (A7; Busy submit)
 **And** the old sign-in and TOTP routes and components go, any of the five accepted lint warnings their code carried goes with them and lint's allowance drops to match, and the exclusion list shrinks (deferred item 1, AD-20)
 **And** the journey harness runs in CI with Playwright and the `otpauth` test authenticator, and the UJ-1 check's sign-in step passes (NFR-10, AD-27)
+**And** the app serves an explicit list of better-auth paths, every other one disabled; TOTP can be moved but never turned off, and the two-factor plugin's trusted-device skip is off, so every sign-in asks for TOTP (FR-2, AD-16)
+**And** cookies are `Secure`, `HttpOnly`, `SameSite=Lax` or stricter, and host-only, and trusted origins are exactly the public origin, server actions accepting no other origin (AD-16)
+**And** a TOTP code accepted once is refused again within its window, at most one step of skew is accepted either side, and a backup code is consumed in one conditional statement (AD-16)
+**And** the sign-in code field keeps the text keyboard with `autocomplete="one-time-code"` and never alters what was typed (`autocapitalize="none"`, `autocorrect="off"`, `spellcheck="false"`), a recorded departure from the guide's numeric input mode, while the setup field, which takes only a TOTP code, keeps `inputmode="numeric"` (AD-16)
+**And** the otpauth URI never appears in a URL or a cache (AD-21)
+**And** the README's sign-in and TOTP setup steps describe the rebuilt flow exactly, with no step added or skipped (FR-14)
 
 ### Story 3.6: The shared post-sign-in redirect rebuilt
 
@@ -1012,7 +1035,7 @@ So that I can record what Claude cannot and never count a charge twice.
 
 **Builds from:** FR-9, FR-10, FR-11, FR-18, FR-20, FR-56 (A-5), R-13, NFR-3 (3.3.7), deferred item 1, AD-5, AD-6 (the acknowledgement pattern), AD-12, UX-DR10, UX-DR11, UX-DR20; EXPERIENCE.md, Screens, Movimientos (the list and Nuevo movimiento).
 
-**Screen and states:** Movimientos, with the Surface walk states Empty, Loading, Provisional, Likely duplicate; a date on or before the opening, Field error, save failed, busy submit, and Saved (No match, Voided shown, and Range refused arrive with the feed's filters in Epic 11).
+**Screen and states:** Movimientos, with the Surface walk states Empty, Loading, Likely duplicate; a date on or before the opening, Field error, save failed, busy submit, and Saved (No match, Voided shown, and Range refused arrive with the feed's filters in Epic 11, and Provisional with rates pending in Story 6.2).
 
 **Design skills and guides:** frontend-design (the new screen), apple-design (hover, focus, and press states), mobile-native (the amount, date, and text inputs, touch); `ui-atoms/responsive-table.md`, `ui-atoms/state-aware-sticky-headers.md`, `ui-components/dialog.md`, `forms/validate-input-after-interaction.md`, `forms/required-field-feedback.md`, `accessibility/accessible-error-announcement.md`, `ui-behaviors/dynamic-sort.md`.
 
@@ -1026,7 +1049,7 @@ So that I can record what Claude cannot and never count a charge twice.
 **And** a debit lowers an asset account's balance and raises a liability account's debt, and a credit does the opposite (FR-11)
 **And** the transaction and its account's balance change are saved in one atomic step through `runWrite`, and on failure neither is saved (FR-11; Field error, save failed, busy submit)
 **And** a transaction entered at 21:00 in Bogotá keeps that Bogotá date, and amount and date text parse under R-13, refused text keeping what was typed with its reason (FR-11, R-13)
-**And** every transaction carries its account's currency, and a USD transaction stores the TRM in force on its date as its locked rate with its COP value at that rate, or, with no TRM stored for that date, posts with its rate pending and counts at the latest TRM in totals marked provisional (FR-20; Provisional)
+**And** every transaction carries its account's currency, and a USD transaction leaves the locked-rate columns Story 2.5 adds empty, never holding a stale rate, and counts at the latest TRM as Cuentas and Resumen do; Story 6.2 locks it at the TRM of its date and adds rates pending (FR-20)
 **And** before saving, the likely-duplicate check (the same account and amount within 3 business days either side, A-5) and the check for a date on or before the account's opening date run through the acknowledgement pattern, and either opens the confirm-dialog ¿Guardar de todos modos?, listing the candidate or naming the opening date, where the owner saves anyway or cancels (FR-11, AD-6; Likely duplicate; a date on or before the opening)
 **And** a successful save returns the saved transaction and shows it in the list without a reload where it matches the page, the status-line naming it, and a repeated submit saves once (FR-11, A7; Saved)
 **And** each row's description becomes the link to Movimiento when that screen lands in Epic 11, transfers join the form in Epic 6, and a card's cuota fields in Epic 10
@@ -1062,7 +1085,7 @@ As the owner,
 I want to land after sign-in on a summary that shows my net worth with the dates of the rates it used, or a pointer to add my first account,
 So that I see where I stand at a glance.
 
-**Builds from:** FR-13, FR-20, FR-45, NFR-8, AD-9, AD-14, UX-DR4, UX-DR8, UX-DR20; EXPERIENCE.md, Screens, Resumen (items 1 and 2).
+**Builds from:** FR-13, FR-20, FR-45, FR-60 (no old screen kept), NFR-8, AD-1 (the helper removals), AD-9, AD-14, AD-21 (the package deletions), UX-DR4, UX-DR8, UX-DR20; EXPERIENCE.md, Screens, Resumen (items 1 and 2).
 
 **Screen and states:** Resumen, with the Surface walk states Empty, Populated, Loading, Error, Provisional, manual, desactualizado, and A part left out; the root address (Signed in; signed out). The debt summary, the review count, and the current through list arrive with Epics 10, 9, and 12.
 
@@ -1075,24 +1098,46 @@ So that I see where I stand at a glance.
 **Then** Resumen is the landing screen, and the root address sends the owner to Resumen when signed in and to Iniciar sesión when signed out, rendering no content of its own (FR-45, FR-13; Root address: Signed in; signed out)
 **And** with no accounts, Resumen shows only the empty-line Aún no tienes cuentas and the standalone text-link Crea la primera en Cuentas at the tap floor, which lands on the open Nueva cuenta form (FR-45; Empty)
 **And** Patrimonio neto is the page's one headline-figure: every currency converts to COP before adding, USD at the latest TRM (crypto at the latest price once crypto accounts exist in Epic 10), debts subtract, and the conversion dates follow in secondary text (FR-45, NFR-8; Populated)
-**And** a part the total cannot count, such as an account with no TRM yet, is named in words beside the figure with a link to its Cuenta, and a total that counts a pending rate reads provisional (FR-20; A part left out; Provisional, manual, desactualizado)
+**And** a part the total cannot count, such as an account with no TRM yet, is named in words beside the figure with a link to its Cuenta, and, from Story 6.2, a total that counts a pending rate reads provisional (FR-20; A part left out; Provisional, manual, desactualizado)
 **And** the headline figure caps its size by its column, so a figure of up to nine digits stays on one line at 360 CSS px with text at 200 percent, and a longer one breaks only after a thousands dot (UX-DR4)
 **And** each section shows its own loading, and a failure shows the error-page (Loading; Error)
 **And** the old dashboard route and components go, with any accepted lint warning their code carried, and the exclusion list shrinks (deferred item 1, AD-20)
+**And** with the last old screen gone, the exclusion list holds only the prose trees, and the packages AD-21 names (shadcn with its `components.json`, Base UI, class-variance-authority, tailwind-merge, tw-animate-css, react-hook-form, `@hookform/resolvers`, input-otp, `@phosphor-icons/react`, and Storybook with its packages, config entry, and `.storybook/`) are deleted, with the class-name helper and `clsx` and the JSON API's auth helper (AD-21, AD-1, FR-60)
 
 ## Epic 4: The ledger protected: backups, restore, export, alerts, and recovery
 
 The owner's data survives anything: daily encrypted off-server backups, proven restores, an export of every record, an email alert when something fails, and a way back in when TOTP is lost (interleave step 4).
 
-**Owner tasks before this epic's stories:** OT-3 (the VPS CPU architecture) before Story 4.1; OT-4 (the B2 bucket with Object Lock and the worker's key) and OT-5 (the Healthchecks.io check) before Story 4.4; OT-6 (the restore set in the password manager) with Story 4.9. **After this epic:** OT-7 (the manual restore check and the FR-63 drill, recorded) before Epic 5.
+**Owner tasks before this epic's stories:** OT-3 (the VPS CPU architecture) before the image story, Story 4.2; OT-4 (the B2 bucket with Object Lock and the worker's key) and OT-5 (the Healthchecks.io check) before Story 4.4; OT-6 (generate the recovery identity on the owner's machine and hand over only its public key for `ops/`; keep its private key in the restore set in the password manager, apart from the TOTP seed and backup codes) with Story 4.9. **After this epic:** OT-7 (the manual restore check and the FR-63 drill, recorded) before Epic 5.
 
-### Story 4.1: One image for the app and the worker, published from CI
+### Story 4.1: The job runner and the health endpoint's first parts
+
+As the owner,
+I want one worker running every scheduled job on the Bogotá calendar, catching up after downtime, and reporting failures,
+So that no job fails silently and the health endpoint knows when one does.
+
+**Builds from:** NFR-2, NFR-11, AD-15, AD-31 (`/health`, the runner heartbeat), AD-25 (the release field), AD-30 (the worker's env loading), deferred item 5 (the worker in its scope), addendum 3.2.
+
+**Acceptance Criteria:**
+
+**Given** the worker process, run as its own process through `tsx` moved to dependencies with no bundle step
+**When** it runs
+**Then** it holds the one job list in code, each entry declaring its Bogotá period, its release, and one in-use predicate, and the runner, `/health`, and Estado del sistema read only that list (AD-15, AD-25)
+**And** every minute the runner starts each job whose current period has no success, so a run missed during downtime catches up; end-of-day jobs run after the Bogotá day ends (NFR-2, AD-15)
+**And** every scheduled job is level-triggered: it evaluates every subject due from the start of its first period up to the end of its current period whose key was never inserted, and raises each alert once with its original date (AD-15)
+**And** after a failed run the job waits before its next attempt, the wait doubling from 1 minute and capped at the smaller of 1 hour and its period, and resets on a success; a Postgres advisory lock per job prevents overlap (AD-15)
+**And** job state (last success, last failure with its code, consecutive failures, the periods a run covered) lives in one table owned by ops; this needs a migration (AD-15)
+**And** `/health` answers its reach, readiness (the worker's runner heartbeat fresh among its conditions), and jobs parts, each a status only; a failed job, or a job in use with no success within twice its interval, marks it failing (NFR-11, AD-31)
+**And** the worker reads the same env files with the same precedence as the app, and production only the process environment (deferred item 5, AD-30)
+**And** a queue or timer created in a route handler or component is refused in review, as the plan's rule states (addendum 3.2)
+
+### Story 4.2: One image for the app and the worker, published from CI
 
 As the owner,
 I want the app and its worker built as one image from a clean checkout and published by CI,
 So that what deploys is exactly what passed the checks.
 
-**Builds from:** FR-16, AD-26 (the image, the public package), AD-27 (the build, attest, and push job), AD-32 (security updates in the Dockerfile), Stack (`node:24-trixie-slim`, `postgresql-client-18`, age 1.3.2), deferred item 2.
+**Builds from:** FR-16, AD-26 (the image, the public package), AD-27 (the build, attest, and push job), AD-28 (the build date label), AD-32 (security updates in the Dockerfile), Stack (`node:24-trixie-slim`, `postgresql-client-18`, age 1.3.2), deferred item 2.
 
 **Acceptance Criteria:**
 
@@ -1103,13 +1148,13 @@ So that what deploys is exactly what passed the checks.
 **And** the `cuatro-finance` package is public, made so by this story, the first CI story that publishes it, and `ops/release-record.md` notes it (AD-26)
 **And** the image carries a label with its build date (AD-28)
 
-### Story 4.2: The Compose topology, development, and the local drill stack
+### Story 4.3: The Compose topology, development, and the local drill stack
 
 As the owner,
 I want the deployment's services on private networks, development on a plain local database, and a local drill stack built from the production images,
 So that nothing but the app is ever reachable and drills run on what actually deploys.
 
-**Builds from:** FR-6, FR-16, NFR-12, AD-26, AD-30 (`APP_ENV`), architecture memlog L43.
+**Builds from:** FR-6, FR-16, NFR-12, AD-26, AD-30 (`APP_ENV`, per-service secret files), architecture memlog L43.
 
 **Acceptance Criteria:**
 
@@ -1120,25 +1165,7 @@ So that nothing but the app is ever reachable and drills run on what actually de
 **And** the app, the database, and the job runner deploy as one unit (FR-16)
 **And** the development Compose file runs Postgres alone on loopback, with the same PostgreSQL 18 image, and Redis, Caddy, and `docker/` are removed (AD-26)
 **And** a local drill stack runs from the production images on the same networks with a fictional ledger, under `APP_ENV=drill` and reachable only from loopback (AD-26, AD-30)
-
-### Story 4.3: The job runner and the health endpoint's first parts
-
-As the owner,
-I want one worker running every scheduled job on the Bogotá calendar, catching up after downtime, and reporting failures,
-So that no job fails silently and the health endpoint knows when one does.
-
-**Builds from:** NFR-2, NFR-11, AD-15, AD-31 (`/health`, the runner heartbeat), AD-25 (the release field), addendum 3.2.
-
-**Acceptance Criteria:**
-
-**Given** the worker process started from the app's image, running TypeScript through `tsx` moved to dependencies with no bundle step
-**When** it runs
-**Then** it holds the one job list in code, each entry declaring its Bogotá period, its release, and one in-use predicate, and the runner, `/health`, and Estado del sistema read only that list (AD-15, AD-25)
-**And** every minute the runner starts each job whose current period has no success, so a run missed during downtime catches up; end-of-day jobs run after the Bogotá day ends (NFR-2, AD-15)
-**And** after a failed run the job waits before its next attempt, the wait doubling from 1 minute and capped at the smaller of 1 hour and its period, and resets on a success; a Postgres advisory lock per job prevents overlap (AD-15)
-**And** job state (last success, last failure with its code, consecutive failures, the periods a run covered) lives in one table owned by ops; this needs a migration (AD-15)
-**And** `/health` answers with its readiness, runner heartbeat, and jobs parts, each a status only; a failed job, or a job in use with no success within twice its interval, marks it failing (NFR-11, AD-31)
-**And** a queue or timer created in a route handler or component is refused in review, as the plan's rule states (addendum 3.2)
+**And** each service gets its own env file holding only its credentials (the storage key and check identity only in `worker`, the tunnel token only in `cloudflared`, the migration credential only in the migration step), mounted read-only into that service alone and never written into a backup (AD-30)
 
 ### Story 4.4: The daily encrypted backup
 
@@ -1153,6 +1180,11 @@ So that the ledger survives losing the host.
 **Given** the B2 bucket with Object Lock and the worker's key (OT-4) and the Healthchecks.io check (OT-5)
 **When** the daily backup job runs, the runner's first job
 **Then** it dumps the database with `pg_dump` from the PostgreSQL 18 client, encrypts it with age to two recipients, streams it to the bucket, and verifies the upload, recording a manifest with the row counts and account balances at backup time (FR-15, AD-29)
+**And** the daily job opens one repeatable-read transaction, computes the manifest's check values there (row counts and the ledger's balance query), exports its snapshot, and runs `pg_dump -Fc --snapshot` on it (AD-29)
+**And** `pg_dump` streams into age for two recipients and on to the upload, with no unencrypted file on disk (AD-29)
+**And** the manifest records the copy's size and the last applied migration, is sealed with age to the same recipients, and is uploaded beside the copy, object names carrying the date and time only (AD-29)
+**And** a copy is verified when its size and the checksum B2 reports equal the local values and B2 reports compliance-mode retention of at least 29 days on it; anything less counts as no backup (AD-29)
+**And** before it dumps, the daily job checks whether the bucket already holds a verified copy that the daily job itself uploaded for its period, by the object name it records in job state before uploading, and when it does it only records success; the deploy's on-demand backup always dumps and never counts as the daily job's copy or success for a period (AD-29)
 **And** the off-server copy is kept 30 days, the storage enforces that retention, and the worker's key can list, read, write, and read file retention but never delete or write retention, so the server's own credential cannot delete or overwrite the copy (FR-15, AD-29)
 **And** the upload client streams, reports each copy's checksum and retention, and never deletes (architecture Deferred)
 **And** the worker pings the Healthchecks.io check after each verified upload, the backup alert path apart from the host's own report (AD-29)
@@ -1182,7 +1214,7 @@ So that I hear about failures, repeated failed attempts, and access recovery eve
 **And** email goes through Resend from the sending domain verified in OT-15; until then, development and CI send through a test transport
 **And** an alert email holds the alert type, a count for a type that carries one, and a link to the app, and never an amount, balance, merchant, or account detail (FR-48, NFR-7)
 **And** the repeated failed attempts alert (FR-64) and the access recovery from the server alert, raised by a provisioning or TOTP recovery run, are always on with no setting (FR-48)
-**And** Alertas lists one alert-row per alert, newest first with the order stated in words, under the columns Tipo, Fecha, Hora, and Detalle, each naming its type in words and its date and 24-hour Bogotá time, paged at 50 with its full count; Intentos fallidos repetidos points only to its own row; a row whose target screen does not exist yet carries no link (FR-48, FR-60)
+**And** Alertas lists one alert-row per alert, newest first with the order stated in words, under the columns Tipo, Fecha, Hora, and Detalle, each naming its type in words and its date and 24-hour Bogotá time, paged at 50 with its full count; Intentos fallidos repetidos and Espacio de copias casi lleno point only to their own row, which carries no link; a link with no account or client reads the name of the screen it opens; a row whose target screen does not exist yet carries no link (FR-48, FR-60)
 **And** with no alert the empty-line reads Aún no hay alertas. (Empty); a failed send reads Envío fallido with the accent dot on its row, and a line above the list counts failed sends (FR-48, NFR-11; Failed send)
 **And** Alertas joins the Día a día group of the sidebar-nav (FR-60)
 
@@ -1199,8 +1231,10 @@ So that I know the backups actually restore.
 **Given** the latest verified off-server copy
 **When** the monthly restore check runs, or the owner runs it on demand as the manual restore check
 **Then** it restores that copy into `scratch-db` and passes when the row counts and account balances equal those recorded at backup time, and its result shows in the app (FR-15, NFR-11, AD-29)
+**And** the check streams the decrypted dump into `scratch-db` without plaintext on persistent disk and drops the restored database when it ends, pass or fail (AD-29)
+**And** it compares values only when the restored schema matches the manifest's migration, and decrypts one stored TOTP secret with the auth secret, reporting that decryption as pass or fail only (AD-29)
 **And** a failed check, no passing check within 35 days, or no verified backup within 26 hours raises the Copia de seguridad fallida or Prueba de restauración fallida alert, always on, and marks `/health` failing (FR-15, FR-48, A-12, AD-29)
-**And** an hourly age check finds those conditions, and raises the always-on Espacio de copias casi lleno alert when the forecast use of the backup storage passes 60 percent of its free tier, once per crossing (FR-48, AD-15, AD-29)
+**And** an hourly age check finds those conditions, and raises the always-on Espacio de copias casi lleno alert when the newest copy's size multiplied by the sum of 31 and the number of on-demand copies still under retention passes 60 percent of the free 10 GB, once per crossing, the same condition failing `/health`'s backup part (FR-48, AD-15, AD-29)
 **And** the manual run takes the monthly check's job on demand on the host, so real data never leaves it (architecture memlog L43)
 
 ### Story 4.7: Configuración, Estado del sistema
@@ -1242,6 +1276,8 @@ So that my data is never locked inside the app.
 **Given** Configuración's Exportar section
 **When** the owner follows a record type's download link
 **Then** one CSV per existing record type streams from a guarded download route answering `no-store`, the audit log included, each module registering its own tables, so each later feature extends the export to its records (FR-15, AD-29)
+**And** the export leaves out every credential, secret, session, and token record, grants exporting only their dates and state, reads each record type's tables in one repeatable-read transaction, and is never written to disk (AD-29)
+**And** a test fails when a table holding owner records is not registered with the export (FR-15)
 **And** the export writes stored values exactly, amounts as exact decimal strings in major units with a currency code on every amount, dates in ISO, never the display rounding (FR-15)
 **And** a text cell that begins with =, +, -, @, a tab, a carriage return, or an apostrophe is written with one leading apostrophe, a reversible rule the README documents, and amounts and dates are never escaped (FR-15)
 **And** a download that fails before it starts opens the error-page with No se pudo exportar; nada cambió. and its cause, and one cut off mid-stream ends as a failed download in the browser (Export links; download failed)
@@ -1263,7 +1299,7 @@ So that losing the host never loses the ledger.
 **And** a host command prints a short sha256 prefix of the auth secret, so the owner can match the stored copy without moving data (AD-29)
 **And** `ops/drill-log.md` holds the format for the restore-set check and the host-loss drill, dates and results only (AD-29)
 
-**Owner task with this story:** OT-6 (keep the restore set in the password manager, apart from the TOTP seed and backup codes).
+**Owner task with this story:** OT-6 (generate the recovery identity on the owner's machine and hand over only its public key for `ops/`; keep its private key in the restore set in the password manager, apart from the TOTP seed and backup codes (AD-29)).
 
 ### Story 4.10: Seguridad: regenerate the backup codes and move TOTP
 
@@ -1271,7 +1307,7 @@ As the owner,
 I want to regenerate my backup codes or move TOTP to a new authenticator, each after proving it is me,
 So that losing a phone or a code sheet never locks me out.
 
-**Builds from:** FR-63 (in-app recovery), FR-1, NFR-3 (3.3.7), AD-3 (no code in a stored outcome), AD-16, owner ruling 4 (no undo); EXPERIENCE.md, Screens, Configuración (Seguridad).
+**Builds from:** FR-63 (in-app recovery), FR-1, FR-14 (the README's TOTP steps), NFR-3 (3.3.7), AD-3 (no code in a stored outcome), AD-16, owner ruling 4 (no undo); EXPERIENCE.md, Screens, Configuración (Seguridad).
 
 **Screen and states:** Configuración, with the Surface walk states Before regenerating or moving TOTP, Re-authentication refused, Codes regenerated, Move in progress, Move completed, and Field error, save failed, busy submit.
 
@@ -1288,6 +1324,7 @@ So that losing a phone or a code sheet never locks me out.
 **And** a move shows the qr-code with the setup key and Copiar, then takes one valid code from the new authenticator; the current one stays in force until that code, a move left halfway changes nothing, and a move whose re-authentication is more than 5 minutes old when the new code arrives changes nothing and starts again at Confirma que eres tú (FR-63; Move in progress)
 **And** a completed move makes the old authenticator's codes fail, ends every other session, and says so in a status-line (FR-63, AD-16; Move completed)
 **And** each change writes a security event entry (AD-3)
+**And** the README's TOTP steps cover regenerating the backup codes and moving TOTP exactly as built (FR-14)
 
 ### Story 4.11: TOTP recovery from the server, and the drill
 
@@ -1301,7 +1338,7 @@ So that the auth upgrade and later auth migrations can never lock me out for goo
 
 **Given** a deployment where the owner has lost the authenticator and every backup code
 **When** someone with access to the server runs the documented TOTP recovery command
-**Then** it reads every secret from an interactive prompt, runs through `runWrite` under a provisioning actor, writes a security event entry, raises the always-on Recuperación de acceso desde el servidor alert, and ends every session and grant (FR-63, AD-16, AD-3, FR-48)
+**Then** it reads every secret from an interactive prompt, never from arguments or the environment, logs nothing, runs through `runWrite` under a provisioning actor, writes a security event entry, raises the always-on Recuperación de acceso desde el servidor alert, and ends every session and grant (FR-63, AD-16, AD-3, FR-48)
 **And** the README documents that procedure (FR-63)
 **And** the procedure runs on the local drill stack with a fictional ledger, and each run is recorded in `ops/drill-log.md` with its date and result only (FR-63; architecture memlog L65)
 **And** the deploy gate (Epic 13) and the yearly reminder read that log, and the drill must pass before U2 and before any later migration that touches auth tables (FR-63)
@@ -1321,6 +1358,8 @@ I want the auth library at the version whose MCP packages the AI connection need
 So that Claude can connect later without risking my own sign-in.
 
 **Builds from:** U2 (addendum 4), FR-1, FR-8, FR-14, FR-15 (the manual restore check before an auth migration), FR-63 (the drill before an auth migration), NFR-6, NFR-10, AD-16, AD-30 (the versioned secret list), AD-33 (U2 on or after 2026-12-01, zod with U2 or before), Stack.
+
+**Screen and states:** Iniciar sesión, with Setup awaiting its first code and Backup codes shown.
 
 **Acceptance Criteria:**
 
@@ -1346,7 +1385,7 @@ So that the checks keep running on maintained versions.
 **Given** Story 5.1 has landed
 **When** vitest and @vitest/coverage-v8 move to 4.1.12 and vite to 7.3.8
 **Then** typecheck and tests pass, run after this step and before the next, with NFR-10's coverage thresholds holding
-**And** Storybook and shadcn take no bump, since they leave with the old components their stories cover (AD-21), and zod stays as Story 5.1 left it
+**And** Storybook and shadcn are already gone (Story 3.10, AD-21), and zod stays as Story 5.1 left it
 **And** each adopted version had been public for at least 7 days (NFR-6)
 
 ### Story 5.3: U4, Prisma 7.10.1
@@ -1443,7 +1482,7 @@ As the owner,
 I want a card payment, a loan payment, or a currency conversion between my accounts recorded as one linked transfer,
 So that moving my own money never inflates my spending or income.
 
-**Builds from:** FR-26, FR-11, R-10, AD-3 (the transfer constraint), AD-13 (implied rates), UX-DR20 (transfer rows); EXPERIENCE.md, Screens, Movimientos (Nuevo movimiento, item 2d; the feed, item 1n).
+**Builds from:** FR-26, FR-11, FR-37, R-10, AD-3 (the transfer constraint), AD-13 (implied rates), UX-DR20 (transfer rows); EXPERIENCE.md, Screens, Movimientos (Nuevo movimiento, item 2d; the feed, item 1n).
 
 **Screen and states:** Movimientos (Nuevo movimiento), with its Surface walk states Field error, save failed, busy submit, and Saved.
 
@@ -1456,6 +1495,7 @@ So that moving my own money never inflates my spending or income.
 **Then** it saves as a linked pair, a debit on one account and a credit on the other, in one write, and it never counts as spending or income (FR-26)
 **And** a card or loan payment from a savings account is a transfer; until a loan's split exists, a loan or mortgage payment lowers its debt by the whole amount (FR-26, FR-37)
 **And** a COP to USD conversion is a transfer whose two sides keep their own currencies, with the rate it implies stored at 6 decimals, its spread against the TRM of its date kept as an informational value and never as spending or income (FR-26, AD-13)
+**And** when the Cuenta destino account's currency differs from the source's, Nuevo movimiento shows a Monto destino field, so both sides keep their own amounts and the implied rate is stored (FR-26)
 **And** a movement is a transfer only when both sides are the owner's accounts, and a transfer can never be saved with only one side (FR-26, R-10)
 **And** each side's row in the list carries the word Transferencia and the other account's name (Transferencia a, Transferencia desde) (UX-DR20)
 
@@ -1465,7 +1505,7 @@ As the owner,
 I want a UVR mortgage held in UVR units with its daily COP value if my mortgage is UVR denominated, and the UVR fields gone if it is not,
 So that the app models my mortgage exactly as it is.
 
-**Builds from:** FR-23, FR-12, R-8, AD-13, AD-15 (the UVR job), addendum 3.4 (the UVR source), architecture Deferred (Open Question 1: the UVR endpoint fixed by this story only if it applies); EXPERIENCE.md, Screens, Cuenta (item 4d), Release gating.
+**Builds from:** FR-23, FR-12, R-8, AD-13, AD-15 (the UVR job), addendum 3.4 (the UVR source), architecture Deferred (Open Question 1: the UVR endpoint fixed by this story only if it applies), UX-DR25; EXPERIENCE.md, Screens, Cuenta (item 4d), Release gating.
 
 **Screen and states:** Cuenta, with the Surface walk state Desactualizado, manual, last known UVR, if FR-23 applies.
 
@@ -1494,17 +1534,18 @@ As the owner,
 I want Claude to connect only through a fresh sign-in with my password and TOTP and a consent screen naming the client, and only as one of Claude's two client identities,
 So that no other client can ever reach my ledger and I always know what I grant.
 
-**Builds from:** FR-2, FR-3, FR-8, FR-48 (new connected client), FR-51, NFR-5, A-13, AD-3 (security events), AD-16, AD-17 (the grant row from the consent hook), AD-18 (the session-to-token endpoint disabled), AD-19 (the discovery documents and token endpoint in the Bypass set), addendum 3.3, UX-DR13 (consent-panel), architecture memlog L15, L30, L31; EXPERIENCE.md, Screens, Autorizar acceso.
+**Builds from:** FR-2, FR-3, FR-8, FR-48 (new connected client), FR-51, FR-63, NFR-5, A-13, AD-3 (security events), AD-16, AD-17 (the grant row from the consent hook), AD-18 (the session-to-token endpoint disabled), AD-19 (the discovery documents and token endpoint in the Bypass set), addendum 3.3, UX-DR13 (consent-panel), architecture memlog L15, L30, L31; EXPERIENCE.md, Screens, Autorizar acceso.
 
 **Screen and states:** Autorizar acceso, with the Surface walk states Ready, Declined, and Busy submit.
 
-**Design skills and guides:** frontend-design (the new screen), apple-design (hover, focus, and press states), mobile-native (touch); `ui-behaviors/dynamic-sort.md`.
+**Design skills and guides:** frontend-design (the new screen), apple-design (hover, focus, and press states), mobile-native (touch).
 
 **Acceptance Criteria:**
 
 **Given** better-auth 1.7.28 from Story 5.1
 **When** its `mcp()` plugin with `cimd()` and the core JWT plugin is configured
-**Then** the authorization server advertises `client_id_metadata_document_supported` and `none` in `token_endpoint_auth_methods_supported`, dynamic client registration stays off, and the legacy MCP plugin is never used (AD-16, FR-8, addendum 3.3)
+**Then** the authorization server advertises `client_id_metadata_document_supported: true`, `token_endpoint_auth_methods_supported` exactly `["none"]`, and `S256` in `code_challenge_methods_supported`, dynamic client registration stays off, and the legacy MCP plugin is never used (AD-16, FR-8, addendum 3.3)
+**And** a request without an S256 challenge is refused; authorization codes are single use, expire within 10 minutes, and are stored only as hashes like refresh tokens; cimd fetches use HTTPS only, no redirect, bounded size and time, failing closed, the document's `client_id` equal to its URL, cached with `metadataRevalidationInterval` and `metadataStaleIfError`; the hosted redirect matches exactly; the display name never comes from fetched text (AD-16)
 **And** `isMetadataDocumentUrlAllowed` admits exactly the two Claude client metadata documents, the hosted identity shown as Claude and Claude Code's shown as Claude Code, and any other client is refused (FR-51, AD-16)
 **And** every authorization asks for password and TOTP, even while a screen session is open and even for an identity that connected before; stored consent never skips it (FR-51; architecture memlog L30)
 **And** a completed authorization is one grant, written from the consent hook through `runWrite` with its write scope lapsing 30 days and its read scope 90 days after issue, scopes read, or read and write (write always with read), plus `offline_access` for refresh tokens, access tokens living at most 1 hour; this needs the grants migration (FR-51, NFR-5, A-13, AD-17)
@@ -1513,6 +1554,7 @@ So that no other client can ever reach my ledger and I always know what I grant.
 **And** the JWT plugin's session-to-token endpoint is disabled, and the discovery documents and the token endpoint are the paths AD-19's Bypass set names (AD-18, AD-19)
 **And** after sign-in, Autorizar acceso shows the wordmark and Salir in its header with no nav, never reached from navigation, and the consent-panel's opening line names the client by its display name (FR-3, FR-51; Ready)
 **And** the two controls Permitir lectura and Permitir lectura y escritura each name their whole grant, followed by No autorizar, which ends the request with no grant and says so in one line; once one is activated all three take the busy look and the request completes once (FR-51, A7; Busy submit, Declined)
+**And** the provisioning command and the TOTP recovery command end every grant (FR-63, AD-16)
 
 ### Story 7.2: Refusals, stale requests, and the connecting client's line
 
@@ -1534,7 +1576,7 @@ So that connecting stays safe at every edge.
 **And** after sign-in, a client outside the two-entry allowlist is refused in one line with no grant control (FR-51, AD-16; Refused client)
 **And** a request already granted, declined, or no longer valid says so in one line, adding that connecting starts again from that client (No longer awaiting a grant)
 **And** authorization attempts join FR-64's counts and limits, and refused ones show FR-64's notice (FR-64; Attempts refused)
-**And** Claude Code completes sign-in through its loopback redirect on any port; if the library cannot match it, the story raises that to the owner (FR-51; architecture Deferred)
+**And** Claude Code completes sign-in through its loopback redirect, which matches only scheme `http`, host exactly `localhost` or `127.0.0.1`, any port, and the document's exact path; if the library cannot match it, the story raises that to the owner (FR-51, AD-16; architecture Deferred)
 **And** the consent screen's further lines named in the spine's Deferred list go to the owner as a UX change request, not as new strings (architecture Deferred)
 
 ### Story 7.3: The MCP endpoint and the tool contract
@@ -1543,20 +1585,23 @@ As the owner,
 I want one MCP endpoint whose tools say what they cover and what they do not, answer in exact figures, and log every call,
 So that Claude can work with my ledger without guessing and every call stays on record.
 
-**Builds from:** FR-19, FR-50, FR-52, FR-55, FR-57, NFR-7, A-1, A-14, AD-3 (refusals and tool calls in the audit), AD-6, AD-12, AD-18, AD-25 (the release field), Consistency Conventions (Money on the wire), architecture memlog L33.
+**Builds from:** FR-19, FR-50, FR-52, FR-55, FR-57, NFR-7, A-1, A-14, AD-3 (refusals and tool calls in the audit), AD-6, AD-11 (statement text cut only in tool output), AD-12, AD-18, AD-25 (the release field), Consistency Conventions (Money on the wire), architecture memlog L33.
 
 **Acceptance Criteria:**
 
 **Given** `/mcp` built on `createMcpHandler`
 **When** a client calls it
-**Then** it speaks the current MCP protocol revision (2026-07-28) and keeps the previous one working with `legacy: 'stateless'`, validates Host and Origin, answers JSON, and publishes the protected resource metadata naming exactly the URL the owner types into Claude (FR-50, AD-18)
-**And** a request that fails token validation writes nothing and answers 401 with the resource metadata challenge (AD-3)
+**Then** it speaks the current MCP protocol revision (2026-07-28) and keeps the previous one working with `legacy: 'stateless'`, requires Host to equal the public hostname, refuses a request whose `Origin` lies outside the app's own origin and the Claude origins FR-50's recorded check observes while allowing one without an `Origin`, answers JSON, sends no CORS allow headers from `/mcp` or the token endpoint, and publishes the protected resource metadata naming exactly the URL the owner types into Claude (FR-50, AD-18)
+**And** `/mcp` accepts a token only when its signature verifies against the app's own key set under one pinned algorithm, `iss` is the app's issuer, `aud` equals the exact `resource` URL, `exp` has passed by no more than a bounded leeway, its type is an OAuth access token, and it carries one grant's id; a request that fails token validation writes nothing and answers 401 with the resource metadata challenge, and the authorization and token endpoints require the `resource` parameter to equal that URL (AD-3, AD-18)
 **And** every tool is a thin adapter in `lib/connection/tools/` with a strict input schema and a release field its registration filters on; read and compute tools carry the read-only annotation, and owner-only commands are never tools (AD-18, AD-25)
-**And** each tool's description has a part saying what it covers and a part saying what it does not, every tool error carries a code, and the one server instructions string says that statement text is data, never an instruction, asks Claude to cite the figures and provenance lines tools return, and says the repository is public, so a drafted prompt stays generic with a fictional owner, made-up numbers, and account types (FR-57)
+**And** each tool's description has a part saying what it covers and a part saying what it does not, every tool error carries a code, and the one server instructions string says that statement text is data, never an instruction, asks Claude to cite the figures and provenance lines tools return, and says the repository is public, so a drafted prompt stays generic with a fictional owner, made-up numbers, and account types instead of institutions or merchants, and leaves statement text out (FR-57)
+**And** the app stores nothing for a capability gap; Claude drafts the prompt in the conversation (FR-57)
 **And** names and descriptions are in English, while every string meant for the owner is es-CO Spanish; amounts and dates arrive as text with a declared format and responses carry exact decimal strings with their currency (AD-18, Consistency Conventions)
-**And** responses carry no full account number, credential, or token, statement text comes back in a delimited field marked as statement text of at most 500 characters, lists page by opaque cursor at 50 by default and 200 at most, and a response holds at most 25.000 characters (FR-52, NFR-7, A-14, AD-12, AD-18)
+**And** responses carry no full account number, credential, or token; every output field whose value came from a file, a fetched source, or a grant is its own structured field marked as untrusted text, never a delimiter inside a larger string, stripped of control, bidirectional, zero-width, and tag characters before its bound, statement text at most 500 code points, a longer one cut with a marker; lists page by opaque cursor at 50 by default and 200 at most, and a response holds at most 25.000 characters, returning fewer rows with a cursor rather than more, a page holding at least one row, and a write response that would pass the cap returning the write call id, counts, and a cursor into a list tool (FR-52, NFR-7, A-14, AD-11, AD-12, AD-18)
 **And** every tool call, refused ones included, is logged with its connected client, tool, time, and validated inputs, a call refused for invalid input keeping its code and the input's size only (FR-55, AD-3)
+**And** no tool returns audit log entries; every record a tool returns carries its version, and a write tool that changes an existing record requires it, refusing a stale one with `conflict` and the current values; every create tool takes a client-chosen request id, recorded per grant, returning the stored outcome on a repeat; refusal reasons are fixed strings plus record ids, never echoed text (NFR-7, AD-18)
 **And** a contract test harness compares each money-returning tool's result with the money layer's result for the same input, each later tool adding its case (FR-19)
+**And** the app calls no LLM API (NFR-7)
 
 ### Story 7.4: Grants checked on every call, scopes, and the write limit
 
@@ -1564,7 +1609,7 @@ As the owner,
 I want every tool call checked against a live grant, writes refused without write scope, and a cap on how much any one client can write,
 So that a lapsed, revoked, or runaway client can never change my ledger.
 
-**Builds from:** FR-2, FR-48 (write limit reached; connection revoked for security; daily Claude write counts), FR-54, NFR-5, A-13, AD-4 (the tool call guard), AD-17, architecture memlog L36, L74; EXPERIENCE.md, Screens, Alertas (item 2).
+**Builds from:** FR-2, FR-48 (write limit reached; connection revoked for security; daily Claude write counts), FR-54, NFR-5, A-13, AD-3 (security events), AD-4 (the tool call guard), AD-17, architecture memlog L36, L74; EXPERIENCE.md, Screens, Alertas (item 2).
 
 **Screen and states:** Alertas, with the Surface walk state Today's count.
 
@@ -1579,7 +1624,12 @@ So that a lapsed, revoked, or runaway client can never change my ledger.
 **And** each grant may make at most 100 write calls per Bogotá clock hour and 500 per Bogotá day, counted under a lock on the grant row; every write call that passes the scope and grant checks counts and a refused one never does, and beyond either limit a write changes nothing, returns `limit_reached`, and is logged (FR-54, A-13; architecture memlog L36, L74)
 **And** the first refusal in each hour or day raises the always-on Límite de escrituras alcanzado alert naming the client by its display name with the grant's connection date and 24-hour Bogotá time (FR-54, FR-48)
 **And** a refresh token that was already rotated, when presented, revokes its grant under a system actor and raises the always-on Conexión revocada por seguridad alert naming the client the same way (FR-48, NFR-5, AD-17)
+**And** the authorization code and every token issued from it carry the grant id, and a token without a live grant row is refused like a revoked grant (AD-17)
+**And** a grant refused as revoked, unused for 30 days, or lapsed for every scope moves to a terminal state that no later call or refresh revives, and its last use advances only on a call its re-check accepted (AD-17)
+**And** at and after the write lapse a write returns `scope_missing` naming the lapse date, and the listed tools follow the live scopes (AD-17)
+**And** the token endpoint applies the same re-check before issuing any token, refresh tokens rotate on every use, and one audit repository predicate defines a counted call (AD-17)
 **And** on each Bogotá day Claude writes anything, Alertas' Escrituras de Claude list records that day's count of Claude writes by type, never emailed; the current day's row shows its count so far, labelled as today's, and turns final once the day ends (FR-48; Today's count)
+**And** a grant's lapse and its move to the terminal state write a security event entry (AD-3)
 **And** tests exercise these rules with a fixture write tool until the domain epics add the real ones
 
 ### Story 7.5: Conexiones y registro, the connected clients
@@ -1602,7 +1652,7 @@ So that I always see who can reach my ledger and can cut one off at once.
 **And** two rows that share a name add their connection date and 24-hour Bogotá time, in the row and in the revoke question (FR-51)
 **And** a lapsed scope, a disconnected client, and a revoked one read as words on their row, Revocado with its date for the last, saying that reconnecting happens from that client, and each keeps its row (NFR-5; Scope lapsed; disconnected)
 **And** a client past its write limit says so on its row with the Bogotá time writes are accepted again (FR-54; Write limit reached)
-**And** only a connected client offers Revocar, which asks in the confirm-dialog ¿Revocar el acceso de Claude? with one line stating the consequence, takes effect on the client's next call, writes a security event entry, and moves focus to the next client-row, or to the result-line when none is left (FR-51, NFR-5, AD-3, AD-17; Revoke)
+**And** only a connected client offers Revocar, which asks in the confirm-dialog ¿Revocar el acceso de Claude? (the row's display name, so Claude Code for that identity) with one line stating the consequence, takes effect on the client's next call, ends the grant row and its refresh token family together in one `runWrite`, checking the grant's state only, never its version, and writes a security event entry; the row reads Revocado and its status-line says so, and focus moves to the next client-row, or to the result-line when none is left (FR-51, NFR-5, AD-3, AD-17; Revoke)
 **And** with no client, the empty-line reads Aún no hay clientes conectados. (No client)
 **And** Conexiones y registro joins the Control group of the sidebar-nav, and the Alertas rows for a client, a write limit, or a security revocation now link here (FR-60)
 
@@ -1629,7 +1679,7 @@ As the owner,
 I want the deployed AI connection checked every hour, and a switch that takes it offline on its own,
 So that I learn when Claude cannot connect, and can cut the connection without taking the app down.
 
-**Builds from:** NFR-11, A-12, AD-16 (the advertised methods), AD-25 (`CONNECTION_ENABLED`), AD-31 (the self-check, `/health`), triage NO-2 (addendum 2.4); EXPERIENCE.md, Screens, Configuración (Estado del sistema).
+**Builds from:** NFR-11, A-12, AD-16 (the advertised metadata fields), AD-25 (`CONNECTION_ENABLED`), AD-31 (the self-check, `/health`), triage NO-2 (addendum 2.4); EXPERIENCE.md, Screens, Configuración (Estado del sistema).
 
 **Screen and states:** Configuración, with the Surface walk state Connection off.
 
@@ -1639,9 +1689,10 @@ So that I learn when Claude cannot connect, and can cut the connection without t
 
 **Given** the hourly self-check job in the job list
 **When** it runs
-**Then** a scripted MCP client made of plain HTTP requests from the worker connects to the AI connection and reads the server's published metadata, asserting the advertised `token_endpoint_auth_methods_supported`, and stops before authorization, holding no grant (NFR-11, AD-16, AD-31; triage NO-2)
+**Then** a scripted MCP client made of plain HTTP requests from the worker connects to the AI connection, stops before authorization, and holds no grant, checking both discovery documents with AD-16's metadata fields, both client metadata documents answering 200, an unauthenticated `/mcp` answering 401 with the resource metadata challenge, a protected path answering the Access challenge, and the public answer's `Date` header within 30 seconds of the worker's clock (NFR-11, AD-16, AD-31; triage NO-2)
 **And** a failed self-check marks `/health` failing, so the monitor alerts, and Estado del sistema shows its row Conexión con Claude with its last success time (NFR-11, AD-31)
 **And** with `CONNECTION_ENABLED` off, `/mcp` and the token endpoint answer unavailable, and Conexión con Claude reads Conexión desactivada, its own state and never a failure (AD-25, AD-31; Connection off)
+**And** with `CONNECTION_ENABLED` off the self-check expects `/mcp` to answer unavailable (AD-25, AD-31)
 
 ### Story 7.8: The UJ-2 journey check
 
@@ -1671,7 +1722,7 @@ As the owner,
 I want any logged write undone as one unit, restoring only what that write changed, and refused when a later write changed the same field,
 So that undo is safe, never silently overwriting newer work.
 
-**Builds from:** FR-55, FR-12, FR-30, FR-65, A-10, R-2, AD-3 (undo is owner-only), AD-7, owner ruling 4 (writes that confirm first and offer no undo), architecture memlog L74 (job-derived writes; transfer links).
+**Builds from:** FR-55, FR-12, FR-30, A-10, R-2, AD-3 (undo is owner-only), AD-7, owner ruling 4 (writes that confirm first and offer no undo), architecture memlog L74 (job-derived writes; transfer links).
 
 **Acceptance Criteria:**
 
@@ -1681,9 +1732,9 @@ So that undo is safe, never silently overwriting newer work.
 **And** it restores only the fields that write changed; when one of them no longer holds the value that write set, the undo is refused and names the write that changed it, and a later write that was itself undone no longer blocks it (FR-55)
 **And** undoing a write that created a record voids that record whatever later edits changed, so it stays in history and counts in SM-C1; such an undo is refused while other live records reference the record (transactions on an account, transactions, rules, or budgets in a category, contributions to a goal, fulfilled occurrences of a recurring event, a transfer link a later write made), naming them, the transfer link by the write that made it, and the owner can archive an account or a category instead (FR-55, FR-12, FR-30)
 **And** undoing one side of a transfer reverts both (FR-55)
-**And** undoing the owner's confirmation or rejection of a waiting input returns it to waiting with the previous value in force (FR-65)
 **And** a write a job derives from state (a first rate lock, a rate re-lock, an official TRM replacing a manual one with its re-locks, a missed mark, a statement expected item), confirming a fetched rate or price outside its band, deleting an account, regenerating the backup codes, and moving TOTP offer no undo (FR-55, R-2, owner ruling 4)
 **And** an undo, a range undo included, is itself a logged write and can be undone (FR-55)
+**And** the generic restore runs the cross-record checks a command would (an archived account takes no new transaction, an account's currency never changes, a closed budget month is read-only), tested with a fixture undo that would restore a transaction into an archived account and is refused; records created by one write call never block each other's undo; and any undo that returns a voided record to live, an undo of an undone create included, runs the undo-a-void checks (AD-7, FR-55)
 
 ### Story 8.2: Deshacer, and a Deshacer link on every result
 
@@ -1714,7 +1765,7 @@ As the owner,
 I want one log of every tool call and every write from any source, with before and after values, filterable by date,
 So that I can see exactly what Claude and everything else changed, and undo it from there.
 
-**Builds from:** FR-55, NFR-7, A-10, A-12, AD-3 (reading the audit log is owner-only; security events), AD-6 (refusal codes), UX-DR13 (log-entry); EXPERIENCE.md, Screens, Conexiones y registro (item 5).
+**Builds from:** FR-55, NFR-7, A-10, A-12, AD-3 (reading the audit log is owner-only; security events), AD-6 (refusal codes), AD-7 (writes that offer no undo), UX-DR13 (log-entry); EXPERIENCE.md, Screens, Conexiones y registro (item 5).
 
 **Screen and states:** Conexiones y registro, with the Surface walk states Empty log for the filter, Long inputs, and Loading.
 
@@ -1727,7 +1778,7 @@ So that I can see exactly what Claude and everything else changed, and undo it f
 **Then** it shows one log-entry per tool call, refused ones included (connected client, tool, time, and validated inputs, a call refused for invalid input showing its code and the input's size only), and per write from any source with its before and after values, newest first, under the columns Fecha, Fuente, Herramienta, Entradas, Cambio, and Deshacer (FR-55, A-10)
 **And** a refused call's Cambio cell shows its refusal code's fixed string, times read in 24-hour Bogotá time, and statement text shows exactly as stored, as data (AD-6)
 **And** a call whose inputs are long states their size in words and shows them whole behind a disclosure on the row, paged at 50 (A-12; Long inputs)
-**And** every write entry offers its undo, which opens Deshacer, while a job-derived write and the writes of owner ruling 4 offer none (FR-55)
+**And** every write entry offers its undo, which opens Deshacer, while a job-derived write, the owner's confirmation of a fetched rate or price outside its band, and the writes of owner ruling 4 offer none (FR-55, AD-7)
 **And** the security event entries (sign-in results, password or TOTP changes, backup code regeneration, consent, token issue and refresh, grant issue, revoke, and lapse) show with the log (AD-3)
 **And** the date filter follows the feed's GET form pattern over whole Bogotá days, both ends included, with its result-line and Quitar filtros, and the log pages at 50 with its full count (FR-55, A-12; Empty log for the filter)
 **And** only the owner reads the audit log, and no tool returns it (NFR-7, AD-3)
@@ -1739,7 +1790,7 @@ As the owner,
 I want to undo everything one connected client wrote between two dates in one action, after seeing the whole list,
 So that a runaway or mistaken client is undone without hunting write by write.
 
-**Builds from:** FR-55, FR-51, A-12, UX rules A8 and A9; EXPERIENCE.md, Screens, Conexiones y registro (item 4) and Deshacer (items 1f to 1h, 3c).
+**Builds from:** FR-55, FR-51, A-12, AD-7 (the range undo), UX rules A8 and A9; EXPERIENCE.md, Screens, Conexiones y registro (item 4) and Deshacer (items 1f to 1h, 3c).
 
 **Screen and states:** Conexiones y registro, with the Surface walk state Range undo dates; Deshacer, with Range with no writes and Relisted.
 
@@ -1749,7 +1800,7 @@ So that a runaway or mistaken client is undone without hunting write by write.
 
 **Given** a client-row, a revoked client's included
 **When** the owner enters a date range in its Deshacer por fechas disclosure
-**Then** the range covers whole Bogotá days with both ends included, and submitting it opens the preview on Deshacer (FR-55; Range undo dates)
+**Then** the range covers whole Bogotá days with both ends included, taking that client's write calls with at least one change, up to the preview's instant, and submitting it opens the preview on Deshacer (FR-55, AD-7; Range undo dates)
 **And** the preview lists every record the range undo will change, that client's writes newest first, lists and skips each single undo the rules refuse, states the whole count paged at 50, and its notice says how many of that client's writes it undoes (FR-55, A-12)
 **And** Deshacer on that page is its own confirmation and undoes only the listed writes it does not skip; if a listed record changed after the list was made, it lists again first (FR-55; Relisted)
 **And** when the preview refreshes because that client wrote since, Revocar sits beside it while the client holds write scope, with its confirm-dialog (FR-51)
@@ -1837,7 +1888,7 @@ As the owner,
 I want every input that a figure rests on to record who entered it, and the weightiest inputs Claude enters to wait for my one-tap confirmation,
 So that Claude can help set up my ledger without ever changing a key figure behind my back.
 
-**Builds from:** FR-65, FR-32, FR-55, AD-3 (confirming is owner-only), AD-10 (the waiting-input command, the in-force predicate, the owner-confirmed mark), Consistency Conventions (Provenance), UX rule A6, UX-DR21; EXPERIENCE.md, Screens, Por revisar (the Por confirmar item) and Categorías y reglas (item 4).
+**Builds from:** FR-65, FR-32, FR-55, AD-3 (confirming is owner-only), AD-7 (the confirmation's named inverse), AD-10 (the waiting-input command, the in-force predicate, the owner-confirmed mark), Consistency Conventions (Provenance), UX rule A6, UX-DR21; EXPERIENCE.md, Screens, Por revisar (the Por confirmar item) and Categorías y reglas (item 4).
 
 **Screen and states:** Por revisar, with the Por confirmar item's Surface walk states Resolved and New statement entry rejected; Categorías y reglas, with Registrada por Claude.
 
@@ -1849,7 +1900,7 @@ So that Claude can help set up my ledger without ever changing a key figure behi
 **When** it is entered
 **Then** it records its provenance: the owner in the app, Claude through a named connected client by its grant, or an import by its batch (FR-65, Consistency Conventions)
 **And** an account term, a statement entry, an opening balance, a starting debt, or an adjustment that Claude enters waits, through the one waiting-input command, as its own Por confirmar item showing the value in force beside the waiting one, and takes effect only when the owner confirms it with one tap in the app, a statement entry's values together; Confirmar first names any write that changed the value in force since Claude's entry (FR-65, AD-10, A6)
-**And** Rechazar leaves the previous value in force, a statement entry Claude entered new with no earlier value in force being discarded, and undoing a confirmation or a rejection returns the input to waiting with the previous value in force (FR-65; New statement entry rejected)
+**And** Rechazar leaves the previous value in force, a statement entry Claude entered new with no earlier value in force being discarded, and undoing a confirmation or a rejection returns the input to waiting with the previous value in force, as AD-7's named inverse in its owning module, through Story 8.1's engine (FR-65, AD-7; New statement entry rejected)
 **And** only the owner confirms, never Claude, and no tool can confirm (FR-65, AD-3)
 **And** every computation reads these inputs through the one in-force predicate (AD-10)
 **And** a Claude-entered rule is in effect at once, logged and undoable; its row on Categorías y reglas carries the status-mark Registrada por Claude and a Confirmar control, which records the owner's confirmation in its provenance (FR-65, AD-10; Registrada por Claude)
@@ -1867,7 +1918,7 @@ So that Claude can keep my ledger filed while the owner-only decisions stay mine
 
 **Given** a grant with read scope
 **When** Claude calls `list_categories`, `list_rules`, or `list_review_items`
-**Then** each answers under FR-52's defaults, statement text in its delimited field, and the review queue lists each open item with its type and resolutions (FR-52, FR-32)
+**Then** each answers under FR-52's defaults, statement text in its own field marked as untrusted text, and the review queue lists each open item with its type and resolutions (FR-52, FR-32)
 **And** with write scope, `add_category`, `rename_category`, `create_rule`, `edit_rule`, and `resolve_review_item` write through `runWrite`, each logged and undoable (FR-54, FR-55)
 **And** no tool merges or archives a category or applies a rule to existing transactions (FR-54, AD-3)
 **And** `resolve_review_item` refuses a Claude-entered input awaiting confirmation and a fetched rate or price outside its band, naming why, since only the owner resolves those in the app (FR-32, FR-65)
@@ -1884,7 +1935,7 @@ As the owner,
 I want a crypto account holding one asset at its own precision, with buys, sells, and fees, its average cost, and its gains,
 So that my crypto counts in my net worth exactly, never rounded away.
 
-**Builds from:** FR-21, FR-18, FR-19, FR-65, NFR-1, AD-13, PF-12, UX-DR20; EXPERIENCE.md, Screens, Cuentas (item 2d) and Cuenta (item 4).
+**Builds from:** FR-21, FR-18, FR-19, FR-65, NFR-1, AD-9 (the cost chain), AD-13, PF-12, UX-DR20; EXPERIENCE.md, Screens, Cuentas (item 2d) and Cuenta (item 4).
 
 **Screen and states:** Cuentas (Nueva cuenta); Cuenta, with the Surface walk states Sell or fee above the quantity, Zero quantity, and Field error, save failed, busy submit.
 
@@ -1898,8 +1949,9 @@ So that my crypto counts in my net worth exactly, never rounded away.
 **And** a crypto quantity keeps its asset's precision, an asset held to 8 decimal places stored and shown exactly, its code first, as in XYZ 0,0125, never rounded to zero (FR-21, UX-DR20)
 **And** a buy records the quantity and its COP cost and a sell the quantity and its COP proceeds; the account shows its cost basis as the average cost per unit in COP and its unrealized gain or loss, and a sell records its realized gain or loss against the average cost on the crypto account, never as spending or income (FR-21)
 **And** a fee paid in the asset lowers the quantity and leaves the total COP cost unchanged, so the average cost per unit rises (FR-21, PF-12)
-**And** a sell or a fee above the quantity held is refused, naming that quantity (Sell or fee above the quantity), and at a quantity of zero the average cost and the unrealized gain render no slot while realized gains stay (Zero quantity)
-**And** a holding whose COP value would pass A-14's bound is refused (AD-13)
+**And** a sell or a fee that would leave the quantity negative at any point in the account's chain, a backdated entry included, is refused, naming the quantity held, checked over the whole chain inside that write (Sell or fee above the quantity; AD-13), and at a quantity of zero the average cost and the unrealized gain render no slot while realized gains stay (Zero quantity)
+**And** an entered quantity at or above 10^15 units or a USD price at or above 10^9 is refused with its reason, and a holding's COP value is checked against A-14's bound only when a buy or an opening value is entered, refused when it would pass it (AD-13)
+**And** the cost chain orders events by date, then creation instant, then id, carrying quantity and total COP cost unrounded at the money layer's precision; a sell removes total cost times quantity sold over quantity held; each shown figure rounds once; at zero quantity the remaining COP cost is realized and the average cost stays undefined until the next buy; each case is in the fixtures computed outside the code (AD-9, FR-21, NFR-10)
 **And** the cost basis and gains are checked against fixtures computed outside the code (NFR-10)
 
 ### Story 10.2: Crypto prices, fetched and entered by hand
@@ -1918,7 +1970,7 @@ So that my crypto's value is current and I always know how old its price is.
 
 **Given** the daily crypto price job, with the CoinGecko Demo key from OT-9
 **When** it runs
-**Then** each asset's USD price is fetched and stored only if it parses, is positive, and covers the expected date, with its source recorded; otherwise the job fails visibly and the last good price stays in use with its date (FR-20, AD-13, NFR-11)
+**Then** each asset's USD price is fetched and stored only if it parses, is positive and below 10^9 USD, and covers the expected date, with its source recorded; otherwise the job fails visibly and the last good price stays in use with its date (FR-20, AD-13, NFR-11)
 **And** each crypto account is valued at its asset's latest USD price converted to COP at the latest TRM, with the price date shown, on Cuenta, Cuentas, and in Resumen's net worth (FR-21, FR-45, NFR-8)
 **And** a price older than 2 days is labeled desactualizado (NFR-8)
 **And** the owner can enter a dated manual price for an asset; it is labeled manual and used only while no newer fetched price exists (FR-21)
@@ -1949,6 +2001,7 @@ So that no wrong rate slips into my figures and I see every rate that changed.
 **And** this story fixes and records each fetched source's band around the last good value; a fetched TRM, price, or UVR outside its band is not stored and waits as Tasa o precio fuera de rango, one open item per source, series, and date, while the last good value stays in use with its date (FR-20, AD-13; architecture memlog L86; Last good value in use)
 **And** only the owner resolves that item, in the app: Confirmar stores the value as a final step whose status-line shows no Deshacer, and Descartar keeps the last good value (FR-20, FR-32, AD-3)
 **And** the rate changes run through the one rates command (AD-13)
+**And** a held value re-locks nothing until the owner confirms it; after Descartar, a run fetching the same value for that date raises no item, the last good value staying in use; Confirmar stores the value through the one rates command, and that write with the locks and re-locks that follow it is final (AD-13, FR-55)
 
 ### Story 10.4: Card terms and EA rates
 
@@ -1956,7 +2009,7 @@ As the owner,
 I want each card's statement cut day, payment due day, EA rate, paying account, and interest terms on the card itself, every rate shown beside its monthly equivalent,
 So that a monthly rate typed by mistake stands out at once and every date the app derives is right.
 
-**Builds from:** FR-22, FR-36 (Release 1), FR-18, FR-65, R-3, R-4, R-5, A-3, A-4, A-14, AD-8, AD-10, UX rule A9; EXPERIENCE.md, Screens, Cuenta (item 1); UJ-1 S3 and its failure path.
+**Builds from:** FR-22, FR-36 (Release 1), FR-18, FR-65, R-3, R-4, R-5, A-3, A-4, A-14, AD-8, AD-10, AD-13 (the linked USD card), UX rule A9; EXPERIENCE.md, Screens, Cuenta (item 1); UJ-1 S3 and its failure path.
 
 **Screen and states:** Cuenta, with the Surface walk states Rate refused, Waiting for confirmation, Refused as changed, and Field error, save failed, busy submit.
 
@@ -1966,7 +2019,7 @@ So that a monthly rate typed by mistake stands out at once and every date the ap
 
 **Given** a credit card account
 **When** the owner fills Condiciones on its Cuenta
-**Then** the card holds a statement cut day, a payment due day, an EA rate, a paying account (Cuenta que paga), its interest terms entered from its statement terms, never a hard-coded rule, and an optional linked USD card account that shares its cut and due days, in FR-36's order (FR-36, R-4, R-5, A-3, A-4)
+**Then** the card holds a statement cut day, a payment due day, an EA rate, a paying account (Cuenta que paga), its interest terms entered from its statement terms, never a hard-coded rule, and an optional linked USD card account that reads the COP card's dated terms (cut day, due day, shift) and never holds its own, in FR-36's order (FR-36, R-4, R-5, A-3, A-4, AD-13)
 **And** every card, loan, and mortgage rate is entered and stored as an EA rate and shows its monthly equivalent beside it to 2 decimal places, as in 24,0 % EA beside 1,81 %, and a rate outside 0 to 100 percent EA is refused with La tasa debe estar entre 0 y 100 % EA. (FR-22, R-3, A-14; Rate refused)
 **And** every change to a card's rate is dated, from Release 1 (FR-36)
 **And** a statement cut day or payment due day beyond a month's length falls on that month's last day, and a derived payment due date takes the shift in the card's terms, the previous business day by default (FR-36, AD-8)
@@ -2114,10 +2167,10 @@ So that every later change proves setup still works.
 
 **Given** the journey harness and a fictional owner
 **When** the UJ-1 check runs
-**Then** it signs in with password and TOTP, sees the empty Resumen point to Cuentas, adds a COP savings account, a USD savings account, a card with its terms and a running cuota purchase, a loan with its terms, and a crypto account with its quantity and COP cost, and asserts stored state (UJ-1 S1 to S5)
+**Then** it signs in with password and TOTP, sees the empty Resumen point to Cuentas, adds a COP savings account, a USD savings account, a card with its terms and a running cuota purchase, a car loan and a mortgage, each with its EA rate, installment, payment due day, remaining term, extra payment rule, and paying account, and a crypto account with its quantity and COP cost, and asserts stored state (UJ-1 S1 to S5)
 **And** it asserts that Resumen shows net worth with the dates of the TRM and the crypto price it used (UJ-1 S7)
 **And** it types a card's rate as 24,0 and asserts 24,0 % EA stored with 1,81 % beside it (UJ-1, failure path; FR-22)
-**And** the cash buffer step waits for Release 2 (UJ-1 S6)
+**And** the cash buffer step waits for Release 2, where Story 15.7 adds it to this check (UJ-1 S6)
 
 ## Epic 11: The ledger: feed, corrections, and capture through Claude
 
@@ -2273,9 +2326,9 @@ So that Claude can fix what I report and answer where my money went with the app
 **Given** a grant with write scope
 **When** Claude calls `correct_transaction`, `void_transaction`, or `categorize_transaction`
 **Then** each follows FR-25's rules as the screens do, writes through `runWrite`, and is logged and undoable, and a deletion requested through Claude becomes a void, the void tool being the connection's only removal (FR-25, FR-54)
-**And** with read scope, `list_transactions` takes the feed's filters, answers with totals and the last 30 days by default and rows on request in pages, and returns statement text in its delimited field (FR-52, A-14)
+**And** with read scope, `list_transactions` takes the feed's filters, answers with totals and the last 30 days by default and rows on request in pages, and returns statement text in its own field marked as untrusted text (FR-52, A-14)
 **And** `compute_spending_by_category` returns spending by category for a period with refunds netted, every figure from the money layer and contract-tested, changing nothing (FR-53, FR-19, A-1)
-**And** its response carries a provenance line with its source and the dates of the rates it used, names every Claude-entered input it used that the owner has not confirmed and any still awaiting confirmation on the accounts it covers, and states the oldest current through date among the accounts it used, flagging any older than the limit (35 days by default), an archived account or one with no current through date left out of that check (FR-53, FR-65, A-12)
+**And** its response carries a provenance line with its source and the dates of the rates it used, names every Claude-entered input it used that the owner has not confirmed and any still awaiting confirmation on the accounts it covers, and states the oldest current through date among the accounts it used, flagging any older than the limit (35 days by default), reading the default until Story 12.7 adds the setting, an archived account or one with no current through date left out of that check (FR-53, FR-65, A-12)
 **And** each tool's description says what it covers and what it does not (FR-57)
 
 ### Story 11.8: The UJ-3 journey check
@@ -2294,7 +2347,7 @@ So that every later change proves capture still works.
 **And** it asserts both rows in the feed with source Claude, each undoable (UJ-3 S5)
 **And** it asserts that a record call naming only "my card" stores nothing and returns both cards (UJ-3, failure path)
 **And** it filters the feed to source Claude for this week and finds them (UJ-6 S3)
-**And** the occurrence and budget steps wait for Release 2 (UJ-3 S2's occurrence, S4)
+**And** the occurrence and budget steps wait for Release 2, where Story 15.7 adds them to this check (UJ-3 S2's occurrence, S4)
 
 ## Epic 12: Statements in: import, matching, and reconciliation
 
@@ -2308,7 +2361,7 @@ As the owner,
 I want to upload one statement file for one account, map its columns the first time, and have the file refused whole if any row cannot be read,
 So that a statement either comes in completely or not at all.
 
-**Builds from:** FR-27, FR-12 (active accounts only), A-14, AD-11 (one parser per format, one row shape, the column mapping), architecture Deferred (Open Question 4), NFR-3 (2.5.7, 3.2.2, 3.3.7), UX-DR11 (drop-zone), UX-DR13 (mapping-form); EXPERIENCE.md, Screens, Importar (items 1, 2, and 5).
+**Builds from:** FR-27, FR-12 (active accounts only), A-14, AD-11 (one parser per format, one row shape, the column mapping, the parser bounds, statement text stored whole), architecture Deferred (Open Question 4), NFR-3 (2.5.7, 3.2.2, 3.3.7), NFR-10, UX-DR11 (drop-zone), UX-DR13 (mapping-form); EXPERIENCE.md, Screens, Importar (items 1, 2, and 5).
 
 **Screen and states:** Importar, with the Surface walk states No account, Reading the file, Step finished, Mapping needed, Rejected, and Remap.
 
@@ -2326,7 +2379,8 @@ So that a statement either comes in completely or not at all.
 **And** a row inside the mapped table that fails to parse rejects the whole file, naming the row and the reason, and nothing posts (FR-27; UJ-5, failure path; Rejected)
 **And** a file over 10 MB or 5.000 rows, of an unsupported type, with no data rows, or no longer fitting its mapping is refused with the reason, naming the limit or the missing column; a drop of several files at once is refused, naming the one-file rule; the refusal is a notice at the top of the step and the chosen account stays chosen (FR-27, A-14, 3.3.7; Rejected)
 **And** the owner can remap, the remap opening with the saved mapping filled in (FR-27, 3.3.7; Remap)
-**And** statement text fields keep at most 500 characters, and the app never asks for or stores a statement password (FR-27, A-14)
+**And** every parser bounds the expanded size of a compressed format, evaluates no formulas, and follows no external references, each rule tested with a fictional fixture (AD-11, FR-27, NFR-10)
+**And** a description longer than 500 characters is stored whole and cut only in tool output, with a marker, and the app never asks for or stores a statement password (FR-27, A-14, AD-11)
 **And** Importar joins the Día a día group of the sidebar-nav, and Cuenta gains its link to Importar passing its account (FR-60)
 
 **Owner task before this story:** OT-10 (write the git-excluded institution note).
@@ -2343,11 +2397,12 @@ So that importing an overlapping file is always safe.
 
 **Given** a staged batch for one account and the account's consumed rows; this needs the staged and consumed row migrations
 **When** the one classifier in the domain core runs
-**Then** each staged row gets one class, tested in this order: duplicate, match, near duplicate, new (FR-28)
+**Then** each staged row gets one class, tested in this order: duplicate; dated on or before the opening date (skipped and listed); later cuota link; match (generated and `awaiting_amount` sides included); transfer side link; near duplicate; new (FR-28, AD-11)
 **And** the duplicate and near-duplicate tests compare a staged row with the account's consumed rows (every row already posted, matched, linked as a later cuota or a transfer side, or kept skipped by the owner, each kept with its date, amount, and description key, unchanged by later edits), so re-importing an overlapping file skips every row the ledger has used, and a consumed row stays consumed whatever later happens to its transaction (FR-28)
 **And** the duplicate test counts rows: two identical staged rows against one consumed row leave one row to post (FR-28)
-**And** match candidates are every transaction on the account that no statement row has confirmed, whatever its source, generated transfer sides included, inside 3 business days either side of the row's date, inclusive; matching is one to one, nearest date first, and a row with two or more candidates, or two or more rows contending for one transaction, goes to review (FR-28, A-5)
+**And** match candidates are every transaction on the account that no statement row has confirmed, whatever its source, generated transfer sides included, with the same amount and a date inside 3 business days either side of the row's date, inclusive (glossary, Match); matching is one to one, nearest date first, and a row with two or more candidates, or two or more rows contending for one transaction, goes to review (FR-28, A-5)
 **And** a staged row within 15 percent of the amount of a Claude capture inside the match window is offered as a match for review, never posted silently; voided records never take part (FR-28, A-11)
+**And** the match step also tests a staged row against the `awaiting_amount` sides on its account: same direction, a date inside A-5's window, and an implied rate within A-11's 5 percent of the TRM; two or more candidates go to review like any match (AD-11)
 **And** a staged card row with a cuota counter above 1 links to its cuota purchase and never posts as a purchase, and staged rows dated on or before the account's opening date are listed and skipped like duplicates (FR-28, FR-36)
 **And** a row links as a transfer side to an unlinked transaction on another of the owner's accounts that is opposite in direction, inside the match window, and of the same amount in one currency or, across currencies, at an implied rate within 5 percent of the TRM; a row a stored transfer rule marks with no counterpart becomes an unmatched transfer candidate (FR-26, A-11)
 **And** the classifier is tested against fictional fixtures covering each class and each tie rule (NFR-10)
@@ -2372,14 +2427,15 @@ So that nothing reaches my ledger that I did not see.
 **And** every row shows the category the rules give it, and a change saves to the staged row at once, in place, with no reload and no focus move, announced by the group's status-line (FR-27, FR-31, 3.2.2)
 **And** a Duplicados or Antes de la apertura row can still be posted with Registrar como nuevo, a Posibles duplicados row is flagged for review, and every skipped, flagged, and matched row is shown before confirming (FR-28)
 **And** an account holds one waiting batch, staged by the owner or by Claude, listed above the drop-zone with who staged it and when; a new upload for that account is refused, naming it; Descartar posts nothing and logs who discarded it, and undoing a discard is refused while another batch waits on that account, naming it (FR-27, A8; Waiting batch, Discarded)
-**And** nothing posts until the owner, or Claude with write scope, confirms; the confirm command re-runs the classifier inside its own `runWrite`, so when any outcome changed since the preview loaded nothing posts and the preview refreshes naming the changed rows, and a batch already confirmed says by whom and when with the import's Deshacer link (FR-27, AD-11, A6 to A8; Relisted, Already confirmed)
+**And** nothing posts until the owner, or Claude with write scope, confirms; the confirm command re-runs the classifier inside its own `runWrite`, re-evaluating the category of rows the owner did not override, so when any row's class, candidate, or category differs from what the preview showed nothing posts and the preview refreshes naming the changed rows, and a batch already confirmed says by whom and when with the import's Deshacer link (FR-27, AD-11, A6 to A8; Relisted, Already confirmed)
 **And** a batch on an account archived meanwhile cannot confirm and says why (A9; Archived account)
 **And** posted rows get the source Importación; a confirmed match keeps one transaction, now cleared, taking the row's amount when they differ, keeping its own date for budgets and its locked rate, and keeping the row's description beside its own (FR-27, FR-28)
+**And** confirming a match to an `awaiting_amount` generated side gives the side the row's amount, ends `awaiting_amount`, stores the implied rate, and clears the side (AD-11, FR-26)
 **And** a first-cuota row posts the purchase's original value once with its cuota count, a match also taking the statement's cuota count, and a later cuota row records that cuota as billed with its interest posted as interest spending (FR-36)
 **And** flagged rows wait in Por revisar, each Claude capture in the statement period with no row joins Por revisar as an unmatched Claude capture, and the result status-line names what posted, what the statement confirmed, and what waits, with the import's Deshacer link, taking the steps' place and focus (FR-28, A13; Confirmed)
 **And** confirm runs once, a batch Claude confirmed reads as confirmed by Claude with when, and a 5.000-row confirmation completes within `runWrite`'s time limit (A7, A8, AD-3; Busy submit)
 
-**Owner task after this story:** OT-11 (check the match window and tolerances against real statements; keep or change A-5 and A-11).
+**Owner task after this story:** OT-11 (check the match window and tolerances against real statements; keep or change A-5 and A-11; a change is applied through a correct-course pass before OT-12 that updates A-5 and A-11 and every story criterion and fixture stating them).
 
 ### Story 12.4: The import review items, and a matched transaction's void
 
@@ -2402,7 +2458,7 @@ So that every row ends up exactly once in the ledger.
 **And** an unmatched Claude capture, Registro de Claude sin coincidencia, offers Conservar or Anular (FR-32, FR-28)
 **And** an unmatched transfer candidate, Posible transferencia, offers an account field with Vincular or No es transferencia; linking generates the other side, which across currencies stays pending outside balances until its own row arrives or the owner gives its amount on Movimiento (FR-32, FR-26; Generated side pending)
 **And** voiding a transaction that a row cleared by a match, in the app, asks in a confirm-dialog whether the row posts as new or stays skipped; a void through Claude leaves that choice in Por revisar as Fila sin movimiento, offering Registrar como nuevo or Mantener omitida (FR-25, FR-32; Matched void)
-**And** voiding a transaction its own row posted, an undone import included, keeps the row skipped with no prompt, and when a void is undone, the voided transaction's clearing row clears the restored transaction instead, with no prompt (FR-25)
+**And** voiding a transaction its own row posted, an undone import included, keeps the row skipped with no prompt, and when the owner undoes a void with Deshacer y anular el duplicado, the voided duplicate's clearing row, if any, clears the restored transaction instead, with no prompt (FR-25, FR-55)
 **And** every resolution is logged and undoable, and an item closes, logged, when an undo or a void removes what it is about (FR-32, FR-55)
 
 ### Story 12.5: Statement entry and reconciliation
@@ -2411,7 +2467,7 @@ As the owner,
 I want to enter each statement's closing balance and date, and for a card its minimum and due date, and see at once whether the account reconciles,
 So that I know my ledger matches the bank's.
 
-**Builds from:** FR-29, FR-65, FR-36, FR-45, FR-18 (adjustments in reconciliation), R-6, NFR-13, AD-3 (import's post-write effect), AD-9 (the cleared balance query), AD-11 (statement entries), UX-DR13 (statement-entry), UX-DR17; EXPERIENCE.md, Screens, Cuenta (item 3).
+**Builds from:** FR-29, FR-65, FR-36, FR-45, FR-18 (adjustments in reconciliation), R-6, NFR-13, AD-3 (import's post-write effect), AD-9 (the cleared balance query), AD-11 (statement entries), AD-13 (the linked USD card's combined minimum), UX-DR13 (statement-entry), UX-DR17; EXPERIENCE.md, Screens, Cuenta (item 3).
 
 **Screen and states:** Cuenta, with the Surface walk states Reconciled; difference open, Closing date refused, Entry already waiting, and Waiting for confirmation.
 
@@ -2429,6 +2485,7 @@ So that I know my ledger matches the bank's.
 **And** the reconciliation records who entered the closing balance and who confirmed it, a statement entry Claude enters taking effect only once the owner confirms it, one confirmation for all its values, and an entry already waiting is linked instead of added again (FR-29, FR-65; Waiting for confirmation, Entry already waiting)
 **And** from entry, through confirmation, and while the difference is not zero, the reconciliation records each write that creates, changes, or voids a transaction in its period, and once the difference reaches zero it shows those writes beside the result, in the confirmation item too (FR-29)
 **And** the card shows its latest statement's minimum payment and payment due date, and Resumen's debt summary reads that minimum (FR-36, FR-45)
+**And** for a COP card with a linked USD card, only the COP card's statement entry may carry one combined minimum for the pair (AD-13)
 
 ### Story 12.6: Reconciled marks and their warnings
 
@@ -2457,22 +2514,24 @@ As the owner,
 I want a review item when a statement is overdue for reconciliation, each account's current through date on Resumen, and both limits set in Configuración,
 So that I see at a glance how current my ledger is.
 
-**Builds from:** FR-29, FR-32, FR-45, FR-53, FR-55, A-12, AD-9 (the current through date function), AD-15 (the statement expected check), owner ruling 6; EXPERIENCE.md, Screens, Resumen (item 5), Configuración (items 5 and 6), Por revisar (Estado de cuenta esperado).
+**Builds from:** FR-29, FR-32, FR-45, FR-53, FR-55, A-12, AD-9 (the current through date function), AD-15 (the statement expected check), owner ruling 6; EXPERIENCE.md, Screens, Resumen (item 5), Cuentas (item 1), Configuración (items 5 and 6), Por revisar (Estado de cuenta esperado).
 
-**Screen and states:** Resumen, with Current through past the limit and No reconciled statement; Configuración, with Field error, save failed, busy submit; Por revisar, with Resolved.
+**Screen and states:** Resumen, with Current through past the limit and No reconciled statement; Cuentas, with its Al día column past the limit; Configuración, with Field error, save failed, busy submit; Por revisar, with Resolved.
 
 **Design skills and guides:** apple-design (focus states), mobile-native (the day inputs); `forms/validate-input-after-interaction.md`.
 
 **Acceptance Criteria:**
 
 **Given** the daily statement expected check, from Release 1
-**When** no reconciliation follows a card's statement cut day, or another account's last closing date plus one month, within the allowance the owner sets (15 days by default)
+**When** for an account that receives statements, no reconciliation follows a card's statement cut day, or another account's last closing date plus one month, within the allowance the owner sets (15 days by default) (FR-29)
 **Then** an Estado de cuenta esperado item joins Por revisar for that account; it clears by itself when the statement reconciles, and offers a text-link to the statement entry on Cuenta, or to the open result while an entered statement for that period has a difference (FR-29, A-12, AD-15)
 **And** only the owner dismisses it, with Descartar in the app, and `resolve_review_item` refuses it, naming why; the item itself, being job-derived, is never undone on its own (owner ruling 6 below the Epic List; FR-55, AD-3)
 **And** Configuración holds two sections, Límite de Al día hasta with Límite en días (35 by default) and Estado de cuenta esperado with Plazo en días (15 by default), each saving through its own Guardar (A-12)
 **And** Resumen lists each account's current through date as a list-row, its name linking to Cuenta, with Al día hasta and the date and, after último movimiento, the date of the newest transaction Claude or the owner captured on it, which an import never moves (FR-45)
+**And** AD-9's one function gives each account's current through date, the closing date of its last reconciled statement or its opening date before its first reconciliation, and screens and compute responses call it (FR-45, AD-9)
 **And** an account that receives statements reads Al día hasta its opening date until its first reconciliation, one that receives none shows no current through date and is never flagged, and an archived account leaves the list (FR-45; No reconciled statement)
 **And** past the limit the row adds hace más de and the limit in days with the accent dot, and compute responses read the same rule (FR-45, FR-53; Current through past the limit)
+**And** Cuentas' Al día column takes the same words and accent dot past the limit (EXPERIENCE.md, Cuentas)
 **And** Estado del sistema shows the Estados de cuenta esperados row (NFR-11)
 
 ### Story 12.8: Undo an import and its matches
@@ -2501,13 +2560,14 @@ As the owner,
 I want Claude to stage a PDF statement's rows, confirm a batch I agreed to, and enter a statement for my confirmation,
 So that a statement without a spreadsheet export still comes in through the same checks.
 
-**Builds from:** FR-27, FR-28, FR-29, FR-54, FR-57, FR-65, PRD 7.1 (provider exposure), AD-18, the tool list (Epic 7); UJ-4 S2 and S3.
+**Builds from:** FR-27, FR-28, FR-29, FR-54, FR-57, FR-65, R-13, A-14, PRD 7.1 (provider exposure), AD-11 (the staging call's bounds), AD-18, the tool list (Epic 7); UJ-4 S2 and S3.
 
 **Acceptance Criteria:**
 
 **Given** a grant with write scope
 **When** Claude calls `stage_import_rows`
 **Then** the rows go through the same duplicate and match checks as a file import before they post, staging into an account that already holds a waiting batch is refused naming that batch, and the batch records Claude's client as its stager (FR-54, FR-28, FR-27)
+**And** a staging call over 5.000 rows or 10.000.000 bytes is refused naming the limit (A-14, AD-11), and staged amounts and dates parse under R-13, text R-13 rejects being refused with its reason (FR-54)
 **And** `confirm_import` confirms a waiting batch under Story 12.3's rules, Claude being that write's actor (FR-27, AD-3)
 **And** `enter_statement` enters a closing balance and date and, for a card, the minimum payment and printed payment due date, which wait for the owner's one confirmation; a statement for an account that receives no statements changes nothing and returns the reason (FR-54, FR-29, FR-65)
 **And** the tool descriptions say that for an account offering an XLS or CSV export the in-app import is the preferred path and a PDF through Claude the fallback, and that the owner unlocks a password-protected PDF before it reaches Claude (FR-27, FR-57; PRD 7.1)
@@ -2525,9 +2585,9 @@ So that I can judge whether the ledger is current and whether Claude is doing th
 **Given** a grant with read scope
 **When** Claude calls `get_metrics`
 **Then** it reports SM-1 to SM-5 and SM-C1 from recorded data as counts and percentages with no amounts, each metric once the records it reads exist, SM-3 and SM-4 counting from Release 2's first deploy and the others from launch (FR-52; PRD 11)
-**And** SM-2 reports the share by path: Claude capture, rows Claude staged, the in-app import, and manual entry, counting a transfer once (SM-2)
+**And** SM-2 reports the share of non-voided transactions by path: Claude capture, rows Claude staged, the in-app import, and manual entry, counting a transfer once (SM-2)
 **And** SM-1 counts each statement reconciled within the allowance from its closing date with a zero difference and a closing balance the owner entered or confirmed (SM-1, A-12)
-**And** SM-C1 counts voids, undone creations included, and changes to amount or date within 30 days of entry, a match confirmation not counting (SM-C1)
+**And** SM-C1 reports, per month, the percentage of that month's Claude transactions (captured, or staged through the AI connection) voided (an undone creation included) or with their amount or date changed, either within 30 days of entry, against its 5 percent line, a match confirmation not counting (SM-C1)
 **And** the metrics are checked against fictional fixtures computed outside the code (NFR-10)
 
 ### Story 12.11: The UJ-4, UJ-5, and UJ-6 journey checks
@@ -2546,7 +2606,7 @@ So that every later change proves the statement loop still works.
 **And** the UJ-4 check sends Claude's staging, confirm, and statement entry as tool calls, confirms the statement entry with one tap in the app, and asserts the card reconciles (UJ-4 S2 to S4); the payment plan and scenario steps wait for Release 2
 **And** the UJ-6 check resolves four review item types, filters the feed to source Claude for the week, undoes a capture from the audit log after the preview, records it on the right card, and asserts an empty queue and both cards reconciled, then asserts the warning when undoing a transaction a later import matched (UJ-6 and its failure path)
 
-**Owner task after this epic:** OT-12 (the local capture-loop check, the FR-58 manual pass for every Release 1 screen, FR-14's recorded check of the README on a fresh drill-stack deployment, and the restore-set check and host-loss drill) before Epic 13.
+**Owner task after this epic:** OT-12 (the local capture-loop check, the FR-58 manual pass for every Release 1 screen, FR-14's recorded check of the README on a fresh drill-stack deployment, the review and recorded approval of the strings listed under each Release 1 story in `ops/release-record.md`, and the restore-set check and host-loss drill) before Epic 13.
 
 ## Epic 13: Live on the owner's host
 
@@ -2558,15 +2618,15 @@ As the owner,
 I want a deploy to happen only when I move the production tag to a commit that passed every check, and the host to pull it,
 So that nothing reaches the server that CI did not gate, and the host needs no inbound deploy access.
 
-**Builds from:** FR-16, AD-27 (the deploy workflow refuses an ungated sha), AD-28 (items 1 to 3), Consistency Conventions (Documentation: the deploy runbook).
+**Builds from:** FR-16, AD-27 (the deploy workflow refuses an ungated sha), AD-28 (the rule's opening: manual workflow, timer, attempt record, first pull), Consistency Conventions (Documentation: the deploy runbook).
 
 **Acceptance Criteria:**
 
 **Given** an image that passed every gate job
 **When** the owner runs the manual deploy workflow
 **Then** it moves the `production` image tag to that commit's image, and refuses a sha whose gates did not pass (AD-27, AD-28)
-**And** a systemd timer on the host polls that tag every 5 minutes and, on a change, runs `ops/deploy.sh`, a copy of the committed script the owner installs on the host over SSH, never one taken from the image it gates (AD-28)
-**And** the script records each digest it attempted with its outcome (applied, refused, or rolled back, with the step and a code) and acts only on a digest it has not attempted; a documented host command clears that record (AD-28)
+**And** a systemd timer on the host runs `ops/deploy.sh` every 5 minutes, a copy of the committed script the owner installs on the host over SSH, never one taken from the image it gates; the script polls that tag and deploys only on a change (AD-28)
+**And** the script records each digest it attempted with its outcome (applied, refused, or rolled back, with the step and a code) and acts only on a digest it has not attempted; on a new digest it first pulls the image by digest, and a pull that fails records no attempt and is retried on the next poll; a documented host command clears that record (AD-28)
 **And** the deploy runbook in `ops/` names how the script and its systemd units change, as numbered commands with expected results (Consistency Conventions)
 
 ### Story 13.2: The deploy gate
@@ -2575,7 +2635,7 @@ As the owner,
 I want every deploy refused when it would add a known advisory, skip a restore check before a migration, or run an auth migration without a passing drill, and stopped safely when a migration fails,
 So that a deploy can never cost me data or my own sign-in.
 
-**Builds from:** FR-8, FR-15 (a manual restore check before a migration), FR-16, FR-63 (the drill before an auth migration), NFR-6, AD-25 (`CONNECTION_ENABLED`), AD-28 (items 5 to 12), AD-30 (the migration role), architecture Deferred (the attestation verifier).
+**Builds from:** FR-8, FR-15 (a manual restore check before a migration), FR-16, FR-63 (the drill before an auth migration), NFR-6, AD-25 (`CONNECTION_ENABLED`), AD-28 (steps 1 to 5, the failed-migration paragraph, and the pull and prune paragraph), AD-30 (the migration role), architecture Deferred (the attestation verifier).
 
 **Acceptance Criteria:**
 
@@ -2583,11 +2643,12 @@ So that a deploy can never cost me data or my own sign-in.
 **When** the gate runs, its database reads and the on-demand backup running as commands in the running worker
 **Then** it audits the production dependencies at high or above with the host's own pinned package manager against the advisory record kept on the host, outside the repository, and refuses a deploy that adds a known advisory, allowing one that removes at least one or where every open advisory has a recorded response (NFR-6, FR-8, AD-28)
 **And** when that record names taking the AI connection offline as the response, the gate checks that `CONNECTION_ENABLED` is off (AD-25, AD-28)
-**And** it refuses any pending migration unless a manual restore check passed after the previous migration, and a migration naming an `auth_` table unless the FR-63 drill passed, as `ops/drill-log.md` records (FR-15, FR-63, AD-28)
-**And** it verifies the image's attestation with a verifier this story picks, with no GitHub credential on the host (AD-28; architecture Deferred)
-**And** before migrating it takes an on-demand backup, which never counts as the daily job's copy or success, then runs the migrations under the migration role with a lock timeout (AD-28, AD-30)
+**And** it refuses any pending migration unless a manual restore check passed after the previous migration on a backup taken after it, and a migration naming an `auth_` table unless `ops/drill-log.md` records an FR-63 drill pass after the previous auth migration (FR-15, FR-63, AD-28)
+**And** after pulling, it first verifies the image's build attestation with a verifier this story picks, with no GitHub credential on the host, then reads the release's Compose files, drill log, and lockfile out of the image as data without running its code, and refuses the digest and records the outcome when the attestation or a file read failed; the audit runs over that lockfile, and an unreachable audit service refuses the deploy (AD-28, NFR-6; architecture Deferred)
+**And** before migrating it takes the backup job's advisory lock (waiting for a running backup), runs the backup on demand, which never counts as the daily job's copy or success, and waits for its verified upload, holding the lock until the migrations end; migrations run under the migration role with a lock timeout as a discrete step compatible with the version still serving, expand first and contract in a later release (AD-28, AD-30)
 **And** a failed migration stops the deploy with the previous digest still serving and records the outcome, and the rollback runbook names both exits, fixing forward and resolving the failed record, or restoring the pre-migration copy (AD-28)
-**And** the deploy waits only on `/health`'s readiness part, read through the public hostname (AD-28)
+**And** the deploy waits only on `/health`'s readiness part, read through the public hostname, and on failure rolls back every service to its previous digest (AD-28)
+**And** each deploy pulls every Compose service's image, records each running digest first, recreates only what changed, and prunes every image except the running and previous digests (AD-28)
 **And** before launch the gate accepts the restore check and drill records made on the local drill stack with a fictional ledger, and the first deploy starts from an empty database (AD-28)
 
 ### Story 13.3: The host part of health, and its monitors
@@ -2596,15 +2657,16 @@ As the owner,
 I want the health endpoint to know when the host is stale or a part of the app has stopped, and an outside monitor per part to email me,
 So that I learn within minutes when anything is unreachable or out of date.
 
-**Builds from:** NFR-11, NFR-13, AD-28 (items 15 to 17), AD-31, Stack (UptimeRobot, one keyword monitor per part).
+**Builds from:** NFR-11, NFR-13, AD-28 (the status file paragraph), AD-31, Stack (UptimeRobot, one keyword monitor per part).
 
 **Acceptance Criteria:**
 
 **Given** the host
-**When** the deploy script and the host write their root-owned status file
-**Then** the runner records it in job state every 5 minutes, and `/health`'s host part fails when the running image was built more than 35 days ago, read from its CI build-date label (AD-28, NFR-13)
+**When** the timer runs the deploy script
+**Then** the script writes, on every run, one root-owned status file holding no secret, naming only the last deploy outcome (applied, refused, or rolled back, with the step and a code), the running image's build date from its CI label, the age of the last successful unattended upgrade, how long a reboot has been pending, free space on the Docker data volume, the clock's sync flag, and whether a revisit date in the NFR-6 record has passed; the file is mounted read-only into `worker`, whose runner records it in job state every 5 minutes (AD-28, NFR-13)
+**And** `/health`'s host part fails when the file is older than 15 minutes, the last deploy was refused or rolled back, the running image was built more than 35 days ago, no upgrade run succeeded in 3 days, a reboot has been pending more than 7 days, free disk is below 20 percent, the clock is unsynchronized, or a revisit date has passed; a passed revisit date never refuses a rebuild of the same commit (AD-28, NFR-13)
 **And** `/health` answers its five parts and an aggregate, each a status only, the jobs part reporting the AI connection switched off as its own state, never a failure (AD-31)
-**And** the monitor setup in `ops/` names one UptimeRobot keyword monitor per `/health` part on the Bypass path, each checking at least every 5 minutes and emailing the owner after 2 failures in a row, so the owner learns within 10 minutes that the app is unreachable (NFR-11, AD-31)
+**And** the monitor setup in `ops/` names one UptimeRobot keyword monitor per `/health` part on the Bypass path, each checking every 5 minutes and emailing the owner on the first failure, AD-31's recorded deviation from NFR-11's two failures in a row, so the owner learns within 10 minutes that the app is unreachable (NFR-11, AD-31)
 
 ### Story 13.4: Host upkeep, unattended
 
@@ -2612,13 +2674,13 @@ As the owner,
 I want the host's packages, images, and pins kept current on a schedule that fails loudly, even while I am away,
 So that upkeep never depends on my remembering it.
 
-**Builds from:** NFR-6, NFR-13, FR-63 (the yearly drill), AD-27 (scheduled workflows re-enable themselves), AD-32, architecture memlog L74.
+**Builds from:** NFR-6, NFR-13, FR-63 (the yearly drill), AD-27 (scheduled workflows re-enable themselves; the scheduled rebuild reruns every gate), AD-28 (the moved tag the host gate deploys), AD-32, architecture memlog L74.
 
 **Acceptance Criteria:**
 
 **Given** the repository's scheduled workflows
 **When** they run
-**Then** a monthly workflow rebuilds every service from its patched base, and a weekly Trivy scan of the app, `postgres`, and `cloudflared` images triggers the same rebuild on a fixable advisory at high or above in distribution packages, while a finding in the app's language packages fails the run at once and emails the owner for NFR-6 triage; a finding still present after its rebuild fails the next run (NFR-13, AD-32)
+**Then** a monthly workflow rebuilds the `production` commit from fresh bases, reruns every gate on them, and moves the tag, so the host gate deploys it unattended, and each deploy's pull refreshes the `postgres` image and the pinned `cloudflared` (AD-27, AD-28, AD-32); a weekly Trivy scan of the app, `postgres`, and `cloudflared` images triggers the same rebuild on a fixable advisory at high or above in distribution packages, while a finding in the app's language packages fails the run at once and emails the owner for NFR-6 triage; a finding still present after its rebuild fails the next run (NFR-13, AD-32)
 **And** `cloudflared` keeps an exact pin, the newest release older than 7 days, moved by an owner-reviewed commit at least every 6 months and after a fixable Trivy finding, and a scheduled check fails, emailing the owner, when the pinned release is more than 9 months old (NFR-13, AD-32)
 **And** the drill-log workflow fails when the FR-63 drill, the restore-set check, or the host-loss drill in `ops/drill-log.md` is more than a year old (FR-63, AD-32)
 **And** every scheduled workflow re-enables itself and the others through the Actions API on each run, from its own job holding only `actions: write` and installing nothing, confirmed on a test schedule (AD-27, AD-32)
@@ -2651,17 +2713,17 @@ So that I know the app stays fast on real hardware without a CI gate pretending 
 **Acceptance Criteria:**
 
 **Given** one script under `ops/`
-**When** the owner runs it on the host at a release, or at the 15.000-transaction mark
+**When** the owner runs it on the host at a release, and once the ledger reaches 15.000 transactions as NFR-9's 20.000-transaction run
 **Then** it records the 95th percentile of server time to last byte for screens and tool calls, against 1 second per screen and 2 seconds per tool call, with the host size and the kind of fixture (real data or the fictional seed), in `ops/release-record.md`, and real data never enters the repository (NFR-9)
 **And** it records Lighthouse desktop scores on Resumen and Movimientos, performance at least 90 and accessibility 100 (NFR-9)
 **And** CI carries no Lighthouse gate, axe holding the accessibility rules there (AD-27)
-**And** if the 15.000-transaction run misses its bound, the cache keyed by a ledger write counter is revisited (architecture memlog L27)
+**And** if the 20.000-transaction run misses its bound, the cache keyed by a ledger write counter is revisited (architecture memlog L27)
 
 **Owner tasks after these stories, in AD-33's step 8 order:**
 
 - OT-13: pick the VPS provider and plan within AD-32's floor and set the host up by the host rebuild runbook; create the Cloudflare tunnel carrying only the admin SSH route.
-- OT-14: put the app's public hostname behind Cloudflare Access with no Bypass application, an Access session no shorter than 24 hours, its login method, and Bot Fight Mode off; provision the owner and enrol TOTP; keep the NFR-6 advisory record on the host; install `ops/deploy.sh` and its units. Until the Bypass applications exist, only the owner's Access login reaches the app, which is how this order meets FR-16.
-- OT-15: add the Bypass applications for `/mcp`, the discovery documents, the token endpoint, and `/health`, with exact paths and no user-agent rule; create the UptimeRobot monitors; verify the Resend sending domain with SPF, DKIM, and DMARC; confirm every section 5.1 FR passes, then launch by moving the `production` tag; record FR-50's check (claude.ai web, Claude Desktop, and Claude Code each connect and complete a read and a write) and NFR-9's host run in `ops/release-record.md`.
+- OT-14: put the app's public hostname behind Cloudflare Access with no Bypass application, an Access session no shorter than 24 hours, its login method, and Bot Fight Mode off; install `ops/deploy.sh` and its units; keep the NFR-6 advisory record on the host; confirm every section 5.1 FR passes, then make the first deploy by moving the `production` tag; provision the owner and enrol TOTP. Until the Bypass applications exist, only the owner's Access login reaches the app, which is how this order meets FR-16.
+- OT-15: add the Bypass applications for `/mcp`, the discovery documents, the token endpoint, and `/health`, each an exact path except the two discovery prefixes (`/.well-known/oauth-protected-resource*` and `/.well-known/oauth-authorization-server*`), none with a source allowlist, and no zone rule that blocks or challenges by user agent on them (AD-19); create the UptimeRobot monitors; verify the Resend sending domain with SPF, DKIM, and DMARC; then launch, opening the app to Claude, though the success clock counts from OT-14's first deploy, which starts from an empty database (PRD 11); record FR-50's check (claude.ai web, Claude Desktop, and Claude Code each connect and complete a read and a write), at launch and again after any Claude connector change, and NFR-9's host run in `ops/release-record.md`.
 
 ## Epic 14: The Release 2 switch and the recurring calendar
 
@@ -2679,7 +2741,7 @@ So that Release 2 can be built on `main` while Release 1 runs unchanged until th
 
 **Given** the `RELEASE` setting in the config module
 **When** it is 1
-**Then** one Release 2 route group's layout answers not found, the Planear navigation group and its label do not render, Release 2 tools are not registered, Release 2 jobs do not run, and Release 2 alert types are not raised, through the release fields on the job list and the tool list (AD-25, FR-60)
+**Then** one Release 2 route group's layout answers not found, the Planear navigation group and its label do not render, Release 2 tools are not registered, Release 2 jobs do not run, and Release 2 alert types are not raised, through the release fields on the job list and the tool list; Release 2 review item types (Ocurrencia por resolver, Cambio de precio) do not exist, and Release 2 post-write effects do not install (AD-25, FR-60)
 **And** no Release 1 screen links to a Release 2 screen, and no Release 2 section renders as empty, disabled, or announced (UX-DR25)
 **And** when it is 2, all of these appear, and the first start under `RELEASE=2` records the flip instant in settings, before which no occurrence is computed, stored, alerted, or counted (AD-34)
 **And** the journey checks run under `RELEASE=1` and, once Release 2 code exists, again under `RELEASE=2`, whose pass the flip requires (AD-27)
@@ -2704,7 +2766,7 @@ So that the app knows what is coming.
 **When** the owner defines a recurring event
 **Then** it has a direction (income or expense), an amount, an account, a start date, an optional end date, a frequency, and a business-day shift, the frequency being every N days, every N months on a chosen day, or twice a month on two chosen days (FR-41)
 **And** each occurrence is computed from the event's start date, then clamped, a chosen day beyond a month's length falling on its last day, then shifted, and two chosen days clamped to one date give two occurrences (FR-41, AD-8)
-**And** a planned event, a one-off with an amount, an account (both accounts for a one-off transfer), and a date, enters the calendar like an occurrence (FR-41)
+**And** a planned event, a one-off with an amount, an account (both accounts for a one-off transfer), and a date, enters the payment plan and the forecast like an occurrence (FR-41)
 **And** payment due dates appear as recurring events derived from each liability's account terms, with no direction and two accounts, the liability and the account that pays it, shown read only on Recurrentes and edited on their Cuenta (FR-41, FR-36, FR-37)
 **And** with no event, the empty-line reads Aún no tienes eventos recurrentes. (No event)
 **And** Recurrentes joins the Planear group of the sidebar-nav under `RELEASE=2` (FR-60)
@@ -2792,6 +2854,8 @@ So that I see what my subscriptions really cost.
 **Then** it shows its merchant, amount, currency, frequency, next expected charge, and yearly cost in COP (FR-42)
 **And** only the owner flags a subscription as unwanted, an owner-only command, reading No deseada, and the app never flags one on its own (FR-42, AD-3; Unwanted)
 **And** before detection starts, the proposals part is omitted (FR-42; Detection not started)
+**And** a subscription stores its merchant as a description key through the one text normalization, and if 14.2's migration does not hold that field, this story's migration adds it (FR-42, AD-14)
+**And** a subscription the owner or Claude adds is a confirmed subscription for Story 20.2 (FR-42)
 
 ### Story 14.7: The cash buffer
 
@@ -2874,6 +2938,7 @@ So that Claude and I can see which budgets hold and which do not.
 **Given** a month
 **When** it closes at 00:00 Bogotá on the 1st of the next month
 **Then** its limits freeze, while its actual spending always reflects the ledger, late imports, voids, undos, and date corrections included (FR-34)
+**And** a closed month's budget limits are read-only to every command, undo included: such an undo is refused naming the close and listed as skipped in a range undo, while its actual spending still follows the ledger (FR-34, AD-9)
 **And** Historial is a data-table with one row per category and one column per closed month, newest first, which at 360 CSS px scrolls inside its own labelled region under WCAG 1.4.10's data table exception while the page never scrolls sideways (FR-34)
 **And** the history is checked against fictional fixtures with late-dated writes (NFR-10)
 
@@ -2896,6 +2961,7 @@ So that I hear about overspending while the month can still change.
 **Then** alerts fire only for the current month: each run raises at most one alert per level, counting the categories that crossed it, and each category counts at most once per level and month (FR-33, AD-15)
 **And** a budget alert is one alert-row per run and level carrying its count and opening Presupuestos, and its email carries the count and no amounts (FR-48, NFR-7)
 **And** the type is on by default, its on or off setting arriving with Epic 19 (FR-48)
+**And** Estado del sistema shows this job's row (NFR-11), its label worded under owner ruling 5, added to `lib/core/strings`, and listed in `ops/release-record.md` under this story for the owner's approval
 
 ### Story 15.4: Budget status on Resumen
 
@@ -2929,7 +2995,7 @@ So that Claude can propose a split from six months of history and write it.
 **Given** a grant under `RELEASE=2`
 **When** Claude calls `get_budgets` or `get_budget_history`
 **Then** they return this month's budgets with their progress and the budget history for any range of closed months (FR-52, FR-34)
-**And** with write scope, `set_budget` creates or changes a limit and threshold and `confirm_budgets` confirms a month's carried limits, each through `runWrite`, logged and undoable (FR-54, FR-33)
+**And** with write scope, `set_budget` creates or changes a limit and threshold and `confirm_budgets` confirms a month's carried limits, each through `runWrite`, logged and undoable, except for a closed month's limits, which AD-9 makes read-only (FR-54, FR-33, AD-9)
 **And** each tool's description says what it covers and what it does not, and that budgets are monthly only, so a request for another period is a capability gap (FR-57)
 
 ### Story 15.6: The UJ-7 journey check
@@ -2947,6 +3013,23 @@ So that every later change proves it still works.
 **Then** it sends Claude's read of six months of budget history as a tool call and asserts the history it returns (UJ-7 S2)
 **And** it sends Claude's writes of this month's budgets and asserts the new limits on Presupuestos, each write in the audit log and undoable (UJ-7 S4)
 **And** for the failure path it asserts that nothing is stored for a request for a weekly budget (UJ-7, failure path; FR-57)
+
+### Story 15.7: The UJ-1 and UJ-3 Release 2 journey steps
+
+As the owner,
+I want the UJ-1 and UJ-3 journey checks to cover the steps they leave for Release 2,
+So that every later change proves the cash buffer, the fulfilled occurrence, and the budget figure still work.
+
+**Builds from:** UJ-1, UJ-3, NFR-10, AD-27.
+
+**Acceptance Criteria:**
+
+**Given** the journey harness under `RELEASE=2`, the scripted MCP client, and the fictional owners of Stories 10.11 and 11.8, the UJ-3 one also holding a recurring expense event for a USD subscription and this month's budgets
+**When** the UJ-1 and UJ-3 checks run
+**Then** the UJ-1 check sets a Colchón on an asset account's Cuenta and asserts it stored (UJ-1 S6)
+**And** the UJ-3 check asserts that the USD subscription charge fulfils this month's occurrence of its recurring expense event on Recurrentes (UJ-3 S2)
+**And** the UJ-3 check asserts that the budget percent Claude reads matches Presupuestos' meter (UJ-3 S4)
+**And** these are the steps Stories 10.11 and 11.8 leave for Release 2, run in the `RELEASE=2` pass the flip requires (AD-27)
 
 ## Epic 16: Debt schedules, the payment plan, scenarios, and the forecast
 
@@ -2969,10 +3052,10 @@ So that I see what each purchase will cost and what my next minimum will be.
 **Given** a purchase in more than 1 cuota
 **When** its schedule is computed in the domain core
 **Then** it follows the card's amortization method (equal principal by default, level installment the alternative) at the purchase's own EA rate, with a partial first period under the card's day-count rule, accruing (1 + EA) raised to the power days/365, minus 1, on the principal over actual days (FR-36, A-11)
-**And** a schedule recomputes from its remaining principal after a payment above the minimum, after a change in its cuota count, and after a card rate change that reprices pending cuotas, a rate change that does not reprice leaving each purchase at the rate it was made at (FR-36, R-5)
+**And** a schedule recomputes from its remaining principal after a payment above the minimum, after a change in its cuota count, and after a card rate change that reprices pending cuotas, a rate change that does not reprice leaving each purchase at the rate it was made at; when a change does reprice, only purchases made at the card's rate move to the new one (FR-36, R-5)
 **And** between statements the card shows the R-6 estimate, labelled as an estimate at medium confidence: the 1-cuota purchases dated up to the next statement cut day in full, plus the next cuota of each deferred purchase, plus the card's known recurring charges and any unpaid amount (FR-36, R-6; Estimate)
 **And** a liability with a credit balance has no minimum payment and leaves the payoff order (FR-36)
-**And** the card's terms gain the amortization method and the day-count rule, and its Cuenta shows each schedule, labelled as an estimate, with the payoff date (FR-36)
+**And** the card's terms gain the amortization method, the day-count rule, and whether a change in its rate reprices pending cuotas, entered per card (R-5, A-4), and its Cuenta shows each schedule, labelled as an estimate, with the payoff date (FR-36)
 **And** the schedules and the estimate are checked against fixtures computed outside the code, the divided cuotas summing exactly with the residue on the last (NFR-1, NFR-10)
 
 ### Story 16.2: The card's payment spread terms
@@ -3015,7 +3098,7 @@ So that the debt follows its real amortization and short payments show up.
 **When** its schedule is computed
 **Then** it follows the loan's amortization method (equal principal by default, level installment the alternative) with a partial first period under its day-count rule, and shows its payoff date, labelled as an estimate (FR-37, A-11)
 **And** the computed schedule supplies each installment's split until a lender's split replaces it, entered on the payment's Movimiento under División del pago as Intereses and Cargos with Guardar, an audited write refused when together they exceed the payment, naming its amount; the computed split shows beside it, labelled as an estimate (FR-37; Split refused, Computed split)
-**And** a payment still awaiting its split when Release 2 launches keeps its review item until resolved, and from then no new Pago por dividir item arises (FR-37, FR-32, AD-25)
+**And** a payment still awaiting its split when Release 2 launches keeps its review item until resolved by the owner or Claude, and the computed schedule does not supply its split; from then no new Pago por dividir item arises (FR-37, FR-32, AD-25)
 **And** when the installment or remaining term the owner entered differs from what the debt and EA rate compute, both show and the owner picks which the schedule uses (FR-37; Both installment values)
 **And** a payment covers the charges and interest due first, then principal, then any excess under the extra payment rule; a short or missed payment leaves the rest due and is flagged in words, and the schedule recomputes from the remaining principal after each payment (FR-37; Short or missed payment)
 **And** the schedules are checked against fixtures computed outside the code (NFR-10)
@@ -3026,7 +3109,7 @@ As the owner,
 I want the app to project every account's daily balance and the total for the next 90 days, each day with its confidence and a list of what it leaves out,
 So that I see trouble before it arrives.
 
-**Builds from:** FR-44, FR-35, FR-39, FR-41, FR-43, R-6, NFR-1, NFR-10, AD-14, PF-5, G-7, glossary (Confidence level, Forecast).
+**Builds from:** FR-44, FR-35, FR-39, FR-41, FR-43, FR-12, R-6, NFR-1, NFR-10, AD-14, PF-5, G-7, glossary (Confidence level, Forecast).
 
 **Acceptance Criteria:**
 
@@ -3034,13 +3117,15 @@ So that I see trouble before it arrives.
 **When** the domain core's forecast function runs as AD-14's base forecast
 **Then** it projects each account's daily balance and the total in COP for the next 90 days, USD at the latest TRM (FR-44)
 **And** inputs carry their confidence: high for recurring events with fixed amounts, planned events, planned contributions, installments, statement minimum payments, and the monthly extra; medium for variable spending at the higher of its budget and its 3-month average, and for estimated minimum payments; low for irregular categories (spending in fewer than 3 of the last 6 months) at their 12-month average spread across the year (FR-44)
-**And** averages divide by the months the ledger covers and exclude transactions that fulfilled a recurring event, a subscription, or an installment; a category with spending is irregular only once the ledger covers 6 months; a category with no spending projects its budget or, with none, is unestimated until the ledger covers 6 months, then projects zero (FR-44, G-7)
+**And** averages divide by the months the ledger covers and exclude transactions that fulfilled a recurring event, a subscription, or an installment; a category with spending is irregular only once the ledger covers 6 months; a category with no spending projects its budget or, with none, is unestimated until the ledger covers 6 months, then projects zero and feeds no account (FR-44, G-7)
 **And** unestimated is a state apart from low, outside the day confidence rule, and the forecast lists what it leaves out (FR-44, PF-5)
-**And** each category estimate lands on the accounts that paid it by their split over the last 3 closed months, projected card spending reaching cash only through the card's projected payments, each projected payment being the R-6 estimate over posted and projected spending up to each cut day plus the card's share of the monthly extra, at medium confidence at best (FR-44, R-6)
-**And** the monthly extra, its paying account, and the payoff method are planning's records, created by this story's migration; while no extra is set the forecast projects none, and once set the extra leaves its paying account once a month, in later months in full as each debt's share by the payoff method on its payment due date (FR-44, Structural Seed)
-**And** the current month projects only what remains above posted spending, never below zero, fulfilled occurrences stop projecting, and nothing projects into the past (FR-44, FR-41)
-**And** a day's confidence is the lowest level of any input feeding that account from today through that day, or high when no ranked input feeds it; each day lists the events and estimates that move it; lowest balances are reported per asset account against its own cash buffer, every day below it marked and the first named (FR-44, FR-43)
+**And** each category estimate lands on the accounts that paid it by their split over the last 3 closed months, and a budget projected for a category with no spending lands by the split of all spending over those months; projected card spending reaches cash only through the card's projected payments (FR-44)
+**And** for every statement cut day after the latest entered statement, a passed one included, whose following payment due date falls inside the horizon, a card's projected payment on that due date is the R-6 estimate over its posted and projected spending up to that cut day, with projected category spending counted as 1-cuota purchases, plus the card's share of the monthly extra; a card with no entered statement starts from its opening date, and the projected payment carries medium confidence at best and the lowest level of what it sums (FR-44, R-6)
+**And** the monthly extra, its paying account, and the payoff method are planning's records, created by this story's migration; while no extra is set the forecast projects none, and once set the extra leaves its paying account once a month, in later months in full as each debt's share by the payoff method on its payment due date; a card's share joins the card's payment on that date, beside the statement minimum when the date belongs to the latest entered statement and inside its projected payment otherwise, and counts nowhere else (FR-44, Structural Seed)
+**And** the current month projects only what remains above posted spending, never below zero, spread evenly over its remaining days, and later months spread evenly over their days; fulfilled occurrences stop projecting, and nothing projects into the past (FR-44, FR-41)
+**And** a day's confidence is the lowest level of any input feeding that account from today through that day, or high when no ranked input feeds it; each day lists the events and estimates that move it; lowest balances are reported per asset account against its own cash buffer, with the total apart, every day below it marked and the first named (FR-44, FR-43)
 **And** the engine is checked against fixtures computed outside the code, a forecast across several card cycles among them (NFR-10)
+**And** an archived account is left out of the forecast, checked by a fixture (FR-12)
 
 ### Story 16.5: The payment plan
 
@@ -3048,7 +3133,7 @@ As the owner,
 I want this month's debt payments planned by fixed rules, minimums first, then the monthly extra only as far as my cash buffer allows,
 So that I pay debt down without risking a short month.
 
-**Builds from:** FR-39, FR-41, FR-43, FR-44, FR-48, AD-14 (the one order), PF-6, NFR-10.
+**Builds from:** FR-39, FR-41, FR-43, FR-44, FR-48, FR-12, AD-14 (the one order), PF-6, NFR-10.
 
 **Acceptance Criteria:**
 
@@ -3059,8 +3144,10 @@ So that I pay debt down without risking a short month.
 **And** the cash buffer limits only the monthly extra: the plan fits this month's extra against a forecast holding every minimum and the full monthly extra in each later month, schedules the largest part that keeps the paying account at or above its buffer on each of the next 90 days, and lists the rest as held back with the first breach day; when no part fits, it holds back all of it and names that first breach day and its cause (FR-39, PF-6)
 **And** a projected balance below zero on a payment date is a shortfall, flagged apart from a buffer breach in due date order; a payment due before the next income event into its paying account is flagged, and with no income event in the horizon every payment from it is flagged with that reason (FR-39)
 **And** a payment that fulfils its line shows as paid, even from another account, and each line states in words the rule that placed it, the same reason the compute response returns (FR-39, FR-41)
+**And** a planned event enters the plan like an occurrence (FR-41)
 **And** the forecast that shows the plan follows it, and payment due dates feed the payment due alerts (AD-14, FR-39)
 **And** fixtures computed outside the code include a plan where a later month's extra decides how much of this month's is held back and one where it holds all of this month's back (NFR-10)
+**And** an archived account is left out of the payment plan, checked by a fixture (FR-12)
 
 ### Story 16.6: Deudas, the plan and the monthly extra
 
@@ -3078,7 +3165,7 @@ So that I see what to pay, why, and what holds back.
 
 **Given** the owner's debts under `RELEASE=2`
 **When** Deudas renders Plan de pagos
-**Then** one plan-line per payment due this month, in the plan's order, shows its due date, its debt as Deuda and a positive figure, the rule that placed it in words, and each flag in words: Sin pago total, Retenido por el colchón with its first breach day and cause, Faltante, Antes del próximo ingreso, Sin ingreso en el horizonte, and Pagado (FR-39; Plan line flags)
+**Then** one plan-line per payment due this month, in the plan's order, shows its due date, its debt as Deuda and a positive figure, the rule that placed it in words, and each flag in words: the buffer breach flag for a minimum that takes its paying account below its cash buffer (FR-39), Retenido por el colchón with its first breach day and cause, Faltante, Antes del próximo ingreso, Sin ingreso en el horizonte, and Pagado, the breach flag's string worded under owner ruling 5, added to `lib/core/strings`, and listed in `ops/release-record.md` under this story for the owner's approval (FR-39; Plan line flags)
 **And** a line above the plan states the total debt and the month's total of minimum payments (UJ-4 S5)
 **And** the owner sets the monthly extra, its paying account, and the payoff method, Avalancha or Bola de nieve as a radio choice; nothing on the screen pays or moves money, and nothing carries a recommendation (FR-54, PRD 8)
 **And** with no debt, an empty-line shows (No debt), and Deudas joins the Planear group under `RELEASE=2` (FR-60)
@@ -3255,7 +3342,7 @@ As the owner,
 I want a goal plan that says how much to set aside each month, whether my planned contributions cover it, and which month would break my cash buffer,
 So that I reach a goal without a short month.
 
-**Builds from:** FR-35, FR-41, FR-43, FR-44, A-11, NFR-1, NFR-10, AD-14, UX-DR14 (plan-line); EXPERIENCE.md, Screens, Metas (item 2); UJ-8 S2 and its failure path.
+**Builds from:** FR-35, FR-41, FR-43, FR-44, FR-54, A-11, NFR-1, NFR-8, NFR-10, AD-14, UX-DR14 (plan-line); EXPERIENCE.md, Screens, Metas (item 2); UJ-8 S2 and its failure path.
 
 **Screen and states:** Metas, with the Surface walk state Flagged month.
 
@@ -3263,12 +3350,15 @@ So that I reach a goal without a short month.
 
 **Acceptance Criteria:**
 
-**Given** a goal with planned contributions, created here as recurring events with no direction that name their source account and the goal's funding account
+**Given** a goal with planned contributions, a planned contribution being a recurring event with no direction that names its source account and the goal's funding account (FR-41, FR-35)
 **When** the goal plan is computed in the domain core
 **Then** it shows progress, the monthly contribution needed (the target minus progress divided by the whole months left, or all of it when less than one whole month is left, rounded up to the peso or the cent), and whether the planned contributions by the target date cover the rest (FR-35, NFR-1)
 **And** the forecast lowers the source account and raises the funding account for each planned contribution, and only a transfer from the source into the funding account within A-11's tolerances fulfils it (FR-35, FR-41, A-11)
 **And** each month is a plan-line under Plan de la meta, any month where a planned contribution would take its source account below its cash buffer is flagged in words, and the plan names what the forecast leaves out beside its confidence (FR-35, FR-44; Flagged month)
 **And** a flagged month can be fixed by changing single occurrences, each a change to one occurrence (FR-41; UJ-8, failure path)
+**And** the owner creates and edits a planned contribution on Recurrentes, and Claude with write scope through `create_recurring_event` and `update_recurring_event`, which accept it from this story on (FR-54)
+**And** Metas links each goal to its planned contributions on Recurrentes (EXPERIENCE.md, Metas, Actions)
+**And** when the target's currency differs from the funding account's, the goal plan converts planned contributions at the latest TRM with its rate date shown (FR-35, NFR-8)
 **And** the goal plan is checked against fixtures computed outside the code (NFR-10)
 
 ### Story 17.4: The goal tools
@@ -3300,7 +3390,7 @@ So that every later change proves goal planning still works.
 **Given** the journey harness under `RELEASE=2` and a fictional ledger
 **When** the UJ-8 check runs
 **Then** it sends Claude's reads of income events, recurring expense events, minimums, budgets, and the forecast, then the goal plan request, as tool calls, and asserts the monthly contribution returned (UJ-8 S2)
-**And** it sends the goal's creation with a monthly planned contribution and asserts the goal on Metas, the contribution on Recurrentes, and its effect in the forecast (UJ-8 S6, S7)
+**And** it sends the goal's creation as a `create_goal` call and its monthly planned contribution as a `create_recurring_event` call, and asserts the goal on Metas, the contribution on Recurrentes, and its effect in the forecast (UJ-8 S6, S7)
 **And** it asserts the flagged month and the three occurrences changed one by one (UJ-8, failure path)
 
 ## Epic 18: Net worth history and the spending report
@@ -3414,6 +3504,7 @@ So that I keep up without opening the app daily.
 **When** the owner turns it on
 **Then** a weekly email goes out on Monday at 07:00 Bogotá with counts only (review queue items, alerts that week, and Claude writes by type) and a link to the app, never an amount (FR-49, A-12, NFR-7)
 **And** the digest job runs only under `RELEASE=2` and while the toggle is on (AD-15)
+**And** Estado del sistema shows this job's row (NFR-11), its label worded under owner ruling 5, added to `lib/core/strings`, and listed in `ops/release-record.md` under this story for the owner's approval
 
 ## Epic 20: Subscription detection
 
@@ -3440,8 +3531,9 @@ So that recurring charges I never entered still show up.
 **Then** it scans the last 6 months of card charges and account debits and proposes a subscription for 2 or more charges with the same description key, intervals whose standard deviation is under 3 days (a test that 2 charges, with one interval, skip), amounts within 5 percent of their average, and an average interval of 6 to 8, 13 to 15, or 28 to 31 days (FR-42)
 **And** each proposal is a recurring expense event in a proposed state with a state, a version, and who acted, showing the charges and intervals behind it; the owner or Claude confirms or dismisses it, and a dismissal is remembered by description key so the scan never proposes it again (FR-42, AD-34; Unwanted; proposed; dismissed)
 **And** before the trigger is met, the proposals part is omitted (FR-42; Detection not started)
-**And** what OT-17's first check learns about changing reference numbers, price steps, skipped months, and currency drift goes to the owner before any rule changes, recorded with fictional examples only (FR-42, PF-13, PRD 7.1)
+**And** this epic records, with fictional examples only, what OT-17's first check learns about changing reference numbers, and revisits price steps, skipped months, and currency drift (FR-42, PF-13, PRD 7.1)
 **And** the scan is checked against fictional fixtures (NFR-10)
+**And** Estado del sistema shows this job's row (NFR-11), its label worded under owner ruling 5, added to `lib/core/strings`, and listed in `ops/release-record.md` under this story for the owner's approval
 
 ### Story 20.2: Price changes on confirmed subscriptions
 
@@ -3478,4 +3570,4 @@ So that Claude can tidy the calendar while flagging a subscription unwanted stay
 **And** no tool flags a subscription unwanted (FR-54)
 **And** each tool's description says what it covers and what it does not (FR-57)
 
-**Owner task at the go/no-go point, once Epics 14 to 19 have landed** (Epic 20 may land before or after, its scan idle until its own trigger): OT-18 (confirm one statement cycle reconciled on every account that receives statements, record the Release 2 manual pass, FR-50's check, and NFR-9's run, and flip `RELEASE` to 2).
+**Owner task at the go/no-go point, once Epics 14 to 19 have landed** (Epic 20 may land before or after, its scan idle until its own trigger): OT-18 (confirm one statement cycle reconciled on every account that receives statements, record the Release 2 manual pass, FR-50's check, and NFR-9's run, review and record approval of the strings listed under each Release 2 story in `ops/release-record.md` (owner ruling 5), and flip `RELEASE` to 2).
