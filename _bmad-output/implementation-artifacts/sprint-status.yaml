@@ -29,15 +29,15 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 02:45
-last_updated: 12-01-2026 16:30
+last_updated: 12-01-2026 19:30
 project: cuatro-finance
 project_key: NOKEY
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
 development_status:
-  epic-1: in-progress
+  epic-1: done
   1-1-remove-the-unused-testing-library-packages: done
-  1-2-u1-next-js-16-4-6-and-react-19-3-1: review
+  1-2-u1-next-js-16-4-6-and-react-19-3-1: done
   1-3-hold-every-new-dependency-version-for-7-days: done
   epic-1-retrospective: optional
 
