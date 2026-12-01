@@ -116,7 +116,7 @@ Pass 1 (2026-11-26). Layers: blind-hunter, edge-case-hunter, verification-gap, p
 | 22 | security-audit | ESLint walks `.private/` | medium | `isPathIgnored(".private/probe.ts")` is false, against the AGENTS.md rule never to script over it. | patch, group A |
 | 23 | security-audit | Money lint selectors match bare identifiers only | low | `account.balance_centavos + x`, `+=` and `/` pass; predates this change. | defer, D5 |
 | 24 | security-audit | Pre-existing finding, tracked privately | n/a | Outside the eight concerns. | rejected, out of scope by intent |
-| 25 | security-audit | Unbounded `limit` on the transactions list | low | `Number(searchParams.get("limit") ?? "50")` is used as is; predates this change. | defer, D6 |
+| 25 | security-audit | Pre-existing security finding, tracked privately | n/a | Details in the local assessment. | defer, D6 |
 | 26 | security-audit | `.env` beats `.env.local` under `prisma db seed` | medium | Same defect as row 7. | defer, D4 |
 | 27 | edge-case-hunter | Lint fails after `build-storybook` | medium | Same defect as row 1. | patch, group A |
 | 28 | edge-case-hunter | Concurrent generate and typecheck can race | low | Needs two commands at once; the intent puts `prisma generate` in build and typecheck. | rejected |

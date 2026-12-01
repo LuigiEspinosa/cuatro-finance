@@ -19,8 +19,8 @@
   summary: Extend the money-arithmetic lint rule to member expressions, compound assignment and division.
   evidence: Its selectors in `eslint.config.mjs` only match a bare identifier operand of `+`, `-` and `*`, so `account.balance_centavos + x`, `+=` and `/` pass unflagged. No such code exists today.
 - source_spec: `_bmad-output/implementation-artifacts/spec-secure-buildable-baseline.md`
-  summary: Clamp the `limit` query parameter of the account transactions list to a positive integer range.
-  evidence: `app/api/accounts/[id]/transactions/route.ts` passes `Number(searchParams.get("limit") ?? "50")` to the query unchecked, so a negative, non-numeric or very large value reaches it.
+  summary: Bound the page size of every list to a positive integer range (FR-9).
+  evidence: details in the local assessment. FR-9 lands in Story 2.9.
 - source_spec: `_bmad-output/implementation-artifacts/spec-secure-buildable-baseline.md`
   summary: Align the `package.json` version with the CHANGELOG's latest release.
   evidence: `package.json` says 0.2.0, while the CHANGELOG's latest section is [0.3.0], dated 2026-03-31.

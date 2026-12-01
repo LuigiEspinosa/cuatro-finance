@@ -32,7 +32,7 @@ The PRD and addendum carry the assessment closely: every §4 pre-deploy item and
    - Fix: add an FR-16 consequence that the composed deployment serves the app through the reverse proxy over HTTPS, and note in addendum §3.1 that the current proxy configuration is replaced, not reused.
 
 6. **§4 line 52.**
-   - Missing: FR-2's testable consequence covers API routes and tools but not screens.
+   - Missing: FR-2's testable consequence should name every screen, API route, and tool.
    - Belongs: FR-2 (PRD line 223).
    - Fix: make the consequence read that every screen, API route, and tool rejects a session that has not completed TOTP (baseline, assessment §4).
 

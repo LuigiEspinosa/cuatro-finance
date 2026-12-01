@@ -23,7 +23,7 @@
 
 ### Fixed
 
-- `app/(app)/layout.tsx` - `twoFactorVerified` cehck was missing; users who completed login but skipped TOTP verify could access protected routes.
+- `app/(app)/layout.tsx`: protected routes now require the TOTP step.
 
 ## [0.2.0] - 2026-3-11
 
