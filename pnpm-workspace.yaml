@@ -13,3 +13,7 @@ allowBuilds:
 # name@version under the same advisory id, after the owner reviews the changes,
 # with the advisory id in the commit.
 minimumReleaseAge: 10080
+
+# AD-32: a dependency that another package pulls in resolves from the registry,
+# so the hold above applies to it.
+blockExoticSubdeps: true
