@@ -27,3 +27,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-secure-buildable-baseline.md`
   summary: Decide whether `.env.development` should be ignored like `.env` and `.env.production`.
   evidence: No `.gitignore` rule has matched `.env.development`, before or after the maintenance spec. `.env`, `.env.production`, `.env.test` and the `.local` variants are all ignored, and `.env.example` is the tracked template.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-remove-the-unused-testing-library-packages.md`
+  summary: Put the clean-checkout frozen-lockfile install and build on the normal check path, so a committed lockfile that no longer installs cannot pass the pre-push checks.
+  evidence: Story 1.1's verification-gap review found that `pnpm typecheck`, `pnpm test` and `pnpm lint` never install or read the lockfile, so only the hand-run clean-checkout check catches it. Epic 2's continuous checks are planned to run it on every push, the gate the clean-checkout entry above already defers.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-remove-the-unused-testing-library-packages.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-1-remove-the-unused-testing-library-packages.md`
+  summary: Word Story 1.3's criterion and AD-32's advisory exception the way NFR-6 does, so only the version a known advisory names as its fix may skip the 7-day hold.
+  evidence: NFR-6 defines a known advisory as one the package manager's audit of production dependencies reports at high or above, while Story 1.3's criterion in `epics.md` and AD-32 in the architecture spine say "a version an advisory names as its fix". Story 1.1's review corrected the same wording in `epic-1-context.md`, which Story 1.3's build loads in place of the PRD.
