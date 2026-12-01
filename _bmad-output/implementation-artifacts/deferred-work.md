@@ -54,3 +54,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-3-hold-every-new-dependency-version-for-7-days.md`
   summary: Decide whether NFR-6's advisory exception also admits the same-version sibling packages a fix release needs, each as an exact `minimumReleaseAgeExclude` entry under the same advisory id, and word AD-32 and Story 1.3's criterion to match.
   evidence: `next` 16.4.5 pins `@next/env` and its eight `@next/swc-*` builds at 16.4.5, and they publish together, so the hold would refuse them while the rule admits only the version the advisory names. Story 1.3's comment states the rule as NFR-6, AD-32 and the story's criterion word it, so the change starts in the planning record.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-2-u1-next-js-16-4-6-and-react-19-3-1.md`
+  summary: Give each framework upgrade a check that runs the upgraded app before Story 3.5's journey harness exists: a request served by the built app, or the build's route list and logged errors compared with the previous commit's.
+  evidence: U1's typecheck and its four node-environment test files never load React or Next.js, and the clean-checkout build compiles request-time routes without serving them and is judged by exit code (AGENTS.md), so a runtime regression from an upgrade step passes every current check.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-2-u1-next-js-16-4-6-and-react-19-3-1.md`
+  summary: Move `@types/react` and `@types/react-dom` to React 19.3's declarations under the 7-day hold, since no upgrade step names them.
+  evidence: U1 moved `react` and `react-dom` to 19.3.1 while the lockfile keeps `@types/react` 19.2.14 and `@types/react-dom` 19.2.3, so typecheck checks React usage against 19.2 declarations; the owner ruled they move only if a gate needs it, and every gate passed.
+- source_spec: `_bmad-output/implementation-artifacts/spec-1-2-u1-next-js-16-4-6-and-react-19-3-1.md`
+  summary: Decide whether NFR-6's advisory exception also admits a package the fix release requires at a different version and publishes with it, as `react-dom` requires `scheduler`.
+  evidence: NFR-6 and AD-32 admit only the packages the fix release pins at its own version, and React moves `scheduler` at its own version number (`react-dom` 19.3.1 requires `scheduler` `^0.28.0`), so such a package would wait out the 7-day hold while the fix itself could enter at once.
