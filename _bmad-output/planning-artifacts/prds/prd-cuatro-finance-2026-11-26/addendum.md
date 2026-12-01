@@ -190,7 +190,7 @@ The steps follow the order of assessment §4. Run typecheck and tests after each
   - Without the migration, TOTP verification can fail for the owner, so a backup, a passing manual restore check (FR-15), and a passing run of the FR-63 recovery drill come first (`prd.md` §10).
 - **U3.** Dev tooling: storybook 10.6.9, vite 7.3.8, vitest 4.1.12, zod 4.6.7, shadcn 4.23.1; jsdom is already removed. This closes the vite part of issue 36. Since the redesign builds the contract's vocabulary natively (FR-58), the architecture step decides whether shadcn and storybook stay at all.
 - **U4.** prisma, @prisma/client, and @prisma/adapter-pg to ^7.10.1. Never install @latest here: npm's latest tag for prisma points at an 8.0.0 release candidate.
-- **U5.** Node 24 LTS is already pinned in engines and packageManager; align @types/node with it.
+- **U5.** Node 24 LTS is already pinned in engines and packageManager; align @types/node with it. Align @types/react and @types/react-dom with React 19.3 in the same step: U1 moved react and react-dom to 19.3.1 while their type packages stayed on 19.2.
 - **U6.** Rename middleware to proxy, the Next 16 convention, which clears the build warning in assessment §3.
 - **U7, deferred.** One at a time: ESLint 10 (ESLint 9 reached end of life on 2026-08-06), then Vitest 5 (Node 22.12 or later), then Vite 8. TypeScript 7 (typescript-eslint does not support it yet) and Prisma 8 (still a release candidate) wait.
 - **React Compiler.** Two of the five accepted lint warnings (deferred item 1) have no runtime effect only while the React Compiler stays off, so enabling it waits until those two forms are patched or replaced.

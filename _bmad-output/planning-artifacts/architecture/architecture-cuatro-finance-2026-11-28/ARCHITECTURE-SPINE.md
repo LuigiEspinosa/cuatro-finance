@@ -406,6 +406,7 @@ flowchart TD
 | --- | --- |
 | Node.js (image `node:24-trixie-slim`) | 24.22.3, Maintenance LTS until 2028-04-30 |
 | @types/node | 24.19.2 (U5) |
+| @types/react, @types/react-dom | the newest 19.3.x past the 7-day hold, under their `^19` ranges (U5; 19.2.14 and 19.2.3 today) |
 | pnpm | 10.34.7 as pinned; 10.34.9 newest 10.x; 12.x current; pnpm 10 end of life 2027-04-30 (the move waits for U7) |
 | TypeScript | 5.9.3; 6.0.3 waits for U7 |
 | Next.js, eslint-config-next | 16.4.6 exact (U1; 16.4.5 today) |
