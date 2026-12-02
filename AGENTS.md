@@ -21,9 +21,9 @@ Personal finance app for Colombia. One owner, public repository. Next.js 16 (App
 
 ## Running and verifying
 
-- There is no CI, so run `pnpm typecheck`, `pnpm test` and `pnpm lint` before pushing a code change.
+- GitHub Actions (`.github/workflows/ci.yml`) checks every push to `main`; still run `pnpm typecheck`, `pnpm test` and `pnpm lint` before pushing a code change. `pnpm test` skips `*.int.test.ts`, which `pnpm test:int` runs against the database in `DATABASE_URL`.
 - `pnpm lint` exits 0 on warnings, but NFR-10 allows none beyond those the owner accepted (listed in `deferred-work.md`): treat any new warning as a failure.
-- Until Story 2.1's continuous checks run it, check each story once from a clean checkout by hand, outside the pre-push checks: clone the repository into a scratch folder, then in the clone run `pnpm install --frozen-lockfile --store-dir <scratch folder>/pnpm-store` (a separate store, so every install stays in the scratch folder) and `pnpm build`. Judge the build by its exit code: it logs errors while collecting page data and still exits 0.
+- CI's `build` job installs from a clean checkout with the frozen lockfile and builds on every push, outside the pre-push checks. Judge a build by its exit code: it logs errors while collecting page data and still exits 0.
 
 ## Conventions that differ from defaults
 

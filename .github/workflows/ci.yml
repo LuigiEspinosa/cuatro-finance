@@ -1,0 +1,97 @@
+# FR-6, FR-17, NFR-6, NFR-10, AD-27, AD-32: every push to main runs these blocking gates.
+# A failed run reaches the owner through GitHub's own Actions email.
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The lint cap allows at most the five accepted warnings listed in
+        # deferred-work.md, so a sixth fails.
+        gate: [typecheck, "test:coverage", "lint --max-warnings 5", build]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ${{ matrix.gate }}
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-trixie
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U ci -d ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # A throwaway database that lives only for this job.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: package.json
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:int
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # FR-6: the repository cannot suppress a finding. The default rules come
+      # from here over any .gitleaks.toml, inline allow comments are ignored,
+      # and a .gitleaksignore at the root fails the job.
+      GITLEAKS_CONFIG_TOML: |
+        [extend]
+        useDefault = true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install gitleaks 8.30.1
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Refuse an ignore file
+        run: test ! -e .gitleaksignore
+      # Redacted and without a report: the log shows a count, never a match.
+      - name: Scan the tree
+        run: '"$RUNNER_TEMP/gitleaks" dir --redact --ignore-gitleaks-allow .'
+      - name: Scan the pushed commits
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A first push or a force push leaves the base outside the clone:
+          # then scan everything reachable from the pushed head.
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$GITHUB_SHA"
+          else
+            range="$GITHUB_SHA"
+          fi
+          "$RUNNER_TEMP/gitleaks" git --redact --ignore-gitleaks-allow --log-opts="$range" .

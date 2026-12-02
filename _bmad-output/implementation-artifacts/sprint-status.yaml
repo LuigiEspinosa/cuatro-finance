@@ -41,8 +41,8 @@ development_status:
   1-3-hold-every-new-dependency-version-for-7-days: done
   epic-1-retrospective: optional
 
-  epic-2: backlog
-  2-1-continuous-checks-on-every-push-to-main: backlog
+  epic-2: in-progress
+  2-1-continuous-checks-on-every-push-to-main: review
   2-2-lint-rules-for-money-arithmetic-and-module-boundaries: backlog
   2-3-bogotá-dates-and-one-business-day-calendar: backlog
   2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-preci: backlog

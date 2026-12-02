@@ -63,3 +63,30 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-2-u1-next-js-16-4-6-and-react-19-3-1.md`
   summary: Decide whether NFR-6's advisory exception also admits a package the fix release requires at a different version and publishes with it, as `react-dom` requires `scheduler`.
   evidence: NFR-6 and AD-32 admit only the packages the fix release pins at its own version, and React moves `scheduler` at its own version number (`react-dom` 19.3.1 requires `scheduler` `^0.28.0`), so such a package would wait out the 7-day hold while the fix itself could enter at once.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Lower the `--max-warnings` cap in `.github/workflows/ci.yml` in the same commit that replaces the code carrying an accepted lint warning, so the cap always equals the warnings still accepted (NFR-10, AD-27).
+  evidence: The lint gate counts warnings and cannot tell which ones they are, so once an accepted warning is gone a new one keeps the count at five and passes. The owner ruled the count cap at Story 2.1's plan checkpoint with this entry as its safeguard, and four of Story 2.1's review layers raised the swap.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Before the first `*.int.test.ts` that writes, make the `int` project refuse any database but a throwaway one, and have AGENTS.md's `test:int` line say the database must be throwaway.
+  evidence: Vitest does not load `.env`, so `pnpm test:int` runs against whatever database the shell's `DATABASE_URL` names; Story 2.1's one integration test only reads (`select 1`), and AD-27 runs integration tests against CI's service or Compose.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Decide whether owner ruling 10's registry-only check extends to dependency overrides and the lockfile, for example a test that every `pnpm-lock.yaml` resolution is a registry integrity (NFR-6, AD-32).
+  evidence: Story 2.1's criterion scopes the check to `package.json`'s dependency fields, so overrides and lockfile resolutions need the owner's ruling; no override exists today.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: When the first server action lands, name its file convention (`actions.ts` beside each page) in the spine's Consistency Conventions or AGENTS.md, or widen NFR-10's server-action coverage glob to the name chosen.
+  evidence: Story 2.1 counts server actions as `app/**/actions.ts`, as ruled, and a category with no files passes; the spine says only "server actions beside each page", so an action in a file with another name would sit outside the 80 percent threshold.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Decide how unit and integration coverage combine before a feature module's lines are reached only by `*.int.test.ts` files (NFR-10).
+  evidence: `pnpm test:coverage` runs the unit project alone, so lines only an integration test reaches count as uncovered toward the module's 80 percent; the stories under `lib/access` (2.7, 2.10) are the first likely to meet it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Name CI's exact commands in AGENTS.md's pre-push line: `pnpm test:coverage` and `pnpm lint --max-warnings 5`, in place of `pnpm test` and `pnpm lint`.
+  evidence: Pushes go straight to `main`, so a missed coverage threshold or an extra warning surfaces only in CI after `main` has moved, while NFR-10 asks the gates to pass before every push as well; the workflow defers fixes to agent-context files.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Tell agents in AGENTS.md to confirm that a push's CI run passed (for example `gh run list --branch main --limit 1`) before reporting a story done, and what to do when `main` goes red.
+  evidence: Story 2.1 moves the clean-checkout build into CI, so a story's build is now proven only by its run, and AGENTS.md says nothing about reading that result; the workflow defers fixes to agent-context files.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: Confirm that a failed run's email reaches the owner (FR-17): the account's Settings, Notifications, System, Actions set to Email on a watched repository, proven by the first failed run or one made on purpose.
+  evidence: GitHub sends the Actions notice to the user who triggered the run, under that account's setting, which no file in the repository can show; Story 2.1 adds no notifier of its own, as ruled.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
