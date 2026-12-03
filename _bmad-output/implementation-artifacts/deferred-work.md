@@ -90,3 +90,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-continuous-checks-on-every-push-to-main.md`
   summary: pre-existing security finding, tracked privately
   evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-lint-rules-for-money-arithmetic-and-module-boundaries.md`
+  summary: Delete each Story 2.2 lint exclusion in `eslint.config.mjs` when its story retires the file: `app/api/auth/**` with Story 2.7; `lib/db/accounts.ts` and `lib/db/transactions.ts` with Story 2.8, or with Story 2.5 if it rewrites them first; `prisma/seed/admin.ts` with Story 2.14; the old screens, the old JSON API, `app/layout.tsx`, the old component folders and the currency display's money exclusion across Epic 3.
+  evidence: An excluded file sits outside the layer and dynamic import checks, so code rewritten in place under its line (the accounts repository path is also the target `lib/db/<module>` path) stays exempt until someone deletes the line; the rewriting story deletes it in the same change, and a committed check that each exclusion still matches a failing file would make that automatic.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-lint-rules-for-money-arithmetic-and-module-boundaries.md`
+  summary: Decide whether NFR-1's money rule widens to operand forms outside the ruled set: two stacked wrappers, `??` and `||`, ternary branches, `await`, call results and method reads, nested indexes, `$` prefixed names and template literal keys.
+  evidence: Review probes showed `(tx.fee ?? 0n) + x` and `(tx.amount as unknown as bigint) + 1n` draw no report; the owner ruled identifiers and member expressions inside at most one wrapper, so a wider set needs a ruling.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-lint-rules-for-money-arithmetic-and-module-boundaries.md`
+  summary: Decide whether lint refuses bitwise and shift operators, `~`, and `Number()`, `parseFloat()` and `parseInt()` on money names outside `lib/money` (AD-13: no float holds money).
+  evidence: `amount | 0` and `Number(balance)` draw no report; the ruled operator set covers arithmetic, compound assignment, increment and decrement, and unary minus and plus only.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-lint-rules-for-money-arithmetic-and-module-boundaries.md`
+  summary: Story 2.4 exports the money formatters as named `format*` functions, Story 2.3 names its module `lib/core/dates` with `format*` date formatters, and AD-6's errors live in `lib/core/errors`.
+  evidence: Story 2.2's finer limits let entry adapters and components take only those names and paths from the domain core, and today's `lib/money.ts` exports one `money` object, so no new screen or component can import a money formatter until Story 2.4 lands.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-2-lint-rules-for-money-arithmetic-and-module-boundaries.md`
+  summary: Decide whether lint limits the database driver packages `pg` and `@prisma/adapter-pg` to `lib/db`, as it limits the Prisma client's values to `lib/db` and `lib/access` (AD-1).
+  evidence: Both are installed, and AD-1 names only the Prisma client, so a value import of either outside `lib/db` draws no report today.

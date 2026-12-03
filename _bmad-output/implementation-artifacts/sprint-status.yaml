@@ -43,7 +43,7 @@ development_status:
 
   epic-2: in-progress
   2-1-continuous-checks-on-every-push-to-main: done
-  2-2-lint-rules-for-money-arithmetic-and-module-boundaries: backlog
+  2-2-lint-rules-for-money-arithmetic-and-module-boundaries: review
   2-3-bogotá-dates-and-one-business-day-calendar: backlog
   2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-preci: backlog
   2-5-the-ledger-s-tables-reshaped: backlog

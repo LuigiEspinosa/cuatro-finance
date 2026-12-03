@@ -5,6 +5,249 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// NFR-1 and AD-13: money arithmetic runs only in lib/money. A money name holds one of
+// AD-13's ten words, singular or plural, as a whole word in camelCase, PascalCase,
+// snake_case or SCREAMING_SNAKE_CASE.
+const words = ["amounts?", "balances?", "centavos?", "payments?", "principals?", "prices?", "quantity", "quantities", "rates?", "costs?", "fees?"];
+const capitalized = words.map((word) => `${word[0].toUpperCase()}${word.slice(1)}`);
+const moneyName = `/(?:^|_)(?:${words.join("|")})(?=$|_|[A-Z0-9])|(?:${capitalized.join("|")})(?=$|_|[A-Z0-9])|(?:^|_)(?:${words.join("|").toUpperCase()})(?=$|_|[0-9])/`;
+
+// An operand is a money identifier, a member by money property name or string key, or an
+// indexed money array, either bare or inside one non-null !, as, satisfies, type assertion
+// or optional chain.
+const operand = `:matches(Identifier[name=${moneyName}], MemberExpression[computed=false][property.name=${moneyName}], MemberExpression[computed=true][property.value=${moneyName}], MemberExpression[computed=true][object.name=${moneyName}], MemberExpression[computed=true][object.computed=false][object.property.name=${moneyName}])`;
+const wrapper = ":matches(TSNonNullExpression, TSAsExpression, TSSatisfiesExpression, TSTypeAssertion, ChainExpression)";
+
+// esquery regex literals cannot hold "/", so every operator is matched as a string attribute.
+const arithmetic = (operators, message) => {
+  const operator = `:matches(${operators.join(", ")})`;
+  return { selector: `:matches(${operator} > ${operand}, ${operator} > ${wrapper} > ${operand})`, message };
+};
+const moneyRule = "Money arithmetic belongs in lib/money (NFR-1)";
+const moneySelectors = [
+  arithmetic(
+    ["BinaryExpression[operator='+']", "AssignmentExpression[operator='+=']", "UpdateExpression[operator='++']"],
+    `${moneyRule}: add amounts with money.add() or money.sum().`,
+  ),
+  arithmetic(
+    ["BinaryExpression[operator='-']", "AssignmentExpression[operator='-=']", "UpdateExpression[operator='--']", "UnaryExpression[operator='-']"],
+    `${moneyRule}: subtract amounts with money.subtract().`,
+  ),
+  arithmetic(
+    ["BinaryExpression[operator='*']", "AssignmentExpression[operator='*=']"],
+    `${moneyRule}: multiply amounts with money.multiply() or money.percentage().`,
+  ),
+  arithmetic(
+    [
+      "BinaryExpression[operator='/']",
+      "BinaryExpression[operator='%']",
+      "BinaryExpression[operator='**']",
+      "AssignmentExpression[operator='/=']",
+      "AssignmentExpression[operator='%=']",
+      "AssignmentExpression[operator='**=']",
+      "UnaryExpression[operator='+']",
+    ],
+    `${moneyRule}: divide, take a remainder of, raise or coerce amounts only there.`,
+  ),
+];
+
+// AD-1: no-restricted-imports never sees import(), so governed trees load that way only a
+// package or a path inside their own folder.
+const dynamicImport = {
+  selector: "ImportExpression:matches([source.type!='Literal'], [source.value=/^@\\x2F|(?:^|\\x2F)\\.\\.(?:\\x2F|$)/])",
+  message: "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).",
+};
+
+const rawSql = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
+
+// Every no-restricted-imports pattern is a case-sensitive regex.
+const restrict = (regex, message, more = {}) => ({ regex, caseSensitive: true, message, ...more });
+// The same pattern for import(); esquery regex literals cannot hold "/", so it becomes \x2F.
+const loads = ({ regex, message }) => ({ selector: `ImportExpression[source.value=/${regex.replaceAll("/", "\\x2F")}/]`, message });
+
+const prismaValues = restrict(
+  "^(?:(?:@/|(?:\\.\\.?/)+)generated/prisma|@prisma/client)(?:/|$)",
+  "Only lib/db and lib/access import Prisma client values; use import type here (AD-1).",
+  { allowTypeImports: true },
+);
+const prismaLoads = loads(prismaValues);
+const prismaHolders = ["lib/db.ts", "lib/db/**", "lib/access/**"];
+const climbing = restrict("(?:^|/)\\.\\.(?:/|$)", "Import across folders with the @/ alias, never a climbing ../ path (AD-1).");
+// A single file's ./ reaches the old lib files and every other tree.
+const sameFolder = restrict("^\\.(?:/|$)", "A single-file tree imports other files with the @/ alias, never ./ (AD-1).");
+const singleFiles = ["lib/money.ts", "lib/db.ts", "lib/crypto.ts", "middleware.ts", "proxy.ts"];
+const moneyLayer = ["lib/money.ts", "lib/money/**"];
+const moneyExempt = [
+  ...moneyLayer,
+  "components/atoms/CurrencyDisplay/**", // Epic 3: leaves with the old screens (AD-21).
+];
+
+// AD-1's finer limits; type imports are exempt from both.
+const entryLimits = [
+  restrict("^@/lib/core(?!/(?:errors|strings|dates)(?:/|$))", "Entry adapters take from lib/core only its errors, strings and dates (AD-1).", {
+    allowTypeImports: true,
+  }),
+  restrict("^@/lib/money(?:/|$)", "Entry adapters take only format* functions from lib/money; feature modules compute amounts (AD-1).", {
+    allowTypeImports: true,
+    allowImportNamePattern: "^format",
+  }),
+];
+const componentLimits = [
+  restrict("^@/lib/core(?!/(?:strings|dates)(?:/|$))", "Components take from lib/core only its strings and dates (AD-1).", {
+    allowTypeImports: true,
+  }),
+  restrict(
+    "^@/lib/(?:money|core/dates)(?:/|$)",
+    "Components take only format* functions from lib/money and lib/core/dates; data arrives as props (AD-1).",
+    { allowTypeImports: true, allowImportNamePattern: "^format" },
+  ),
+];
+
+// AD-1's feature modules. Each owns its repository at lib/db/<module>, file or folder.
+const modules = ["access", "connection", "accounts", "ledger", "import", "categorization", "review", "undo", "planning", "compute", "alerts", "rates", "settings", "ops"];
+const repositories = (owner) =>
+  restrict(
+    `^@/lib/db/(?:${modules.filter((name) => name !== owner).join("|")})(?:/|\\.|$)`,
+    "A feature module uses another module's commands and queries, never its repository (AD-1).",
+  );
+const connectionTools = restrict("^(?:\\./)+tools(?:/|$)", "lib/connection never imports its AI tools; the tools import the module (AD-1).");
+
+// Import addresses after "@/" of AD-1's trees.
+const address = {
+  screens: "app(?!/mcp(?:/|$))",
+  tools: "app/mcp|lib/connection/tools",
+  jobs: "worker",
+  seed: "prisma",
+  modules: `lib/(?:${modules.map((name) => (name === "connection" ? "connection(?!/tools(?:/|$))" : name)).join("|")})`,
+  core: "lib/money|lib/core",
+  db: "lib/db",
+  services: "lib/config|lib/log|lib/crypto",
+  config: "lib/config",
+  log: "lib/log",
+  crypto: "lib/crypto",
+  components: "components",
+  client: "generated/prisma",
+};
+
+// AD-1's diagram, one row per tree: its files and the trees it may import. Every tree may
+// also import Prisma client types; only lib/db and lib/access take its values.
+const trees = [
+  {
+    files: ["app/**", "middleware.ts", "proxy.ts"],
+    ignores: ["app/mcp/**"],
+    reaches: ["screens", "modules", "components", "core", "services"],
+    limits: entryLimits,
+    message: "Screens import only feature modules, components, the domain core, lib/config, lib/log and lib/crypto (AD-1).",
+  },
+  {
+    files: ["app/mcp/**", "lib/connection/tools/**"],
+    reaches: ["tools", "modules", "core", "services"],
+    limits: entryLimits,
+    message: "AI tools import only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).",
+  },
+  {
+    files: ["worker/**"],
+    reaches: ["jobs", "modules", "core", "services"],
+    limits: entryLimits,
+    message: "Jobs import only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).",
+  },
+  // prisma/ is not drawn and takes the entry adapters' allowlist.
+  {
+    files: ["prisma/**"],
+    reaches: ["seed", "modules", "core", "services"],
+    limits: entryLimits,
+    message: "prisma/ imports only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).",
+  },
+  ...modules.map((name) => ({
+    files: [`lib/${name}/**`],
+    ignores: name === "connection" ? ["lib/connection/tools/**"] : [],
+    reaches: ["modules", "core", "db", "services"],
+    limits: [repositories(name)],
+    prismaValues: name === "access",
+    message: "Feature modules import only feature modules, the domain core, lib/db, lib/config, lib/log and lib/crypto (AD-1).",
+  })),
+  {
+    files: ["lib/money.ts", "lib/money/**", "lib/core/**"],
+    reaches: ["core"],
+    message: "The domain core imports only lib/money and lib/core (AD-1).",
+  },
+  {
+    files: ["lib/db.ts", "lib/db/**"],
+    reaches: ["db", "core", "services"],
+    prismaValues: true,
+    message: "lib/db imports only the domain core, lib/config, lib/log, lib/crypto and the Prisma client (AD-1).",
+  },
+  // Each cross-cutting service imports only itself and the domain core.
+  ...["config", "log", "crypto"].map((name) => ({
+    files: name === "crypto" ? ["lib/crypto.ts", "lib/crypto/**"] : [`lib/${name}/**`],
+    reaches: [name, "core"],
+    message: `lib/${name} imports only itself and the domain core (AD-1).`,
+  })),
+  {
+    files: ["components/**"],
+    reaches: ["components", "core"],
+    limits: componentLimits,
+    message: "Components import only components and the domain core's strings and formatters (AD-1).",
+  },
+];
+
+const tests = ["**/__tests__/**", "**/*.test.*"];
+
+// Shipped code that predates the plan: outside the layer and dynamic import checks until
+// the named story retires it (deferred-work.md lists the lines each story deletes).
+const layerExclusions = [
+  "app/(app)/accounts/**", // Epic 3 replaces the old screens (AD-5).
+  "app/(app)/dashboard/**", // Epic 3 replaces the old screens (AD-5).
+  "app/(app)/layout.tsx", // Epic 3 replaces the old screens (AD-5).
+  "app/(auth)/login/**", // Epic 3 replaces the old screens (AD-5).
+  "app/(auth)/setup-mfa/**", // Epic 3 replaces the old screens (AD-5).
+  "app/(auth)/verify-mfa/**", // Epic 3 replaces the old screens (AD-5).
+  "app/api/accounts/**", // Epic 3 retires the old JSON API with the old screens (AD-5).
+  "app/layout.tsx", // Epic 3 replaces the old screens (AD-5).
+  "components/atoms/**", // Epic 3: leaves with the old screens (AD-21).
+  "components/molecules/**", // Epic 3: leaves with the old screens (AD-21).
+  "components/ui/**", // Epic 3: leaves with the old screens (AD-21).
+  "components/layout/**", // Epic 3: leaves with the old screens (AD-21).
+  "app/api/auth/**", // Story 2.7 moves better-auth's server instance into lib/access.
+  "lib/db/accounts.ts", // Story 2.8 makes lib/validators command schemas.
+  "lib/db/transactions.ts", // Story 2.8 makes lib/validators command schemas.
+  "prisma/seed/admin.ts", // Story 2.14 splits the seed.
+];
+
+// One block per file pattern of each tree, each setting both rules' complete lists.
+const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], prismaValues: takesValues = false, message }) =>
+  files.map((file) => {
+    // The relative limits bind import() too.
+    const local = [...(singleFiles.includes(file) ? [sameFolder] : []), ...(file === "lib/connection/**" ? [connectionTools] : [])];
+    return {
+      name: `AD-1 tree ${file}`,
+      files: [file],
+      ignores: [...ignores, ...tests, ...layerExclusions],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              climbing,
+              ...local,
+              ...(takesValues ? [] : [prismaValues]),
+              restrict(`^@/(?!(?:${[...reaches.map((tree) => address[tree]), address.client].join("|")})(?:/|$))`, message),
+              ...limits,
+            ],
+          },
+        ],
+        "no-restricted-syntax": [
+          "error",
+          ...(moneyLayer.includes(file) ? [] : moneySelectors),
+          ...(takesValues ? [] : [prismaLoads]),
+          dynamicImport,
+          ...local.map(loads),
+        ],
+      },
+    };
+  }),
+);
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -23,26 +266,47 @@ const eslintConfig = defineConfig([
     // Owner-private material: git-ignored, never linted (see AGENTS.md).
     ".private/**",
   ]),
+  ...storybook.configs["flat/recommended"],
+  // no-restricted-syntax: money arithmetic (NFR-1, AD-13) and Prisma client values loaded
+  // through import() (AD-1), each block setting the complete list for its files.
   {
-    "rules": {
-      "no-restricted-syntax": [
-        'error',
-        {
-          selector: "BinaryExpression[operator='+'] > Identifier[name=/amount|balance|centavos/]",
-          message: 'Do not use + on monetary variables. Use money.add() from lib/money.ts',
-        },
-        {
-          selector: "BinaryExpression[operator='-'] > Identifier[name=/amount|balance|centavos/]",
-          message: 'Do not use - on monetary variables. Use money.subtract() from lib/money.ts',
-        },
-        {
-          selector: "BinaryExpression[operator='*'] > Identifier[name=/amount|balance|centavos/]",
-          message: 'Do not use * on monetary variables. Use money.multiply() from lib/money.ts',
-        },
-      ]
-    }
+    name: "money arithmetic and Prisma client loads",
+    ignores: moneyExempt,
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads] },
   },
-  ...storybook.configs["flat/recommended"]
+  {
+    name: "Prisma client loads in the money layer",
+    files: moneyExempt,
+    rules: { "no-restricted-syntax": ["error", prismaLoads] },
+  },
+  {
+    name: "money arithmetic in lib/db and lib/access",
+    files: prismaHolders,
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors] },
+  },
+  {
+    name: "Prisma client values (AD-1)",
+    ignores: prismaHolders,
+    rules: { "no-restricted-imports": ["error", { patterns: [prismaValues] }] },
+  },
+  ...treeBlocks,
+  {
+    name: "raw SQL (AD-1)",
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { property: "$queryRawUnsafe", message: rawSql },
+        { property: "$executeRawUnsafe", message: rawSql },
+        { object: "Prisma", property: "raw", message: rawSql },
+      ],
+    },
+  },
+  {
+    name: "module cycles (AD-1)",
+    files: modules.map((name) => `lib/${name}/**`),
+    ignores: ["lib/connection/tools/**", ...tests],
+    rules: { "import/no-cycle": ["error", { ignoreExternal: true, disableScc: true }] },
+  },
 ]);
 
 export default eslintConfig;

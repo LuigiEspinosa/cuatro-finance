@@ -1,0 +1,372 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ESLint } from "eslint";
+import { version as reactVersion } from "react";
+import { describe, expect, it } from "vitest";
+import { money } from "@/lib/money";
+
+// Resolved from this file, not the cwd, so the checks hold wherever vitest starts.
+const root = fileURLToPath(new URL("..", import.meta.url));
+const configFile = join(root, "eslint.config.mjs");
+
+// The custom messages of eslint.config.mjs.
+const moneyRule = "Money arithmetic belongs in lib/money (NFR-1)";
+const add = `${moneyRule}: add amounts with money.add() or money.sum().`;
+const subtract = `${moneyRule}: subtract amounts with money.subtract().`;
+const multiply = `${moneyRule}: multiply amounts with money.multiply() or money.percentage().`;
+const other = `${moneyRule}: divide, take a remainder of, raise or coerce amounts only there.`;
+const dynamic = "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).";
+const raw = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
+const prisma = "Only lib/db and lib/access import Prisma client values; use import type here (AD-1).";
+const climbing = "Import across folders with the @/ alias, never a climbing ../ path (AD-1).";
+const sameFolder = "A single-file tree imports other files with the @/ alias, never ./ (AD-1).";
+const entryCore = "Entry adapters take from lib/core only its errors, strings and dates (AD-1).";
+const entryMoney = "Entry adapters take only format* functions from lib/money; feature modules compute amounts (AD-1).";
+const componentCore = "Components take from lib/core only its strings and dates (AD-1).";
+const componentFormat = "Components take only format* functions from lib/money and lib/core/dates; data arrives as props (AD-1).";
+const repository = "A feature module uses another module's commands and queries, never its repository (AD-1).";
+const connectionTools = "lib/connection never imports its AI tools; the tools import the module (AD-1).";
+const screens = "Screens import only feature modules, components, the domain core, lib/config, lib/log and lib/crypto (AD-1).";
+const tools = "AI tools import only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).";
+const jobs = "Jobs import only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).";
+const seed = "prisma/ imports only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).";
+const modules = "Feature modules import only feature modules, the domain core, lib/db, lib/config, lib/log and lib/crypto (AD-1).";
+const core = "The domain core imports only lib/money and lib/core (AD-1).";
+const db = "lib/db imports only the domain core, lib/config, lib/log, lib/crypto and the Prisma client (AD-1).";
+const service = (name: string) => `lib/${name} imports only itself and the domain core (AD-1).`;
+const components = "Components import only components and the domain core's strings and formatters (AD-1).";
+const known = [
+  add, subtract, multiply, other, dynamic, raw, prisma, climbing, sameFolder, entryCore, entryMoney, componentCore,
+  componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
+  service("config"), service("log"), service("crypto"),
+];
+
+const syntax = (message: string) => `no-restricted-syntax ${message}`;
+const imports = (message: string) => `no-restricted-imports ${message}`;
+const rawCall = `no-restricted-properties ${raw}`;
+const rules = ["no-restricted-syntax", "no-restricted-imports", "import/no-cycle", "no-restricted-properties"];
+
+const eslint = new ESLint({ cwd: root });
+
+// The four rules' reports, each keyed by rule and the config's message it ends with. A
+// parse failure or any other report without a rule stays in, so the case fails.
+const reports = async (path: string, code: string) =>
+  (await eslint.lintText(code, { filePath: join(root, path) }))
+    .flatMap((result) => result.messages)
+    .filter((report) => report.fatal || report.ruleId === null || rules.includes(report.ruleId))
+    .map((report) => `${report.ruleId} ${known.find((text) => report.message.endsWith(text)) ?? report.message}`)
+    .sort();
+
+// Fictional snippets.
+const feeSum = "export const total = (fee: bigint, tax: bigint): bigint => fee + tax;";
+const prismaValue = 'import { PrismaClient } from "@/generated/prisma/client";\nexport const client = PrismaClient;';
+const rawQuery = 'declare const store: { $queryRawUnsafe(sql: string): Promise<unknown> };\nexport const rows = store.$queryRawUnsafe("select 1");';
+const importing = (source: string) => `import { thing } from "${source}";\nexport const value = thing;`;
+const loading = (source: string) => `export const load = () => import("${source}");`;
+
+type Case = { name: string; path: string; code: string; expected: string[] };
+
+// The checks every governed tree takes, with its own forbidden import and allowed snippet.
+const governed = (
+  path: string,
+  forbidden: string,
+  message: string,
+  allowed: string,
+  { moneyLayer = false, prismaValues = false } = {},
+): Case[] => [
+  { name: "money arithmetic", path, code: feeSum, expected: moneyLayer ? [] : [syntax(add)] },
+  { name: `import of ${forbidden}`, path, code: importing(forbidden), expected: [imports(message)] },
+  { name: "Prisma value import", path, code: prismaValue, expected: prismaValues ? [] : [imports(prisma)] },
+  { name: "raw query", path, code: rawQuery, expected: [rawCall] },
+  { name: "dynamic @/ import", path, code: loading("@/lib/config"), expected: [syntax(dynamic)] },
+  { name: "climbing import", path, code: importing("../shared"), expected: [imports(climbing)] },
+  { name: "allowed imports", path, code: allowed, expected: [] },
+];
+
+const trees: Case[] = [
+  ...governed(
+    "app/(app)/ledger/page.tsx",
+    "@/lib/db/ledger",
+    screens,
+    [
+      'import { listMovements } from "@/lib/ledger";',
+      'import { AmountCell } from "@/components/ledger/AmountCell";',
+      'import { formatCOP, type Money } from "@/lib/money";',
+      'import { NotFound } from "@/lib/core/errors";',
+      'import type { Rule } from "@/lib/core/rules";',
+      'import { config } from "@/lib/config";',
+      'import { Header } from "@/app/(app)/ledger/Header";',
+      'import type { Account } from "@/generated/prisma/client";',
+      'import { Row } from "./Row";',
+      'export const load = () => import("./Detail");',
+      "export const next = (count: number) => count + 1;",
+    ].join("\n"),
+  ),
+  ...governed("middleware.ts", "@/lib/db", screens, 'import { guard } from "@/lib/access";'),
+  ...governed("proxy.ts", "@/lib/utils", screens, 'import { guard } from "@/lib/access";'),
+  ...governed(
+    "app/mcp/route.ts",
+    "@/components/ledger/AmountCell",
+    tools,
+    'import { tools } from "@/lib/connection/tools";\nimport { session } from "@/lib/connection";\nimport { formatUSD } from "@/lib/money";',
+  ),
+  ...governed(
+    "lib/connection/tools/accounts.ts",
+    "@/app/(app)/ledger/page",
+    tools,
+    'import { openAccount } from "@/lib/accounts";\nimport { schema } from "@/app/mcp/schema";\nimport { log } from "@/lib/log";',
+  ),
+  ...governed("worker/jobs/rates.ts", "@/lib/db/rates", jobs, 'import { fetchRates } from "@/lib/rates";\nimport { log } from "@/lib/log";'),
+  ...governed(
+    "prisma/seed/categories.ts",
+    "@/lib/db",
+    seed,
+    'import { applySeed } from "@/lib/settings";\nimport { list } from "@/prisma/seed/list";',
+  ),
+  ...governed(
+    "lib/ledger/commands.ts",
+    "@/components/ledger/AmountCell",
+    modules,
+    [
+      'import { openAccount } from "@/lib/accounts";',
+      'import { runWrite } from "@/lib/db";',
+      'import { movements } from "@/lib/db/ledger";',
+      'import { money } from "@/lib/money";',
+      'import { compute } from "@/lib/core/compute";',
+      'import { encrypt } from "@/lib/crypto";',
+      'import { schema } from "./schema";',
+    ].join("\n"),
+  ),
+  ...governed("lib/connection/session.ts", "@/lib/connection/tools/accounts", modules, 'import { guard } from "@/lib/access";'),
+  ...governed("lib/access/guard.ts", "@/lib/utils", modules, 'import { db } from "@/lib/db";\nimport { config } from "@/lib/config";', {
+    prismaValues: true,
+  }),
+  ...governed("lib/core/dates.ts", "@/lib/config", core, 'import { money } from "@/lib/money";\nimport { calendar } from "./calendar";'),
+  ...governed("lib/money.ts", "@/lib/db", core, 'import { strings } from "@/lib/core/strings";', { moneyLayer: true }),
+  ...governed("lib/money/split.ts", "@/lib/log", core, 'import { round } from "./round";\nimport { strings } from "@/lib/core/strings";', {
+    moneyLayer: true,
+  }),
+  ...governed("lib/db.ts", "@/lib/ledger", db, 'import { config } from "@/lib/config";\nimport { money } from "@/lib/money";', {
+    prismaValues: true,
+  }),
+  ...governed("lib/db/ledger.ts", "@/lib/accounts", db, 'import { runWrite } from "@/lib/db";\nimport { log } from "@/lib/log";', {
+    prismaValues: true,
+  }),
+  ...governed("lib/config/index.ts", "@/lib/log", service("config"), 'import { NotFound } from "@/lib/core/errors";\nimport { schema } from "./schema";'),
+  ...governed("lib/log/index.ts", "@/lib/config", service("log"), 'import { formatDate } from "@/lib/core/dates";\nimport { sink } from "@/lib/log/sink";'),
+  ...governed("lib/crypto.ts", "@/lib/config", service("crypto"), 'import { money } from "@/lib/money";\nimport { cipher } from "@/lib/crypto/cipher";'),
+  ...governed("lib/crypto/cipher.ts", "@/lib/db", service("crypto"), 'import { key } from "./key";'),
+  ...governed(
+    "components/ledger/AmountCell.tsx",
+    "@/lib/ledger",
+    components,
+    [
+      'import { formatCOP } from "@/lib/money";',
+      'import { formatDate } from "@/lib/core/dates";',
+      'import { strings } from "@/lib/core/strings";',
+      'import type { Movement } from "@/lib/core/compute";',
+      'import { Badge } from "@/components/ledger/Badge";',
+    ].join("\n"),
+  ),
+];
+
+const limits: Case[] = [
+  { name: "a screen taking money's object", path: "app/(app)/ledger/page.tsx", code: 'import { money } from "@/lib/money";\nexport const value = money;', expected: [imports(entryMoney)] },
+  { name: "a screen taking a money namespace", path: "app/(app)/ledger/page.tsx", code: 'import * as m from "@/lib/money";\nexport const value = m;', expected: [imports(entryMoney)] },
+  { name: "a screen taking lib/core's rules", path: "app/(app)/ledger/page.tsx", code: importing("@/lib/core/rules"), expected: [imports(entryCore)] },
+  { name: "a job taking lib/core's rules", path: "worker/jobs/rates.ts", code: importing("@/lib/core/rules"), expected: [imports(entryCore)] },
+  { name: "a component taking money's object", path: "components/ledger/AmountCell.tsx", code: 'import { money } from "@/lib/money";\nexport const value = money;', expected: [imports(componentFormat)] },
+  { name: "a component taking a date helper", path: "components/ledger/AmountCell.tsx", code: importing("@/lib/core/dates"), expected: [imports(componentFormat)] },
+  { name: "a component taking lib/core's errors", path: "components/ledger/AmountCell.tsx", code: importing("@/lib/core/errors"), expected: [imports(componentCore)] },
+  { name: "a module taking another's repository file", path: "lib/ledger/commands.ts", code: importing("@/lib/db/accounts"), expected: [imports(repository)] },
+  { name: "a module taking another's repository folder", path: "lib/ledger/commands.ts", code: importing("@/lib/db/accounts/queries"), expected: [imports(repository)] },
+  { name: "a module taking another's repository by extension", path: "lib/ledger/commands.ts", code: importing("@/lib/db/accounts.js"), expected: [imports(repository)] },
+  { name: "a screen taking a repository's type", path: "app/(app)/ledger/page.tsx", code: 'import type { Row } from "@/lib/db/ledger";\nexport type Line = Row;', expected: [imports(screens)] },
+  { name: "lib/connection taking its tools", path: "lib/connection/session.ts", code: importing("./tools/accounts"), expected: [imports(connectionTools)] },
+  { name: "lib/connection taking its tools through ././", path: "lib/connection/session.ts", code: importing("././tools/accounts"), expected: [imports(connectionTools)] },
+  { name: "lib/connection loading its tools", path: "lib/connection/session.ts", code: loading("./tools/accounts"), expected: [syntax(connectionTools)] },
+  { name: "lib/money.ts taking a sibling", path: "lib/money.ts", code: importing("./money/split"), expected: [imports(sameFolder)] },
+  { name: "lib/db.ts taking a sibling", path: "lib/db.ts", code: importing("./db/ledger"), expected: [imports(sameFolder)] },
+  { name: "lib/crypto.ts taking a sibling", path: "lib/crypto.ts", code: importing("./utils"), expected: [imports(sameFolder)] },
+  { name: "middleware.ts taking a root path", path: "middleware.ts", code: importing("./lib/db/ledger"), expected: [imports(sameFolder)] },
+  { name: "proxy.ts taking a root path", path: "proxy.ts", code: importing("./lib/utils"), expected: [imports(sameFolder)] },
+  { name: "a climbing path behind ./", path: "lib/ledger/commands.ts", code: importing("./../accounts"), expected: [imports(climbing)] },
+  { name: "a computed dynamic import", path: "lib/ledger/commands.ts", code: "export const load = (name: string) => import(`./${name}`);", expected: [syntax(dynamic)] },
+  { name: "a dynamic climbing import", path: "lib/money/split.ts", code: loading("../db"), expected: [syntax(dynamic)] },
+  { name: "a dynamic climbing import behind ./", path: "lib/ledger/commands.ts", code: loading("./../db"), expected: [syntax(dynamic)] },
+  { name: "lib/money.ts loading a sibling", path: "lib/money.ts", code: loading("./money/split"), expected: [syntax(sameFolder)] },
+  { name: "lib/db.ts loading a sibling", path: "lib/db.ts", code: loading("./db"), expected: [syntax(sameFolder)] },
+  { name: "middleware.ts loading a root path", path: "middleware.ts", code: loading("./lib/db"), expected: [syntax(sameFolder)] },
+  { name: "proxy.ts loading a root path", path: "proxy.ts", code: loading("./lib/utils"), expected: [syntax(sameFolder)] },
+  { name: "a dynamic ./ import in a folder tree", path: "lib/money/split.ts", code: loading("./round"), expected: [] },
+  { name: "a dynamic package import", path: "lib/ledger/commands.ts", code: loading("decimal.js"), expected: [] },
+  { name: "a screen loading @prisma/client", path: "app/(app)/ledger/page.tsx", code: loading("@prisma/client"), expected: [syntax(prisma)] },
+  { name: "lib/db loading the Prisma client", path: "lib/db/ledger.ts", code: loading("@/generated/prisma/client"), expected: [syntax(dynamic)] },
+  { name: "lib/access loading @prisma/client", path: "lib/access/guard.ts", code: loading("@prisma/client"), expected: [] },
+  { name: "a raw executeRawUnsafe", path: "lib/db/ledger.ts", code: 'declare const store: { $executeRawUnsafe(sql: string): Promise<number> };\nexport const done = store.$executeRawUnsafe("select 1");', expected: [rawCall] },
+  { name: "Prisma.raw", path: "lib/db/ledger.ts", code: 'import { Prisma } from "@/generated/prisma/client";\nexport const fragment = Prisma.raw("1");', expected: [rawCall] },
+  { name: "a Prisma value from @prisma/client", path: "lib/ledger/commands.ts", code: 'import { Prisma } from "@prisma/client";\nexport const sql = Prisma.sql;', expected: [imports(prisma)] },
+  { name: "a Prisma type from @prisma/client", path: "lib/ledger/commands.ts", code: 'import type { Prisma } from "@prisma/client";\nexport type Sql = Prisma.Sql;', expected: [] },
+];
+
+// Files outside the governed trees keep only the money and Prisma value rules, and raw SQL.
+const outside: Case[] = [
+  { name: "an old lib file importing anything", path: "lib/utils.ts", code: 'import { list } from "@/lib/db/accounts";\nimport { a } from "../prisma/seed/admin";\nexport const load = () => import("@/lib/auth");', expected: [] },
+  { name: "an old lib file with money arithmetic", path: "lib/utils.ts", code: feeSum, expected: [syntax(add)] },
+  { name: "an old lib file with a Prisma value", path: "lib/utils.ts", code: prismaValue, expected: [imports(prisma)] },
+  { name: "an old lib file with a raw query", path: "lib/utils.ts", code: rawQuery, expected: [rawCall] },
+  { name: "a module test importing anything", path: "lib/ledger/__tests__/commands.test.ts", code: 'import { a } from "../commands";\nimport { b } from "@/lib/db/accounts";\nexport const load = () => import("@/lib/db");', expected: [] },
+  { name: "a module test with money arithmetic", path: "lib/ledger/__tests__/commands.test.ts", code: feeSum, expected: [syntax(add)] },
+  { name: "a module test with a Prisma value", path: "lib/ledger/__tests__/commands.test.ts", code: prismaValue, expected: [imports(prisma)] },
+  { name: "a module test with a relative Prisma value", path: "lib/ledger/__tests__/commands.test.ts", code: importing("../../../generated/prisma/client"), expected: [imports(prisma)] },
+  { name: "a module test loading the Prisma client", path: "lib/ledger/__tests__/commands.test.ts", code: loading("@/generated/prisma/client"), expected: [syntax(prisma)] },
+  { name: "a module .mts test importing anything", path: "lib/ledger/commands.test.mts", code: importing("../accounts/queries"), expected: [] },
+  { name: "a money layer test with money arithmetic", path: "lib/money/__tests__/split.test.ts", code: feeSum, expected: [] },
+  { name: "a money layer test loading the Prisma client", path: "lib/money/__tests__/split.test.ts", code: loading("@prisma/client"), expected: [syntax(prisma)] },
+  { name: "a lib/db test with a Prisma value", path: "lib/db/__tests__/ledger.int.test.ts", code: prismaValue, expected: [] },
+  { name: "a lib/db test loading the Prisma client", path: "lib/db/__tests__/ledger.int.test.ts", code: loading("@/generated/prisma/client"), expected: [] },
+  { name: "a lib/db test with money arithmetic", path: "lib/db/__tests__/ledger.int.test.ts", code: feeSum, expected: [syntax(add)] },
+  { name: "a lib/access test loading the Prisma client", path: "lib/access/__tests__/guard.test.ts", code: loading("@/generated/prisma/client"), expected: [] },
+  { name: "a config file importing anything", path: "vitest.config.ts", code: 'import { db } from "./lib/db";\nimport { a } from "@/lib/db/accounts";', expected: [] },
+  { name: "a config file with money arithmetic", path: "vitest.config.ts", code: feeSum, expected: [syntax(add)] },
+  { name: "a config file with a Prisma value", path: "vitest.config.ts", code: prismaValue, expected: [imports(prisma)] },
+  { name: "a config file with a relative Prisma value", path: "vitest.config.ts", code: importing("./generated/prisma/client"), expected: [imports(prisma)] },
+  { name: "a config file loading the Prisma client", path: "vitest.config.ts", code: loading("./generated/prisma/client"), expected: [syntax(prisma)] },
+  { name: "an old lib file loading the Prisma client", path: "lib/utils.ts", code: loading("@/generated/prisma/client"), expected: [syntax(prisma)] },
+  { name: "a Storybook file with money arithmetic", path: ".storybook/preview.tsx", code: feeSum, expected: [syntax(add)] },
+  { name: "a Storybook file with a Prisma value", path: ".storybook/preview.tsx", code: prismaValue, expected: [imports(prisma)] },
+  { name: "an excluded old screen importing a repository", path: "app/(app)/accounts/page.tsx", code: importing("@/lib/db/accounts"), expected: [] },
+  { name: "an excluded old screen with money arithmetic", path: "app/(app)/accounts/page.tsx", code: feeSum, expected: [syntax(add)] },
+  { name: "an excluded old screen with a Prisma value", path: "app/(app)/accounts/page.tsx", code: prismaValue, expected: [imports(prisma)] },
+  { name: "the excluded currency display with money arithmetic", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: feeSum, expected: [] },
+];
+
+// Each money operand form, and names that only contain a money word.
+const operands = [
+  "declare const tx: { amount_centavos: bigint };",
+  "declare const row: Record<string, bigint>;",
+  "declare let totalBalance: bigint;",
+  "declare const amounts: bigint[];",
+  "declare const statement: { payments: bigint[] };",
+  "declare const unitPrice: number;",
+  "declare const MAX_FEE: number;",
+  "declare const PrincipalDue: bigint;",
+  "declare const quantities: number[];",
+  "declare const fxRate: number, unitCost: number, costs: number, quantity: number, centavos: bigint;",
+  "declare const rateLimitMs: number, paymentCount: number;",
+  "declare let fee: number;",
+  "declare const accurate: number, feed: number, coffee: number, ratelimit: number;",
+  "export const forms = () => [",
+  "  fxRate * 2,",
+  "  unitCost + 1,",
+  "  costs - 1,",
+  "  quantity * 2,",
+  "  centavos + 1n,",
+  "  (fee /= 2),",
+  "  (fee %= 2),",
+  "  (fee **= 2),",
+  "  rateLimitMs * 2,",
+  "  paymentCount + 1,",
+  "  tx!.amount_centavos + 1n,",
+  "  tx?.amount_centavos - 1n,",
+  '  row["fee"] * 2n,',
+  "  (totalBalance += 1n),",
+  "  amounts[0]! / 2n,",
+  "  statement.payments[1] % 2n,",
+  "  (unitPrice as number) ** 2,",
+  "  (MAX_FEE satisfies number) - 1,",
+  "  <number>unitPrice * 3,",
+  "  -PrincipalDue,",
+  "  +unitPrice,",
+  "  totalBalance--,",
+  "  quantities[2] + 1,",
+  "  (totalBalance -= 1n),",
+  "  (totalBalance *= 2n),",
+  "  totalBalance++,",
+  "  amounts.length - 1,",
+  "  accurate + feed + coffee + ratelimit,",
+  "  totalBalance > 0n,",
+  "];",
+].join("\n");
+
+describe("lint rules", { timeout: 60_000 }, () => {
+  it.each([...trees, ...limits, ...outside])("$path: $name", async ({ path, code, expected }) => {
+    expect(await reports(path, code)).toEqual([...expected].sort());
+  });
+
+  it("refuses every money operand form and only whole money words", async () => {
+    expect(await reports("lib/ledger/totals.ts", operands)).toEqual(
+      [
+        ...Array(7).fill(syntax(add)),
+        ...Array(6).fill(syntax(subtract)),
+        ...Array(6).fill(syntax(multiply)),
+        ...Array(7).fill(syntax(other)),
+      ].sort(),
+    );
+  });
+
+  it("names in its messages only functions today's money export has", () => {
+    const named = [...readFileSync(configFile, "utf8").matchAll(/money\.(\w+)\(\)/g)].map((match) => match[1] as keyof typeof money);
+    expect(named.length).toBeGreaterThan(0);
+    for (const name of named) expect(typeof money[name], name).toBe("function");
+  });
+
+  it("refuses a cycle between feature modules and none inside lib/core", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lint-cycle-"));
+    try {
+      const files = {
+        "tsconfig.json": JSON.stringify({ compilerOptions: { paths: { "@/*": ["./*"] } }, include: ["**/*.ts"] }),
+        "lib/planning/index.ts": 'import { forecast } from "@/lib/compute";\nexport const plan = () => forecast;',
+        "lib/compute/index.ts": 'import { plan } from "@/lib/planning";\nexport const forecast = () => plan;',
+        "lib/accounts/index.ts":'import { ledgerName } from "../ledger";\nexport const accountName = "Cuenta de ahorros";\nexport const names = () => [accountName, ledgerName];',
+        "lib/ledger/index.ts": 'import { accountName } from "../accounts";\nexport const ledgerName = "Movimientos";\nexport const owner = () => accountName;',
+        "lib/review/index.ts": 'import type { Undo } from "../undo";\nexport type Review = { undo?: Undo };',
+        "lib/undo/index.ts": 'import type { Review } from "../review";\nexport type Undo = { review?: Review };',
+        "lib/core/a.ts": 'import { b } from "./b";\nexport const a = () => b;',
+        "lib/core/b.ts": 'import { a } from "./a";\nexport const b = () => a;',
+      };
+      for (const [path, code] of Object.entries(files)) {
+        mkdirSync(dirname(join(dir, path)), { recursive: true });
+        writeFileSync(join(dir, path), code);
+      }
+      // Outside the repository no plugin finds React or the app folder on its own, and the
+      // TypeScript resolver reads the tsconfig in the process's cwd unless pointed at one.
+      const { settings } = (await eslint.calculateConfigForFile(join(root, "lib/ledger/index.ts"))) as {
+        settings: Record<string, Record<string, unknown>>;
+      };
+      const resolver = Object.keys(settings["import/resolver"] ?? {}).find((key) => key.includes("eslint-import-resolver-typescript"));
+      expect(resolver).toBeDefined();
+      const fixture = new ESLint({
+        cwd: dir,
+        overrideConfigFile: configFile,
+        overrideConfig: {
+          settings: {
+            react: { version: reactVersion },
+            next: { rootDir: root },
+            "import/resolver": { [resolver!]: { alwaysTryTypes: true, project: join(dir, "tsconfig.json") } },
+          },
+        },
+      });
+      const cycles = Object.fromEntries(
+        (await fixture.lintFiles(["lib/**/*.ts"])).map((result) => [
+          relative(dir, result.filePath).split(sep).join("/"),
+          result.messages.filter((report) => report.ruleId === "import/no-cycle").length,
+        ]),
+      );
+      expect(cycles).toEqual({
+        "lib/planning/index.ts": 1,
+        "lib/compute/index.ts": 1,
+        "lib/accounts/index.ts": 1,
+        "lib/ledger/index.ts": 1,
+        "lib/review/index.ts": 0,
+        "lib/undo/index.ts": 0,
+        "lib/core/a.ts": 0,
+        "lib/core/b.ts": 0,
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
