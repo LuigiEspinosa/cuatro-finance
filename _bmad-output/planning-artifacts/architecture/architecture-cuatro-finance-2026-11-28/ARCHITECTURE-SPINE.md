@@ -383,7 +383,7 @@ flowchart TD
 
 | Concern | Convention |
 | --- | --- |
-| Naming: code | Identifiers and comments in English. `lib` files kebab-case. New components go to `components/<group>/<Name>.tsx`, the group being the one DESIGN.md's Components section gives the component (shell, page, money, data, controls, feedback, domain, charts); today's atomic folders, `components/ui`, and `*Modal.tsx` files are never extended and leave with their screens (AD-21). Next route files lowercase; route-local client components keep the ratified suffixes (`*Form.tsx`, `*Client.tsx`) |
+| Naming: code | Identifiers and comments in English. `lib` files kebab-case. New components go to `components/<group>/<Name>.tsx`, the group being the one DESIGN.md's Components section gives the component (shell, page, money, data, controls, feedback, domain, charts); today's atomic folders, `components/ui`, and `*Modal.tsx` files are never extended and leave with their screens (AD-21). Next route files lowercase; a page's server actions live in `actions.ts` beside it, the file NFR-10's coverage counts; route-local client components keep the ratified suffixes (`*Form.tsx`, `*Client.tsx`) |
 | Naming: data | Prisma models PascalCase; domain fields snake_case; money in minor units ends `_centavos`; business dates end `_date`, instants `_at`; every owned table has `owner_id`, the global reference tables excepted (AD-2); foreign keys `<entity>_id`; enum values upper snake case; better-auth owns its camelCase `auth_*` tables. Domain tables map to snake case plural names through `@@map`; AD-10's states, written `rate_pending`, `awaiting_amount`, and `awaiting_split` in the ADs, are the enum values `RATE_PENDING`, `AWAITING_AMOUNT`, and `AWAITING_SPLIT`; the domain account model is never named `Account`, which better-auth's model holds |
 | Naming: tools, jobs, errors | Tools per AD-18; job names and error codes snake_case (`fetch_trm`, `backup_database`, `not_found`) |
 | Ids | `cuid()` strings for domain rows; record ids appear in addresses; no sequence is exposed |
@@ -550,7 +550,7 @@ erDiagram
 ```text
 app/
   (auth)/             # iniciar-sesion, autorizar (consent)
-  (app)/              # every signed-in screen, one folder per address, server actions beside each page
+  (app)/              # every signed-in screen, one folder per address, server actions in `actions.ts` beside each page
   api/auth/[...all]/  # better-auth: sign-in, TOTP, OAuth endpoints and discovery
   .well-known/        # the two discovery documents, served by better-auth's handlers
   mcp/route.ts        # the MCP endpoint
