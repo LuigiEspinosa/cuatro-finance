@@ -51,6 +51,45 @@ const moneySelectors = [
   ),
 ];
 
+// AD-8: outside lib/db a business date (a name ending in _date) is a BusinessDate, never a
+// JavaScript Date. Reported: a new Date() as the value of such a property (named or string key),
+// assignment, declarator, default or class field, bare or inside one wrapper; such an identifier
+// or member (named or string key) anywhere inside the arguments of new Date() or a Date.*() call,
+// since no Date is built from a business date; a Date type in the annotation of such an
+// identifier, property signature or class field.
+const dateName = "/_date$/";
+const newDate = "NewExpression[callee.name='Date']";
+const dateHolder = `:matches(${[
+  `Property[computed=false][key.name=${dateName}]`,
+  `Property[key.value=${dateName}]`,
+  `AssignmentExpression[left.name=${dateName}]`,
+  `AssignmentExpression[left.computed=false][left.property.name=${dateName}]`,
+  `AssignmentExpression[left.computed=true][left.property.value=${dateName}]`,
+  `VariableDeclarator[id.name=${dateName}]`,
+  `AssignmentPattern[left.name=${dateName}]`,
+  `PropertyDefinition[computed=false][key.name=${dateName}]`,
+  `PropertyDefinition[key.value=${dateName}]`,
+].join(", ")})`;
+// A member's own property name is not a value: only the member is reported.
+const dateValue = `:matches(Identifier[name=${dateName}]:not(MemberExpression[computed=false] > Identifier.property), MemberExpression[computed=false][property.name=${dateName}], MemberExpression[computed=true][property.value=${dateName}])`;
+const dateTyped = `:matches(${[
+  `Identifier[name=${dateName}]`,
+  `TSPropertySignature[computed=false][key.name=${dateName}]`,
+  `TSPropertySignature[key.value=${dateName}]`,
+  `PropertyDefinition[computed=false][key.name=${dateName}]`,
+  `PropertyDefinition[key.value=${dateName}]`,
+].join(", ")})`;
+const dateRule = {
+  selector: `:matches(${[
+    `${dateHolder} > ${newDate}`,
+    `${dateHolder} > ${wrapper} > ${newDate}`,
+    `:matches(${newDate}, CallExpression[callee.object.name='Date']) ${dateValue}`,
+    `${dateTyped} > TSTypeAnnotation TSTypeReference[typeName.name='Date']`,
+  ].join(", ")})`,
+  message: "Outside lib/db a *_date value is a BusinessDate from lib/core/dates, never a JavaScript Date (AD-8).",
+};
+const dateColumns = ["lib/db.ts", "lib/db/**"];
+
 // AD-1: no-restricted-imports never sees import(), so governed trees load that way only a
 // package or a path inside their own folder.
 const dynamicImport = {
@@ -71,7 +110,7 @@ const prismaValues = restrict(
   { allowTypeImports: true },
 );
 const prismaLoads = loads(prismaValues);
-const prismaHolders = ["lib/db.ts", "lib/db/**", "lib/access/**"];
+const prismaHolders = [...dateColumns, "lib/access/**"];
 const climbing = restrict("(?:^|/)\\.\\.(?:/|$)", "Import across folders with the @/ alias, never a climbing ../ path (AD-1).");
 // A single file's ./ reaches the old lib files and every other tree.
 const sameFolder = restrict("^\\.(?:/|$)", "A single-file tree imports other files with the @/ alias, never ./ (AD-1).");
@@ -240,6 +279,7 @@ const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], p
           "error",
           ...(moneyLayer.includes(file) ? [] : moneySelectors),
           ...(takesValues ? [] : [prismaLoads]),
+          ...(dateColumns.includes(file) ? [] : [dateRule]),
           dynamicImport,
           ...local.map(loads),
         ],
@@ -267,22 +307,28 @@ const eslintConfig = defineConfig([
     ".private/**",
   ]),
   ...storybook.configs["flat/recommended"],
-  // no-restricted-syntax: money arithmetic (NFR-1, AD-13) and Prisma client values loaded
-  // through import() (AD-1), each block setting the complete list for its files.
+  // no-restricted-syntax: money arithmetic (NFR-1, AD-13), Prisma client values loaded
+  // through import() (AD-1) and JavaScript dates on business dates (AD-8), each block setting
+  // the complete list for its files.
   {
-    name: "money arithmetic and Prisma client loads",
+    name: "money arithmetic, Prisma client loads and business dates",
     ignores: moneyExempt,
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, dateRule] },
   },
   {
-    name: "Prisma client loads in the money layer",
+    name: "Prisma client loads and business dates in the money layer",
     files: moneyExempt,
-    rules: { "no-restricted-syntax": ["error", prismaLoads] },
+    rules: { "no-restricted-syntax": ["error", prismaLoads, dateRule] },
   },
   {
-    name: "money arithmetic in lib/db and lib/access",
-    files: prismaHolders,
+    name: "money arithmetic in lib/db",
+    files: dateColumns,
     rules: { "no-restricted-syntax": ["error", ...moneySelectors] },
+  },
+  {
+    name: "money arithmetic and business dates in lib/access",
+    files: ["lib/access/**"],
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, dateRule] },
   },
   {
     name: "Prisma client values (AD-1)",

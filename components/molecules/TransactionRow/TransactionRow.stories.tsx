@@ -9,7 +9,7 @@ const meta: Meta<typeof TransactionRow> = {
 export default meta;
 type Story = StoryObj<typeof TransactionRow>;
 
-const base: Transaction = {
+const base: Omit<Transaction, "transaction_date"> = {
   id: "1",
   account_id: "a1",
   amount_centavos: -4500000n,
@@ -20,7 +20,6 @@ const base: Transaction = {
   merchant_name: null,
   category_id: null,
   type: "DEBIT",
-  transacted_at: new Date(),
   imported_at: new Date(),
   external_id: null,
   is_duplicate: false,

@@ -2,7 +2,7 @@ import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisp
 import type { Transaction } from "@/generated/prisma/client";
 
 interface TransactionRowProps {
-  transaction: Transaction;
+  transaction: Omit<Transaction, "transaction_date">;
 }
 
 export function TransactionRow({ transaction }: TransactionRowProps) {

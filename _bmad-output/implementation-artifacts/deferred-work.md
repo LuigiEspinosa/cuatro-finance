@@ -105,3 +105,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-lint-rules-for-money-arithmetic-and-module-boundaries.md`
   summary: Decide whether lint limits the database driver packages `pg` and `@prisma/adapter-pg` to `lib/db`, as it limits the Prisma client's values to `lib/db` and `lib/access` (AD-1).
   evidence: Both are installed, and AD-1 names only the Prisma client, so a value import of either outside `lib/db` draws no report today.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-bogota-dates-and-one-business-day-calendar.md`
+  summary: The old JSON API's transaction list pages by `transaction_date` with `lt`, so when a page ends partway through a date the rest of that date's rows never appear; the API that replaces it pages on a unique key such as (`transaction_date`, `id`).
+  evidence: The old form already wrote every entry of one day at that day's UTC midnight, so the skip predates Story 2.3, which only renames the cursor's column; no client in the repository reads `nextCursor`, and AD-5 retires the old API in Epic 3.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-bogota-dates-and-one-business-day-calendar.md`
+  summary: The old add-transaction form has no date input and defaults its date to the browser's UTC date, so after 19:00 in Bogotá it proposes the next day, and its Save button is `type="button"` with no handler, so the form never submits; Epic 3's entry form replaces it (FR-11).
+  evidence: `app/(app)/accounts/[id]/AddTransactionModal.tsx` L53 and L142; Story 2.3's spec rules the default date out of scope, and below the form the API, `lib/db` and the `DATE` column keep a posted Bogotá date (its int tests at 19:30 and 21:00).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-bogota-dates-and-one-business-day-calendar.md`
+  summary: Confirm that no deployed `DATABASE_URL` carries its own `options` parameter, since pg lets it replace the `-c TimeZone=UTC` that `lib/db.ts` sets (AD-8); if one may, merge the setting into the URL's options or check `current_setting('TimeZone')` at startup.
+  evidence: Unverified, medium if true: pg 8.20.0 lays the parsed URL's parameters over the explicit config, and adapter-pg reads and writes `timestamptz` correctly only in a UTC session; CI's URL has no `options`, and its int test asserts that the session zone's source is `client`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-bogota-dates-and-one-business-day-calendar.md`
+  summary: Add `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` after `prisma migrate deploy` in CI's integration job, so a migration that leaves the database apart from `schema.prisma` fails CI before Stories 2.5 and 2.6 reshape more tables.
+  evidence: Story 2.3 ran that drift check by hand on its throwaway database (exit 0, no difference), and its migration test checks the converted columns and the renamed index, but its run limited the `ci.yml` edit to the migration step.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-3-bogota-dates-and-one-business-day-calendar.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment

@@ -70,7 +70,7 @@ export function AddTransactionModal({
           currency: "COP",
           description: values.description,
           type: values.type,
-          transacted_at: new Date(values.transacted_at).toISOString(),
+          transaction_date: values.transacted_at,
           notes: values.notes || undefined,
         }),
       });

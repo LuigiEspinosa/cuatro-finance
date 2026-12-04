@@ -76,13 +76,13 @@ model BankAccount {
   belvo_account_id String?
   belvo_link_token String? // AES-256-GCM encrypted at rest
   sync_method      SyncMethod    @default(MANUAL)
-  last_synced_at   DateTime?
+  last_synced_at   DateTime?     @db.Timestamptz(3)
   is_afc           Boolean       @default(false) // AFC: Contributions tracked for Anual tax benefit
   is_uvr_mortgage  Boolean       @default(false) // Balance stored in UVR units
   uvr_balance      Decimal?      @db.Decimal(20, 6) // Displayed as both UVR and COP
   transactions     Transaction[]
-  created_at       DateTime      @default(now())
-  updated_at       DateTime      @updatedAt
+  created_at       DateTime      @default(now()) @db.Timestamptz(3)
+  updated_at       DateTime      @updatedAt @db.Timestamptz(3)
 
   @@index([userId])
   @@map("Account")
@@ -95,7 +95,7 @@ model Category {
   is_custom    Boolean       @default(false)
   transactions Transaction[]
   budgets      Budget[]
-  created_at   DateTime      @default(now())
+  created_at   DateTime      @default(now()) @db.Timestamptz(3)
 }
 
 model Transaction {
@@ -111,8 +111,8 @@ model Transaction {
   category_id         String?
   category            Category?       @relation(fields: [category_id], references: [id])
   type                TransactionType
-  transacted_at       DateTime
-  imported_at         DateTime        @default(now())
+  transaction_date    DateTime        @db.Date
+  imported_at         DateTime        @default(now()) @db.Timestamptz(3)
   external_id         String? // Belvo transaction ID or deterministic impoirt hash for dedup
   is_duplicate        Boolean         @default(false)
   is_subscription     Boolean         @default(false)
@@ -131,10 +131,10 @@ model Budget {
   period         BudgetPeriod @default(MONTHLY)
   limit_centavos BigInt
   alert_pct      Int // Alert fires when (spent / limit) >= alert_pct / 100
-  start_date     DateTime?
-  end_date       DateTime?
-  created_at     DateTime     @default(now())
-  updated_at     DateTime     @updatedAt
+  start_date     DateTime?    @db.Date
+  end_date       DateTime?    @db.Date
+  created_at     DateTime     @default(now()) @db.Timestamptz(3)
+  updated_at     DateTime     @updatedAt @db.Timestamptz(3)
 }
 
 model Debt {
@@ -150,8 +150,8 @@ model Debt {
   payment_due_day       Int
   is_uvr                Boolean  @default(false)
   credit_limit_centavos BigInt?
-  created_at            DateTime @default(now())
-  updated_at            DateTime @updatedAt
+  created_at            DateTime @default(now()) @db.Timestamptz(3)
+  updated_at            DateTime @updatedAt @db.Timestamptz(3)
 }
 
 model Investment {
@@ -163,38 +163,38 @@ model Investment {
   units             Decimal  @db.Decimal(20, 8) // High precision for fractional shares and crypto units
   avg_cost_centavos BigInt
   currency          Currency
-  created_at        DateTime @default(now())
-  updated_at        DateTime @updatedAt
+  created_at        DateTime @default(now()) @db.Timestamptz(3)
+  updated_at        DateTime @updatedAt @db.Timestamptz(3)
 }
 
 model FxRate {
-  id   String   @id @default(cuid())
-  from Currency
-  to   Currency
-  rate Decimal  @db.Decimal(20, 6)
-  date DateTime @default(now())
+  id        String   @id @default(cuid())
+  from      Currency
+  to        Currency
+  rate      Decimal  @db.Decimal(20, 6)
+  rate_date DateTime @db.Date
 
-  @@unique([from, to, date])
+  @@unique([from, to, rate_date])
 }
 
 model Subscription {
-  id              String        @id @default(cuid())
-  merchant_name   String
-  amount_centavos BigInt
-  currency        Currency      @default(COP)
-  frequency_days  Int
-  last_charged    DateTime
-  next_expected   DateTime
-  is_flagged      Boolean       @default(false)
-  transactions    Transaction[]
-  created_at      DateTime      @default(now())
-  updated_at      DateTime      @updatedAt
+  id                 String        @id @default(cuid())
+  merchant_name      String
+  amount_centavos    BigInt
+  currency           Currency      @default(COP)
+  frequency_days     Int
+  last_charged_date  DateTime      @db.Date
+  next_expected_date DateTime      @db.Date
+  is_flagged         Boolean       @default(false)
+  transactions       Transaction[]
+  created_at         DateTime      @default(now()) @db.Timestamptz(3)
+  updated_at         DateTime      @updatedAt @db.Timestamptz(3)
 }
 
 // Pre-computed 90-day forecast - rebuilt by cashflow-recalc BullMQ job
 model CashFlowPoint {
   id                         String   @id @default(cuid())
-  date                       DateTime
+  point_date                 DateTime @db.Date
   projected_balance_centavos BigInt
   scheduled_income           BigInt   @default(0)
   scheduled_expenses         BigInt   @default(0)
@@ -203,7 +203,7 @@ model CashFlowPoint {
   // medium = 3-month avg.
   // low = irregular extrapolated from anual average
   confidence String   @default("medium")
-  created_at DateTime @default(now())
+  created_at DateTime @default(now()) @db.Timestamptz(3)
 }
 
 model User {

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { findAccount } from "@/lib/db/accounts";
 import { listTransactions } from "@/lib/db/transactions";
-import { groupByDate } from "@/lib/utils/group-by-date";
+import { bogotaDate, groupByDate } from "@/lib/core/dates";
 import { AccountBadge } from "@/components/atoms/AccountBadge/AccountBadge";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";
 import { AccountDetailClient } from "./AccountDetailClient";
@@ -27,7 +27,7 @@ export default async function AccountDetailPage({ params }: Params) {
   }
 
   const transactions = await listTransactions(id, { limit: 50 });
-  const groups = groupByDate(transactions);
+  const groups = groupByDate(transactions, bogotaDate(new Date()));
 
   return (
     <div className="space-y-6">

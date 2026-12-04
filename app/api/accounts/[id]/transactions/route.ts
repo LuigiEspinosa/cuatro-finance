@@ -20,7 +20,7 @@ export async function GET(request: NextRequest, { params }: Params) {
     const transactions = await listTransactions(id, { limit, cursor });
     const nextCursor =
       transactions.length === limit
-        ? transactions[transactions.length - 1]?.transacted_at.toISOString()
+        ? transactions[transactions.length - 1]?.transaction_date
         : null;
     return NextResponse.json({ transactions, nextCursor });
   } catch (err) {

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { BankAccount } from "@/generated/prisma/client";
-import type { TransactionGroup } from "@/lib/utils/group-by-date";
+import type { DateGroup } from "@/lib/core/dates";
+import type { Transaction } from "@/lib/db/transactions";
 import { TransactionRow } from "@/components/molecules/TransactionRow/TransactionRow";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { EditAccountModal } from "./EditAccountModal";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/button";
 
 interface AccountDetailClientProps {
   account: BankAccount;
-  groups: TransactionGroup[];
+  groups: DateGroup<Transaction>[];
 }
 
 export function AccountDetailClient({

@@ -26,7 +26,10 @@ export default defineConfig({
     },
     projects: [
       { extends: true, test: { name: "unit", exclude: ["**/*.int.test.ts"] } },
-      { extends: true, test: { name: "int", include: ["**/*.int.test.ts"] } },
+      {
+        extends: true,
+        test: { name: "int", include: ["**/*.int.test.ts"], globalSetup: ["__tests__/throwaway-database.ts"] },
+      },
     ],
     coverage: {
       provider: "v8",

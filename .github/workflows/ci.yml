@@ -40,6 +40,8 @@ jobs:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: ci
           POSTGRES_DB: ci
+          # AD-8: a non-UTC server zone, so a session that is not set to UTC fails the zone test.
+          TZ: America/Bogota
         ports:
           - 5432:5432
         options: --health-cmd "pg_isready -U ci -d ci" --health-interval 5s --health-timeout 5s --health-retries 10
@@ -55,6 +57,7 @@ jobs:
           node-version-file: package.json
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma migrate deploy
       - run: pnpm test:int
 
   secret-scan:

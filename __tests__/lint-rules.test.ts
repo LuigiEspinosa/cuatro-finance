@@ -37,10 +37,11 @@ const core = "The domain core imports only lib/money and lib/core (AD-1).";
 const db = "lib/db imports only the domain core, lib/config, lib/log, lib/crypto and the Prisma client (AD-1).";
 const service = (name: string) => `lib/${name} imports only itself and the domain core (AD-1).`;
 const components = "Components import only components and the domain core's strings and formatters (AD-1).";
+const date = "Outside lib/db a *_date value is a BusinessDate from lib/core/dates, never a JavaScript Date (AD-8).";
 const known = [
   add, subtract, multiply, other, dynamic, raw, prisma, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
-  service("config"), service("log"), service("crypto"),
+  service("config"), service("log"), service("crypto"), date,
 ];
 
 const syntax = (message: string) => `no-restricted-syntax ${message}`;
@@ -65,6 +66,7 @@ const prismaValue = 'import { PrismaClient } from "@/generated/prisma/client";\n
 const rawQuery = 'declare const store: { $queryRawUnsafe(sql: string): Promise<unknown> };\nexport const rows = store.$queryRawUnsafe("select 1");';
 const importing = (source: string) => `import { thing } from "${source}";\nexport const value = thing;`;
 const loading = (source: string) => `export const load = () => import("${source}");`;
+const dateValue = "export const row = { transaction_date: new Date() };";
 
 type Case = { name: string; path: string; code: string; expected: string[] };
 
@@ -74,9 +76,10 @@ const governed = (
   forbidden: string,
   message: string,
   allowed: string,
-  { moneyLayer = false, prismaValues = false } = {},
+  { moneyLayer = false, prismaValues = false, dateColumns = false } = {},
 ): Case[] => [
   { name: "money arithmetic", path, code: feeSum, expected: moneyLayer ? [] : [syntax(add)] },
+  { name: "a Date on a *_date value", path, code: dateValue, expected: dateColumns ? [] : [syntax(date)] },
   { name: `import of ${forbidden}`, path, code: importing(forbidden), expected: [imports(message)] },
   { name: "Prisma value import", path, code: prismaValue, expected: prismaValues ? [] : [imports(prisma)] },
   { name: "raw query", path, code: rawQuery, expected: [rawCall] },
@@ -150,9 +153,11 @@ const trees: Case[] = [
   }),
   ...governed("lib/db.ts", "@/lib/ledger", db, 'import { config } from "@/lib/config";\nimport { money } from "@/lib/money";', {
     prismaValues: true,
+    dateColumns: true,
   }),
   ...governed("lib/db/ledger.ts", "@/lib/accounts", db, 'import { runWrite } from "@/lib/db";\nimport { log } from "@/lib/log";', {
     prismaValues: true,
+    dateColumns: true,
   }),
   ...governed("lib/config/index.ts", "@/lib/log", service("config"), 'import { NotFound } from "@/lib/core/errors";\nimport { schema } from "./schema";'),
   ...governed("lib/log/index.ts", "@/lib/config", service("log"), 'import { formatDate } from "@/lib/core/dates";\nimport { sink } from "@/lib/log/sink";'),
@@ -211,8 +216,18 @@ const limits: Case[] = [
   { name: "a Prisma type from @prisma/client", path: "lib/ledger/commands.ts", code: 'import type { Prisma } from "@prisma/client";\nexport type Sql = Prisma.Sql;', expected: [] },
 ];
 
-// Files outside the governed trees keep only the money and Prisma value rules, and raw SQL.
+// Files outside the governed trees keep only the money, Prisma value and business date rules, and raw SQL.
 const outside: Case[] = [
+  { name: "an old lib file with a Date on a *_date value", path: "lib/utils.ts", code: dateValue, expected: [syntax(date)] },
+  { name: "a module test with a Date on a *_date value", path: "lib/ledger/__tests__/commands.test.ts", code: dateValue, expected: [syntax(date)] },
+  { name: "a money layer test with a Date on a *_date value", path: "lib/money/__tests__/split.test.ts", code: dateValue, expected: [syntax(date)] },
+  { name: "a lib/db test with a Date on a *_date value", path: "lib/db/__tests__/ledger.int.test.ts", code: dateValue, expected: [] },
+  { name: "an excluded repository with a Date on a *_date value", path: "lib/db/transactions.ts", code: dateValue, expected: [] },
+  { name: "a lib/access test with a Date on a *_date value", path: "lib/access/__tests__/guard.test.ts", code: dateValue, expected: [syntax(date)] },
+  { name: "a config file with a Date on a *_date value", path: "vitest.config.ts", code: dateValue, expected: [syntax(date)] },
+  { name: "a Storybook file with a Date on a *_date value", path: ".storybook/preview.tsx", code: dateValue, expected: [syntax(date)] },
+  { name: "an excluded old screen with a Date on a *_date value", path: "app/(app)/accounts/page.tsx", code: dateValue, expected: [syntax(date)] },
+  { name: "the excluded currency display with a Date on a *_date value", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: dateValue, expected: [syntax(date)] },
   { name: "an old lib file importing anything", path: "lib/utils.ts", code: 'import { list } from "@/lib/db/accounts";\nimport { a } from "../prisma/seed/admin";\nexport const load = () => import("@/lib/auth");', expected: [] },
   { name: "an old lib file with money arithmetic", path: "lib/utils.ts", code: feeSum, expected: [syntax(add)] },
   { name: "an old lib file with a Prisma value", path: "lib/utils.ts", code: prismaValue, expected: [imports(prisma)] },
@@ -291,6 +306,53 @@ const operands = [
   "];",
 ].join("\n");
 
+// Each business date form (32 reports), then names and values that only look like one.
+const dateForms = [
+  "declare const tx: { transaction_date: string; created_at: string };",
+  "declare const row: Record<string, string>;",
+  "declare const record: Record<string, unknown>;",
+  "declare let start_date: unknown;",
+  "declare const statementDate: string, mandate: string, key_date: string;",
+  "export const forms = () => [",
+  "  { transaction_date: new Date() },",
+  '  { "rate_date": new Date(0) },',
+  "  { point_date: new Date() as Date },",
+  "  (start_date = new Date()),",
+  "  (record.end_date = new Date()),",
+  '  (record["due_date"] = new Date()),',
+  "  (issue_date = new Date()) => issue_date,",
+  "  new Date(tx.transaction_date),",
+  '  new Date(row["posted_date"]),',
+  "  new Date(start_date),",
+  "  Date.parse(tx.transaction_date),",
+  "  new Date(`${tx.transaction_date}T00:00:00.000Z`),",
+  "  new Date(tx?.transaction_date),",
+  "  new Date(tx.transaction_date!),",
+  "  new Date(tx.transaction_date as string),",
+  '  new Date(tx.transaction_date + "T05:00:00Z"),',
+  "  new Date(String(tx.transaction_date)),",
+  "  Date.parse(tx?.transaction_date),",
+  "  Date.parse(tx.transaction_date!),",
+  "  Date.parse(tx.transaction_date as string),",
+  '  Date.parse(tx.transaction_date + "T05:00:00Z"),',
+  "  Date.parse(String(tx.transaction_date)),",
+  "  (booking_date: Date) => booking_date,",
+  "];",
+  "const cut_date = new Date();",
+  "const value_date = new Date() satisfies Date;",
+  "let settle_date: Date | null = null;",
+  'export type Row = { posted_date: Date; "paid_date": Date[] };',
+  'export class Statement { close_date = new Date(); "open_date" = new Date(); cut_off_date!: Date; "billing_date"?: Date; }',
+  "export const kept = [cut_date, value_date, settle_date];",
+  "export const instants = { created_at: new Date(), statementDate: new Date(), mandate: new Date(), update: new Date(), date: new Date() };",
+  'export const text = { transaction_date: "2026-03-10", [key_date]: new Date() };',
+  "export const due_dates = [new Date()];",
+  'record.end_date = "2026-03-10";',
+  "export const reads = [new Date(tx.created_at), new Date(statementDate), new Date(`${mandate}T00:00:00.000Z`), String(tx.transaction_date), Date.now(), new Date(0), new Date(String(tx.created_at)), Date.parse(`${statementDate}Z`)];",
+  "export const typed = (booking: Date, posted_at: Date, entry_date: string) => [booking, posted_at, entry_date];",
+  "export type Typed = { posted_date: string; dated: Date; due_dates: Date[] };",
+].join("\n");
+
 describe("lint rules", { timeout: 60_000 }, () => {
   it.each([...trees, ...limits, ...outside])("$path: $name", async ({ path, code, expected }) => {
     expect(await reports(path, code)).toEqual([...expected].sort());
@@ -305,6 +367,10 @@ describe("lint rules", { timeout: 60_000 }, () => {
         ...Array(7).fill(syntax(other)),
       ].sort(),
     );
+  });
+
+  it("refuses every business date form and only *_date names", async () => {
+    expect(await reports("lib/ledger/dates.ts", dateForms)).toEqual(Array(32).fill(syntax(date)));
   });
 
   it("names in its messages only functions today's money export has", () => {
