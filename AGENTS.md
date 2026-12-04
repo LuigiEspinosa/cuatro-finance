@@ -21,7 +21,7 @@ Personal finance app for Colombia. One owner, public repository. Next.js 16 (App
 
 ## Running and verifying
 
-- GitHub Actions (`.github/workflows/ci.yml`) checks every push to `main`; still run its gates before pushing a code change: `pnpm typecheck`, `pnpm test:coverage` and `pnpm lint --max-warnings 5`. `pnpm test` and `pnpm test:coverage` skip `*.int.test.ts`, which `pnpm test:int` runs against the database in `DATABASE_URL`.
+- GitHub Actions (`.github/workflows/ci.yml`) checks every push to `main`; still run its gates before pushing a code change: `pnpm typecheck`, `pnpm test:coverage` and `pnpm lint --max-warnings 5`. `pnpm test` and `pnpm test:coverage` skip `*.int.test.ts`, which `pnpm test:int` runs against the database in `DATABASE_URL` after `pnpm exec prisma migrate deploy` there. That database must be a throwaway one, such as a `docker run --rm` Postgres container: the int tests write rows, and they refuse a database that holds an owner.
 - `pnpm lint` exits 0 on warnings, but NFR-10 allows none beyond those the owner accepted (listed in `deferred-work.md`): treat any new warning as a failure.
 - CI's `build` job installs from a clean checkout with the frozen lockfile and builds on every push, outside the pre-push checks. Judge a build by its exit code: it logs errors while collecting page data and still exits 0.
 - A story is done only once its push's CI run passes: find the run with `gh run list --branch main --limit 1` and wait on it with `gh run watch <id> --exit-status`. If a run fails, fix `main` with a new commit.
