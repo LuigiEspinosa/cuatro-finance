@@ -4,10 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { AccountBadge } from "@/components/atoms/AccountBadge/AccountBadge";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";
-import { money } from "@/lib/money";
+import { formatUVR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { BankAccount } from "@/generated/prisma/client";
-import Decimal from "decimal.js";
 
 interface AccountCardProps {
   account: BankAccount;
@@ -91,7 +90,7 @@ export function AccountCard({ account, onClick, href }: AccountCardProps) {
         />
         {account.is_uvr_mortgage && account.uvr_balance && (
           <p className="text-xs text-violet-400 mt-0.5">
-            {money.formatUVR(new Decimal(account.uvr_balance.toString()))}
+            {formatUVR(account.uvr_balance.toString())}
           </p>
         )}
       </div>

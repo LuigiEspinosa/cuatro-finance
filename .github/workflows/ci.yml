@@ -58,6 +58,9 @@ jobs:
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma migrate deploy
+      # Drift: compares the migrated database with what schema.prisma models. Prisma does not
+      # compare CHECK constraints; the int tests check those.
+      - run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
       - run: pnpm test:int
 
   secret-scan:

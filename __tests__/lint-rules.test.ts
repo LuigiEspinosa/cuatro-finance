@@ -1,11 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { version as reactVersion } from "react";
 import { describe, expect, it } from "vitest";
-import { money } from "@/lib/money";
+import * as money from "@/lib/money";
 
 // Resolved from this file, not the cwd, so the checks hold wherever vitest starts.
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -13,10 +13,13 @@ const configFile = join(root, "eslint.config.mjs");
 
 // The custom messages of eslint.config.mjs.
 const moneyRule = "Money arithmetic belongs in lib/money (NFR-1)";
-const add = `${moneyRule}: add amounts with money.add() or money.sum().`;
-const subtract = `${moneyRule}: subtract amounts with money.subtract().`;
-const multiply = `${moneyRule}: multiply amounts with money.multiply() or money.percentage().`;
-const other = `${moneyRule}: divide, take a remainder of, raise or coerce amounts only there.`;
+const add = `${moneyRule}: add amounts with add() or sum().`;
+const subtract = `${moneyRule}: subtract amounts with subtract().`;
+const multiply = `${moneyRule}: multiply amounts with multiply().`;
+const other = `${moneyRule}: divide amounts with split(), and take a remainder of, raise or coerce them only there.`;
+const coerce =
+  "No float holds money: parse amounts with parseAmount() and convert them with fromCentavos() or toCentavos(), never Number, parseFloat or parseInt (AD-13).";
+const driver = "Only lib/db imports values from pg and @prisma/adapter-pg; use import type here (AD-1).";
 const dynamic = "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).";
 const raw = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
 const prisma = "Only lib/db and lib/access import Prisma client values; use import type here (AD-1).";
@@ -39,7 +42,7 @@ const service = (name: string) => `lib/${name} imports only itself and the domai
 const components = "Components import only components and the domain core's strings and formatters (AD-1).";
 const date = "Outside lib/db a *_date value is a BusinessDate from lib/core/dates, never a JavaScript Date (AD-8).";
 const known = [
-  add, subtract, multiply, other, dynamic, raw, prisma, climbing, sameFolder, entryCore, entryMoney, componentCore,
+  add, subtract, multiply, other, coerce, dynamic, raw, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
   service("config"), service("log"), service("crypto"), date,
 ];
@@ -62,7 +65,10 @@ const reports = async (path: string, code: string) =>
 
 // Fictional snippets.
 const feeSum = "export const total = (fee: bigint, tax: bigint): bigint => fee + tax;";
+// Behind ??, so every tree also meets one of the operand's shells.
+const coercion = "export const shown = (balance?: bigint) => Number(balance ?? 0n);";
 const prismaValue = 'import { PrismaClient } from "@/generated/prisma/client";\nexport const client = PrismaClient;';
+const driverValue = 'import { Client } from "pg";\nexport const client = Client;';
 const rawQuery = 'declare const store: { $queryRawUnsafe(sql: string): Promise<unknown> };\nexport const rows = store.$queryRawUnsafe("select 1");';
 const importing = (source: string) => `import { thing } from "${source}";\nexport const value = thing;`;
 const loading = (source: string) => `export const load = () => import("${source}");`;
@@ -76,12 +82,15 @@ const governed = (
   forbidden: string,
   message: string,
   allowed: string,
-  { moneyLayer = false, prismaValues = false, dateColumns = false } = {},
+  { moneyLayer = false, prismaValues = false, driverValues = false, dateColumns = false } = {},
 ): Case[] => [
   { name: "money arithmetic", path, code: feeSum, expected: moneyLayer ? [] : [syntax(add)] },
+  { name: "money coercion", path, code: coercion, expected: moneyLayer ? [] : [syntax(coerce)] },
   { name: "a Date on a *_date value", path, code: dateValue, expected: dateColumns ? [] : [syntax(date)] },
   { name: `import of ${forbidden}`, path, code: importing(forbidden), expected: [imports(message)] },
   { name: "Prisma value import", path, code: prismaValue, expected: prismaValues ? [] : [imports(prisma)] },
+  { name: "pg value import", path, code: driverValue, expected: driverValues ? [] : [imports(driver)] },
+  { name: "pg load", path, code: loading("pg"), expected: driverValues ? [] : [syntax(driver)] },
   { name: "raw query", path, code: rawQuery, expected: [rawCall] },
   { name: "dynamic @/ import", path, code: loading("@/lib/config"), expected: [syntax(dynamic)] },
   { name: "climbing import", path, code: importing("../shared"), expected: [imports(climbing)] },
@@ -136,7 +145,7 @@ const trees: Case[] = [
       'import { openAccount } from "@/lib/accounts";',
       'import { runWrite } from "@/lib/db";',
       'import { movements } from "@/lib/db/ledger";',
-      'import { money } from "@/lib/money";',
+      'import { add } from "@/lib/money";',
       'import { compute } from "@/lib/core/compute";',
       'import { encrypt } from "@/lib/crypto";',
       'import { schema } from "./schema";',
@@ -146,22 +155,24 @@ const trees: Case[] = [
   ...governed("lib/access/guard.ts", "@/lib/utils", modules, 'import { db } from "@/lib/db";\nimport { config } from "@/lib/config";', {
     prismaValues: true,
   }),
-  ...governed("lib/core/dates.ts", "@/lib/config", core, 'import { money } from "@/lib/money";\nimport { calendar } from "./calendar";'),
+  ...governed("lib/core/dates.ts", "@/lib/config", core, 'import { split } from "@/lib/money";\nimport { calendar } from "./calendar";'),
   ...governed("lib/money.ts", "@/lib/db", core, 'import { strings } from "@/lib/core/strings";', { moneyLayer: true }),
   ...governed("lib/money/split.ts", "@/lib/log", core, 'import { round } from "./round";\nimport { strings } from "@/lib/core/strings";', {
     moneyLayer: true,
   }),
-  ...governed("lib/db.ts", "@/lib/ledger", db, 'import { config } from "@/lib/config";\nimport { money } from "@/lib/money";', {
+  ...governed("lib/db.ts", "@/lib/ledger", db, 'import { config } from "@/lib/config";\nimport { toCentavos } from "@/lib/money";', {
     prismaValues: true,
+    driverValues: true,
     dateColumns: true,
   }),
   ...governed("lib/db/ledger.ts", "@/lib/accounts", db, 'import { runWrite } from "@/lib/db";\nimport { log } from "@/lib/log";', {
     prismaValues: true,
+    driverValues: true,
     dateColumns: true,
   }),
   ...governed("lib/config/index.ts", "@/lib/log", service("config"), 'import { NotFound } from "@/lib/core/errors";\nimport { schema } from "./schema";'),
   ...governed("lib/log/index.ts", "@/lib/config", service("log"), 'import { formatDate } from "@/lib/core/dates";\nimport { sink } from "@/lib/log/sink";'),
-  ...governed("lib/crypto.ts", "@/lib/config", service("crypto"), 'import { money } from "@/lib/money";\nimport { cipher } from "@/lib/crypto/cipher";'),
+  ...governed("lib/crypto.ts", "@/lib/config", service("crypto"), 'import { Exact } from "@/lib/money";\nimport { cipher } from "@/lib/crypto/cipher";'),
   ...governed("lib/crypto/cipher.ts", "@/lib/db", service("crypto"), 'import { key } from "./key";'),
   ...governed(
     "components/ledger/AmountCell.tsx",
@@ -178,11 +189,11 @@ const trees: Case[] = [
 ];
 
 const limits: Case[] = [
-  { name: "a screen taking money's object", path: "app/(app)/ledger/page.tsx", code: 'import { money } from "@/lib/money";\nexport const value = money;', expected: [imports(entryMoney)] },
+  { name: "a screen taking a money function", path: "app/(app)/ledger/page.tsx", code: 'import { add } from "@/lib/money";\nexport const value = add;', expected: [imports(entryMoney)] },
   { name: "a screen taking a money namespace", path: "app/(app)/ledger/page.tsx", code: 'import * as m from "@/lib/money";\nexport const value = m;', expected: [imports(entryMoney)] },
   { name: "a screen taking lib/core's rules", path: "app/(app)/ledger/page.tsx", code: importing("@/lib/core/rules"), expected: [imports(entryCore)] },
   { name: "a job taking lib/core's rules", path: "worker/jobs/rates.ts", code: importing("@/lib/core/rules"), expected: [imports(entryCore)] },
-  { name: "a component taking money's object", path: "components/ledger/AmountCell.tsx", code: 'import { money } from "@/lib/money";\nexport const value = money;', expected: [imports(componentFormat)] },
+  { name: "a component taking a money function", path: "components/ledger/AmountCell.tsx", code: 'import { toCentavos } from "@/lib/money";\nexport const value = toCentavos;', expected: [imports(componentFormat)] },
   { name: "a component taking a date helper", path: "components/ledger/AmountCell.tsx", code: importing("@/lib/core/dates"), expected: [imports(componentFormat)] },
   { name: "a component taking lib/core's errors", path: "components/ledger/AmountCell.tsx", code: importing("@/lib/core/errors"), expected: [imports(componentCore)] },
   { name: "a module taking another's repository file", path: "lib/ledger/commands.ts", code: importing("@/lib/db/accounts"), expected: [imports(repository)] },
@@ -256,11 +267,24 @@ const outside: Case[] = [
   { name: "an excluded old screen with money arithmetic", path: "app/(app)/accounts/page.tsx", code: feeSum, expected: [syntax(add)] },
   { name: "an excluded old screen with a Prisma value", path: "app/(app)/accounts/page.tsx", code: prismaValue, expected: [imports(prisma)] },
   { name: "the excluded currency display with money arithmetic", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: feeSum, expected: [] },
+  { name: "the throwaway database check with a pg value", path: "__tests__/throwaway-database.ts", code: driverValue, expected: [] },
+  { name: "the throwaway database check with a Prisma value", path: "__tests__/throwaway-database.ts", code: prismaValue, expected: [imports(prisma)] },
+  { name: "the throwaway database check loading pg", path: "__tests__/throwaway-database.ts", code: loading("pg"), expected: [syntax(driver)] },
+  { name: "a module test with a pg value", path: "lib/ledger/__tests__/commands.test.ts", code: driverValue, expected: [imports(driver)] },
+  { name: "a lib/db test with a pg value", path: "lib/db/__tests__/ledger.int.test.ts", code: driverValue, expected: [] },
+  { name: "a lib/db test loading pg", path: "lib/db/__tests__/ledger.int.test.ts", code: loading("pg"), expected: [] },
+  { name: "a lib/access test with a pg value", path: "lib/access/__tests__/guard.test.ts", code: driverValue, expected: [imports(driver)] },
+  { name: "a lib/access test loading pg", path: "lib/access/__tests__/guard.test.ts", code: loading("pg"), expected: [syntax(driver)] },
+  { name: "a money layer test loading pg", path: "lib/money/__tests__/split.test.ts", code: loading("pg"), expected: [syntax(driver)] },
+  { name: "an old lib file with the Prisma adapter", path: "lib/utils.ts", code: importing("@prisma/adapter-pg"), expected: [imports(driver)] },
+  { name: "an old lib file with a pg type", path: "lib/utils.ts", code: 'import type { Client } from "pg";\nexport type Connection = Client;', expected: [] },
 ];
 
-// Each money operand form, and names that only contain a money word.
+// Each money operand form, bare or in stacked shells; then a ternary, an await, a template key
+// and &&, which stay with review, and names that only contain a money word.
 const operands = [
-  "declare const tx: { amount_centavos: bigint };",
+  "declare const tx: { amount_centavos: bigint; amount: bigint; fee?: bigint };",
+  "declare const a: bigint | undefined, b: { amount: bigint }, c: bigint, x: bigint, ready: boolean;",
   "declare const row: Record<string, bigint>;",
   "declare let totalBalance: bigint;",
   "declare const amounts: bigint[];",
@@ -300,9 +324,33 @@ const operands = [
   "  (totalBalance -= 1n),",
   "  (totalBalance *= 2n),",
   "  totalBalance++,",
+  "  (tx.fee ?? 0n) + x,",
+  "  (a || b.amount) - c,",
+  "  (tx.amount as unknown as bigint) + 1n,",
+  "  tx.amount! as bigint * 2n,",
+  "  ((tx.fee ?? 0n) as bigint)! + x,",
+  "  (ready ? tx.amount : 0n) + 1n,",
+  "  tx[`amount`] + 1n,",
+  "  (ready && tx.amount) + 1n,",
   "  amounts.length - 1,",
   "  accurate + feed + coffee + ratelimit,",
   "  totalBalance > 0n,",
+  "];",
+  "export const awaited = async () => (await tx.amount) + 1n;",
+].join("\n");
+
+// Number(), parseFloat() and parseInt() on a money name, then calls that only look like one.
+const coercions = [
+  "declare const balance: bigint, tx: { amount: string }, fee: string, price: string, quantity: string, count: string, page: string;",
+  "export const forms = () => [",
+  "  Number(balance),",
+  "  parseFloat(tx.amount),",
+  "  parseInt(fee, 10),",
+  "  Number.parseFloat(price),",
+  "  Number.parseInt(quantity, 10),",
+  "  Number(count),",
+  "  parseInt(page, 10),",
+  "  new Number(balance),",
   "];",
 ].join("\n");
 
@@ -361,20 +409,24 @@ describe("lint rules", { timeout: 60_000 }, () => {
   it("refuses every money operand form and only whole money words", async () => {
     expect(await reports("lib/ledger/totals.ts", operands)).toEqual(
       [
-        ...Array(7).fill(syntax(add)),
-        ...Array(6).fill(syntax(subtract)),
-        ...Array(6).fill(syntax(multiply)),
+        ...Array(10).fill(syntax(add)),
+        ...Array(7).fill(syntax(subtract)),
+        ...Array(7).fill(syntax(multiply)),
         ...Array(7).fill(syntax(other)),
       ].sort(),
     );
+  });
+
+  it("refuses Number, parseFloat and parseInt only on a money name", async () => {
+    expect(await reports("lib/ledger/totals.ts", coercions)).toEqual(Array(5).fill(syntax(coerce)));
   });
 
   it("refuses every business date form and only *_date names", async () => {
     expect(await reports("lib/ledger/dates.ts", dateForms)).toEqual(Array(32).fill(syntax(date)));
   });
 
-  it("names in its messages only functions today's money export has", () => {
-    const named = [...readFileSync(configFile, "utf8").matchAll(/money\.(\w+)\(\)/g)].map((match) => match[1] as keyof typeof money);
+  it("names in its money messages only functions lib/money exports", () => {
+    const named = [add, subtract, multiply, other, coerce].flatMap((message) => [...message.matchAll(/(\w+)\(\)/g)].map((match) => match[1] as keyof typeof money));
     expect(named.length).toBeGreaterThan(0);
     for (const name of named) expect(typeof money[name], name).toBe("function");
   });

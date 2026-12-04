@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { money } from "@/lib/money";
-import Decimal from "decimal.js";
+import { Exact, toCentavos } from "@/lib/money";
 import {
   Dialog,
   DialogContent,
@@ -74,8 +73,8 @@ export function AddAccountModal({ open, onClose }: AddAccountModalProps) {
     setLoading(true);
 
     try {
-      const balance_centavos = money.toCentavos(
-        new Decimal(
+      const balance_centavos = toCentavos(
+        new Exact(
           values.balance.replace(/[.,]/g, (m) => (m === "." ? "" : ".")),
         ),
       );

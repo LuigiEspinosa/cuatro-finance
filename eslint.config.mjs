@@ -12,30 +12,31 @@ const words = ["amounts?", "balances?", "centavos?", "payments?", "principals?",
 const capitalized = words.map((word) => `${word[0].toUpperCase()}${word.slice(1)}`);
 const moneyName = `/(?:^|_)(?:${words.join("|")})(?=$|_|[A-Z0-9])|(?:${capitalized.join("|")})(?=$|_|[A-Z0-9])|(?:^|_)(?:${words.join("|").toUpperCase()})(?=$|_|[0-9])/`;
 
-// An operand is a money identifier, a member by money property name or string key, or an
-// indexed money array, either bare or inside one non-null !, as, satisfies, type assertion
-// or optional chain.
-const operand = `:matches(Identifier[name=${moneyName}], MemberExpression[computed=false][property.name=${moneyName}], MemberExpression[computed=true][property.value=${moneyName}], MemberExpression[computed=true][object.name=${moneyName}], MemberExpression[computed=true][object.computed=false][object.property.name=${moneyName}])`;
+// A money operand is a money identifier, a member by money property name or string key, or an
+// indexed money array.
+const money = `:matches(Identifier[name=${moneyName}], MemberExpression[computed=false][property.name=${moneyName}], MemberExpression[computed=true][property.value=${moneyName}], MemberExpression[computed=true][object.name=${moneyName}], MemberExpression[computed=true][object.computed=false][object.property.name=${moneyName}])`;
 const wrapper = ":matches(TSNonNullExpression, TSAsExpression, TSSatisfiesExpression, TSTypeAssertion, ChainExpression)";
+// A shell is a wrapper, ?? or ||; a ternary, an await, a template key and && stay with review.
+const shell = `:matches(${wrapper}, LogicalExpression[operator='??'], LogicalExpression[operator='||'])`;
+// ponytail: esquery cannot repeat a step, so the operand sits bare or inside up to three stacked
+// shells; a deeper stack stays with review.
+const operand = (parent) => `:matches(${[0, 1, 2, 3].map((depth) => [parent, ...Array(depth).fill(shell), money].join(" > ")).join(", ")})`;
 
 // esquery regex literals cannot hold "/", so every operator is matched as a string attribute.
-const arithmetic = (operators, message) => {
-  const operator = `:matches(${operators.join(", ")})`;
-  return { selector: `:matches(${operator} > ${operand}, ${operator} > ${wrapper} > ${operand})`, message };
-};
+const arithmetic = (operators, message) => ({ selector: operand(`:matches(${operators.join(", ")})`), message });
 const moneyRule = "Money arithmetic belongs in lib/money (NFR-1)";
 const moneySelectors = [
   arithmetic(
     ["BinaryExpression[operator='+']", "AssignmentExpression[operator='+=']", "UpdateExpression[operator='++']"],
-    `${moneyRule}: add amounts with money.add() or money.sum().`,
+    `${moneyRule}: add amounts with add() or sum().`,
   ),
   arithmetic(
     ["BinaryExpression[operator='-']", "AssignmentExpression[operator='-=']", "UpdateExpression[operator='--']", "UnaryExpression[operator='-']"],
-    `${moneyRule}: subtract amounts with money.subtract().`,
+    `${moneyRule}: subtract amounts with subtract().`,
   ),
   arithmetic(
     ["BinaryExpression[operator='*']", "AssignmentExpression[operator='*=']"],
-    `${moneyRule}: multiply amounts with money.multiply() or money.percentage().`,
+    `${moneyRule}: multiply amounts with multiply().`,
   ),
   arithmetic(
     [
@@ -47,7 +48,12 @@ const moneySelectors = [
       "AssignmentExpression[operator='**=']",
       "UnaryExpression[operator='+']",
     ],
-    `${moneyRule}: divide, take a remainder of, raise or coerce amounts only there.`,
+    `${moneyRule}: divide amounts with split(), and take a remainder of, raise or coerce them only there.`,
+  ),
+  // AD-13: Number(), parseFloat() and parseInt() turn an amount into a float.
+  arithmetic(
+    ["CallExpression[callee.name=/^(?:Number|parseFloat|parseInt)$/]", "CallExpression[callee.object.name='Number'][callee.property.name=/^parse(?:Float|Int)$/]"],
+    "No float holds money: parse amounts with parseAmount() and convert them with fromCentavos() or toCentavos(), never Number, parseFloat or parseInt (AD-13).",
   ),
 ];
 
@@ -111,6 +117,10 @@ const prismaValues = restrict(
 );
 const prismaLoads = loads(prismaValues);
 const prismaHolders = [...dateColumns, "lib/access/**"];
+// The Postgres driver and its Prisma adapter: values only in lib/db.
+const driver = "Only lib/db imports values from pg and @prisma/adapter-pg; use import type here (AD-1).";
+const driverValues = restrict("^(?:pg|@prisma/adapter-pg)(?:/|$)", driver, { allowTypeImports: true });
+const driverLoads = loads(driverValues);
 const climbing = restrict("(?:^|/)\\.\\.(?:/|$)", "Import across folders with the @/ alias, never a climbing ../ path (AD-1).");
 // A single file's ./ reaches the old lib files and every other tree.
 const sameFolder = restrict("^\\.(?:/|$)", "A single-file tree imports other files with the @/ alias, never ./ (AD-1).");
@@ -169,7 +179,8 @@ const address = {
 };
 
 // AD-1's diagram, one row per tree: its files and the trees it may import. Every tree may
-// also import Prisma client types; only lib/db and lib/access take its values.
+// also import Prisma client types; only lib/db and lib/access take its values, and only lib/db
+// the driver's.
 const trees = [
   {
     files: ["app/**", "middleware.ts", "proxy.ts"],
@@ -214,6 +225,7 @@ const trees = [
     files: ["lib/db.ts", "lib/db/**"],
     reaches: ["db", "core", "services"],
     prismaValues: true,
+    driverValues: true,
     message: "lib/db imports only the domain core, lib/config, lib/log, lib/crypto and the Prisma client (AD-1).",
   },
   // Each cross-cutting service imports only itself and the domain core.
@@ -254,7 +266,7 @@ const layerExclusions = [
 ];
 
 // One block per file pattern of each tree, each setting both rules' complete lists.
-const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], prismaValues: takesValues = false, message }) =>
+const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], prismaValues: takesValues = false, driverValues: takesDriver = false, message }) =>
   files.map((file) => {
     // The relative limits bind import() too.
     const local = [...(singleFiles.includes(file) ? [sameFolder] : []), ...(file === "lib/connection/**" ? [connectionTools] : [])];
@@ -270,6 +282,7 @@ const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], p
               climbing,
               ...local,
               ...(takesValues ? [] : [prismaValues]),
+              ...(takesDriver ? [] : [driverValues]),
               restrict(`^@/(?!(?:${[...reaches.map((tree) => address[tree]), address.client].join("|")})(?:/|$))`, message),
               ...limits,
             ],
@@ -279,6 +292,7 @@ const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], p
           "error",
           ...(moneyLayer.includes(file) ? [] : moneySelectors),
           ...(takesValues ? [] : [prismaLoads]),
+          ...(takesDriver ? [] : [driverLoads]),
           ...(dateColumns.includes(file) ? [] : [dateRule]),
           dynamicImport,
           ...local.map(loads),
@@ -307,18 +321,18 @@ const eslintConfig = defineConfig([
     ".private/**",
   ]),
   ...storybook.configs["flat/recommended"],
-  // no-restricted-syntax: money arithmetic (NFR-1, AD-13), Prisma client values loaded
-  // through import() (AD-1) and JavaScript dates on business dates (AD-8), each block setting
-  // the complete list for its files.
+  // no-restricted-syntax: money arithmetic (NFR-1, AD-13), Prisma client and driver values
+  // loaded through import() (AD-1) and JavaScript dates on business dates (AD-8), each block
+  // setting the complete list for its files.
   {
-    name: "money arithmetic, Prisma client loads and business dates",
+    name: "money arithmetic, Prisma client and driver loads, and business dates",
     ignores: moneyExempt,
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, dateRule] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule] },
   },
   {
-    name: "Prisma client loads and business dates in the money layer",
+    name: "Prisma client and driver loads and business dates in the money layer",
     files: moneyExempt,
-    rules: { "no-restricted-syntax": ["error", prismaLoads, dateRule] },
+    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule] },
   },
   {
     name: "money arithmetic in lib/db",
@@ -326,13 +340,24 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-syntax": ["error", ...moneySelectors] },
   },
   {
-    name: "money arithmetic and business dates in lib/access",
+    name: "money arithmetic, driver loads and business dates in lib/access",
     files: ["lib/access/**"],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, dateRule] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule] },
   },
   {
-    name: "Prisma client values (AD-1)",
+    name: "Prisma client and driver values (AD-1)",
     ignores: prismaHolders,
+    rules: { "no-restricted-imports": ["error", { patterns: [prismaValues, driverValues] }] },
+  },
+  {
+    name: "driver values in lib/access (AD-1)",
+    files: ["lib/access/**"],
+    rules: { "no-restricted-imports": ["error", { patterns: [driverValues] }] },
+  },
+  // The int project's globalSetup checks the database with the driver before any test runs.
+  {
+    name: "the throwaway database check's driver (AD-1)",
+    files: ["__tests__/throwaway-database.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [prismaValues] }] },
   },
   ...treeBlocks,

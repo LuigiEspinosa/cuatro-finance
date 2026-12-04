@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { listAccounts } from "@/lib/db/accounts";
-import { money } from "@/lib/money";
+import { sum } from "@/lib/money";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";
 import { AccountCard } from "@/components/molecules/AccountCard/AccountCard";
 
@@ -12,7 +12,7 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
 
   const accounts = await listAccounts(session.user.id);
-  const netWorth = money.sum(accounts.map((a) => a.balance_centavos));
+  const netWorth = sum(accounts.map((a) => a.balance_centavos));
   const preview = accounts.slice(0, 4);
 
   return (

@@ -8,8 +8,7 @@ import { bogotaDate, groupByDate } from "@/lib/core/dates";
 import { AccountBadge } from "@/components/atoms/AccountBadge/AccountBadge";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";
 import { AccountDetailClient } from "./AccountDetailClient";
-import { money } from "@/lib/money";
-import Decimal from "decimal.js";
+import { formatUVR } from "@/lib/money";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -65,7 +64,7 @@ export default async function AccountDetailPage({ params }: Params) {
             />
             {account.is_uvr_mortgage && account.uvr_balance && (
               <p className="text-sm text-violet-400 mt-1">
-                {money.formatUVR(new Decimal(account.uvr_balance.toString()))}
+                {formatUVR(account.uvr_balance.toString())}
               </p>
             )}
           </div>

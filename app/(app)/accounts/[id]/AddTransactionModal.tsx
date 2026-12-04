@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { money } from "@/lib/money";
-import Decimal from "decimal.js";
+import { Exact, toCentavos } from "@/lib/money";
 import {
   Dialog,
   DialogContent,
@@ -61,7 +60,7 @@ export function AddTransactionModal({
     setError(null);
     setLoading(true);
     try {
-      const amount_centavos = money.toCentavos(new Decimal(values.amount));
+      const amount_centavos = toCentavos(new Exact(values.amount));
       const res = await fetch(`/api/accounts/${accountId}/transactions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { bogotaDate, formatDate, groupByDate, isBusinessDate, type BusinessDate } from "@/lib/core/dates";
+import { bogotaDate, formatDate, groupByDate, isBusinessDate, parseDate, type BusinessDate, type DateFormat } from "@/lib/core/dates";
 
 // Fictional values only. Each instant is written in UTC with its Bogotá wall time beside it.
 const day = (text: string) => {
@@ -79,6 +79,79 @@ describe("groupByDate", () => {
 
   it("labels a date after today by its long date", () => {
     expect(groupByDate([row("a", "2026-03-11")], today)[0]?.label).toBe("11 de marzo de 2026");
+  });
+});
+
+describe("parseDate", () => {
+  const today = day("2026-11-26");
+  const read = (text: string, format: DateFormat, on = today) => {
+    const parsed = parseDate(text, format, on);
+    return parsed.ok ? parsed.value : parsed.reason;
+  };
+
+  it.each<[string, DateFormat, string]>([
+    ["2026-11-26", "yyyy-mm-dd", "2026-11-26"],
+    ["2028-02-29", "yyyy-mm-dd", "2028-02-29"],
+    ["2026-02-30", "yyyy-mm-dd", "no_such_date"],
+    ["1999-12-31", "yyyy-mm-dd", "year_out_of_range"],
+    ["2000-01-01", "yyyy-mm-dd", "2000-01-01"],
+    ["2099-12-31", "yyyy-mm-dd", "2099-12-31"],
+    ["2100-01-01", "yyyy-mm-dd", "year_out_of_range"],
+    ["2026-1-26", "yyyy-mm-dd", "not_a_date"],
+    [" 2026-11-26", "yyyy-mm-dd", "2026-11-26"],
+    ["26/11/2026", "yyyy-mm-dd", "not_a_date"],
+    ["31/12/2026", "dd/mm/yyyy", "2026-12-31"],
+    ["26/11/2026 ", "dd/mm/yyyy", "2026-11-26"],
+    ["30/02/2026", "dd/mm/yyyy", "no_such_date"],
+    ["31/12/1999", "dd/mm/yyyy", "year_out_of_range"],
+    ["1/2/2026", "dd/mm/yyyy", "not_a_date"],
+    ["2026-12-31", "dd/mm/yyyy", "not_a_date"],
+  ])("reads %j as %s: %s", (text, format, expected) => {
+    expect(read(text, format)).toBe(expected);
+  });
+
+  it.each([
+    ["today", "2026-11-26"],
+    ["Hoy", "2026-11-26"],
+    [" hoy ", "2026-11-26"],
+    ["yesterday", "2026-11-25"],
+    ["AYER", "2026-11-25"],
+    ["mañana", "not_a_date"],
+    ["", "not_a_date"],
+  ])("reads the word %j with today 2026-11-26 as %s", (text, expected) => {
+    expect(read(text, "relative")).toBe(expected);
+  });
+
+  it("finds the day before across a month and a year, and bounds it too", () => {
+    expect(read("ayer", "relative", day("2026-03-01"))).toBe("2026-02-28");
+    expect(read("ayer", "relative", day("2027-01-01"))).toBe("2026-12-31");
+    expect(read("ayer", "relative", day("2000-01-01"))).toBe("year_out_of_range");
+  });
+
+  // Each instant with its Bogotá wall time beside it.
+  it.each([
+    ["2026-11-26 03:00 UTC", "2026-11-25"], // 22:00 the day before
+    ["2026-11-26 03:00UTC", "not_a_date"],
+    ["2026-11-26T04:59:59Z", "2026-11-25"], // 23:59:59
+    ["2026-11-26T04:59:59.999999Z", "2026-11-25"], // 23:59:59.999999
+    ["2026-11-26T05:00Z", "2026-11-26"], // midnight
+    ["2026-11-26T00:30:00+01:00", "2026-11-25"], // 18:30 the day before
+    ["2026-11-26T03:00:00-05:00", "2026-11-26"], // 03:00
+    ["2026-11-25T23:30-03:00", "2026-11-25"], // 21:30, though 2026-11-26 in UTC
+    ["2100-01-01T04:59:59Z", "2099-12-31"], // 23:59:59 on the last day of the range
+    ["2000-01-01T04:59:59Z", "year_out_of_range"], // 23:59:59 on 1999-12-31
+    ["2026-11-26 03:00", "no_zone"],
+    ["2026-11-26T03:00:00", "no_zone"],
+    ["2026-11-26 03:00 COT", "not_a_date"],
+    ["2026-11-26 03:00 America/Bogota", "not_a_date"],
+    ["2026-11-26T03:00 Z", "not_a_date"],
+    ["2026-11-26T24:00Z", "not_a_date"],
+    ["2026-11-26T03:60Z", "not_a_date"],
+    ["2026-11-26T03:00+5:00", "not_a_date"],
+    ["2026-11-26", "not_a_date"],
+    ["2026-02-30T03:00Z", "no_such_date"],
+  ])("reads the timestamp %j as %s", (text, expected) => {
+    expect(read(text, "timestamp")).toBe(expected);
   });
 });
 

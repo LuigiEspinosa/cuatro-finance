@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 02:45
-last_updated: 12-03-2026 22:41
+last_updated: 12-04-2026 01:45
 project: cuatro-finance
 project_key: NOKEY
 tracking_system: file-system
@@ -45,7 +45,7 @@ development_status:
   2-1-continuous-checks-on-every-push-to-main: done
   2-2-lint-rules-for-money-arithmetic-and-module-boundaries: done
   2-3-bogotá-dates-and-one-business-day-calendar: done
-  2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-preci: backlog
+  2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-preci: review
   2-5-the-ledger-s-tables-reshaped: backlog
   2-6-rates-prices-and-planning-tables-reshaped: backlog
   2-7-one-guard-at-every-entry-point: backlog

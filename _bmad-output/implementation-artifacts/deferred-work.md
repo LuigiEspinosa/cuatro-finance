@@ -120,3 +120,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-bogota-dates-and-one-business-day-calendar.md`
   summary: pre-existing security finding, tracked privately
   evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: A fetched crypto quantity at or above 10^15 or a fetched USD price at or above 10^9 fails its job visibly: the rates and prices stories call `lib/money`'s `withinBound` in their fetch jobs (AD-13).
+  evidence: Story 2.4 built the check and its tests; no fetch job exists yet, so the job half of that acceptance criterion waits for the story that writes the job.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: The old dashboard's net worth sums every account's `balance_centavos` whatever its currency and shows the total as COP; Epic 3's dashboard converts each balance before summing (R-2, NFR-1).
+  evidence: `app/(app)/dashboard/page.tsx` L15 sums across accounts; Story 2.4 only renamed its call to `sum`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: The old currency display formats every currency but USD with `formatCOP`, so an EUR, BTC, ETH or USDT amount reads as COP rounded to the peso; the amount display that replaces it shows each amount with its own code and scale (R-1).
+  evidence: `components/atoms/CurrencyDisplay/CurrencyDisplay.tsx` L28 and L29 send the default arm to `formatCOP`; before Story 2.4 the same amounts showed the peso sign, and the owner kept the old screens to the importer edits.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: EXPERIENCE.md shows a UVR balance with 6 decimal places while `formatUVR` keeps the old screens' 2 to 6; the story that first shows a UVR balance on the new design moves it to 6 (R-8).
+  evidence: Story 2.4's owner ruling left the old screens' UVR line unchanged, and EXPERIENCE.md's Money display section sets the 6.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: Decide whether the money rule's coercion selector also refuses `.toNumber()`, `new Number()` and a money value reached through a call, such as `Number(fromCentavos(balance))` (AD-13: no float holds money).
+  evidence: Story 2.4's ruling names `Number()`, `parseFloat()` and `parseInt()` on a money name, which is what the rule refuses; review probes showed the other forms draw no report, and no shipped code uses them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment

@@ -1,4 +1,4 @@
-import { money } from "@/lib/money";
+import { formatCOP, formatUSD } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Currency } from "@/generated/prisma/enums";
 
@@ -23,10 +23,10 @@ export function CurrencyDisplay({
   let formatted: string;
   switch (currency) {
     case "USD":
-      formatted = money.formatUSD(centavos < 0n ? -centavos : centavos);
+      formatted = formatUSD(centavos < 0n ? -centavos : centavos);
       break;
     default:
-      formatted = money.formatCOP(centavos < 0n ? -centavos : centavos);
+      formatted = formatCOP(centavos < 0n ? -centavos : centavos);
   }
 
   const sign = isNegative ? "- " : showSign && isPositive ? "+ " : "";

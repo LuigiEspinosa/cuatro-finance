@@ -3,7 +3,7 @@ import { requireAuth } from "@/lib/api-auth";
 import { findAccount, updateAccount } from "@/lib/db/accounts";
 import { listTransactions, createTransaction } from "@/lib/db/transactions";
 import { CreateTransactionSchema } from "@/lib/validators/transactions";
-import { money } from "@/lib/money";
+import { add, subtract } from "@/lib/money";
 
 export const runtime = "nodejs";
 
@@ -50,8 +50,8 @@ export async function POST(request: NextRequest, { params }: Params) {
 
     const newBalance =
       parsed.data.type === "CREDIT"
-        ? money.add(account.balance_centavos, parsed.data.amount_centavos)
-        : money.subtract(account.balance_centavos, parsed.data.amount_centavos);
+        ? add(account.balance_centavos, parsed.data.amount_centavos)
+        : subtract(account.balance_centavos, parsed.data.amount_centavos);
     await updateAccount(id, user.id, { balance_centavos: newBalance });
 
     return NextResponse.json({ transaction }, { status: 201 });
