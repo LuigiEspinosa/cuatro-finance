@@ -71,7 +71,8 @@ beforeAll(async () => {
   context = await auth.$context;
   vi.useFakeTimers({ toFake: ["Date"] });
   at(0);
-  const user = await context.internalAdapter.createUser({ name: "Valeria Prueba", email, emailVerified: true });
+  // better-auth 1.7 asks createUser where the user came from and runs the validateUserInfo gate on it.
+  const user = await context.internalAdapter.createUser({ name: "Valeria Prueba", email, emailVerified: true }, { method: "email-password" });
   userId = user.id;
   await context.internalAdapter.linkAccount({ userId, providerId: "credential", accountId: userId, password: await context.password.hash(password) });
 });
@@ -97,7 +98,10 @@ describe("the session window", { timeout: 60_000 }, () => {
     const other = await passwordStep();
     await refused(setting);
     await refused(other);
-    ({ backupCodes } = await auth.api.enableTwoFactor({ body: { password }, headers: new Headers({ cookie: setting }) }));
+    // better-auth 1.7 returns a union over the second factor; only the TOTP branch carries backup codes.
+    const enrolled = await auth.api.enableTwoFactor({ body: { password }, headers: new Headers({ cookie: setting }) });
+    if (enrolled.method !== "totp") throw new Error(`expected a TOTP enrollment, got ${enrolled.method}`);
+    backupCodes = enrolled.backupCodes;
     const enabled = await auth.api.verifyTOTP({ body: { code: await totp() }, headers: new Headers({ cookie: setting }), returnHeaders: true });
     await accepted(keep(enabled.headers, setting));
     // Her other password session never passed the TOTP step itself, though she has TOTP now: it
@@ -121,7 +125,8 @@ describe("the session window", { timeout: 60_000 }, () => {
 
   it("refuses a session whose TOTP step is pending", async () => {
     const first = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
-    expect(first.response).toEqual({ twoFactorRedirect: true });
+    // better-auth 1.7 also names the factors the pending session can present.
+    expect(first.response).toEqual({ twoFactorRedirect: true, twoFactorMethods: ["totp"] });
     await refused(keep(first.headers));
   });
 

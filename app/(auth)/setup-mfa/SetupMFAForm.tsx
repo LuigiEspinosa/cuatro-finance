@@ -47,7 +47,7 @@ export function SetupMFAFom() {
     });
     setLoading(false);
 
-    if (err || !data) {
+    if (err || !data || data.method !== "totp") {
       setError(
         err?.message ?? "Failed to initialize MFA. Check your password.",
       );
