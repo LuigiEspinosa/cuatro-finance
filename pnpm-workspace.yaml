@@ -17,3 +17,8 @@ minimumReleaseAge: 10080
 # AD-32: a dependency that another package pulls in resolves from the registry,
 # so the hold above applies to it.
 blockExoticSubdeps: true
+
+# Keeps effect at 3.22.1 or later within 3.x while @prisma/config pins an
+# older release exactly; the selector stops matching once that pin moves.
+overrides:
+  'effect@<3.22.1': ^3.22.1
