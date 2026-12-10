@@ -1381,6 +1381,8 @@ So that the checks keep running on maintained versions.
 
 **Builds from:** U3 (addendum 4), AD-21 (no Storybook or shadcn bump), NFR-6, NFR-10, Stack.
 
+**Owner exception, 2026-12-10:** the version moves in the When below landed early on main in `df76d12`, ahead of Story 5.1, as an AD-33 security exception. The other criteria still apply when this story runs.
+
 **Acceptance Criteria:**
 
 **Given** Story 5.1 has landed
@@ -1396,6 +1398,8 @@ I want the database client and adapter current,
 So that the data layer runs on a maintained Prisma 7.
 
 **Builds from:** U4 (addendum 4), NFR-6, NFR-10, Stack, architecture Deferred (taking pg 8.23.1).
+
+**Owner exception, 2026-12-10:** prisma, @prisma/client and @prisma/adapter-pg reached 7.10.1 early on main in `df76d12`, ahead of Stories 5.1 and 5.2, as an AD-33 security exception. The other criteria still apply when this story runs.
 
 **Acceptance Criteria:**
 

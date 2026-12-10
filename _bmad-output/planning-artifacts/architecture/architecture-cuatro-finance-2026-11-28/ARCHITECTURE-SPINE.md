@@ -372,6 +372,7 @@ flowchart TD
   6. U3 to U6, in order;
   7. Release 1 features: first the fix-first defect fixes inside FR-18, FR-20, FR-26, and FR-45 (and FR-23 if it applies) not already landed, then the AI connection's authorization and tools and the rest of sections 5.2 to 5.12, then the local capture-loop check on a fictional ledger;
   8. the host: the VPS, the tunnel carrying only the admin SSH route, then the app's public hostname behind Access with no Bypass application, where the owner is provisioned and enrols TOTP; until then no Bypass application exists and only the owner's Access login reaches the app, which is how this order meets FR-16; then the Bypass applications for `/mcp`, discovery, the token endpoint, and `/health`, the monitors, and the email domain; then launch.
+- **Owner exception, 2026-12-10:** as a security exception to the order above, the 2026-12-09 dependency sweep landed on main (`df76d12`) the version moves U3 and U4 carry: vitest and @vitest/coverage-v8 4.1.12, vite 7.3.8, and prisma, @prisma/client and @prisma/adapter-pg 7.10.1. U2 still waits on the recorded restore check and the FR-63 drill. Stories 5.2 and 5.3 keep their other criteria.
 
 ### AD-34: Occurrences and recurring events (Release 2)
 
