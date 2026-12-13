@@ -22,3 +22,9 @@ blockExoticSubdeps: true
 # older release exactly; the selector stops matching once that pin moves.
 overrides:
   'effect@<3.22.1': ^3.22.1
+  # Clears four chained minimatch advisories: the globparts DoS (GHSA-g3hv-75wg-m249,
+  # moderate) is patched in 11.0.1, but 11.0.0 to 11.0.6 carry a high regression
+  # (GHSA-cf2h-pxjq-68xw) and 11.0.6 to 11.0.9 a low (GHSA-3924-r96c-gp9w), so
+  # 11.0.10 is the first clean release. The upper bound stops the selector matching
+  # its own result and leaves minimatch 3.1.5, which no advisory covers, on 3.x.
+  'minimatch@>=7.0.0 <11.0.10': ^11.0.10
