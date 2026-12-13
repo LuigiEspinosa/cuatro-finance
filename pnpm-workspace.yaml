@@ -1,4 +1,4 @@
-﻿allowBuilds:
+allowBuilds:
   '@prisma/engines': true
   esbuild: true
   msw: true
