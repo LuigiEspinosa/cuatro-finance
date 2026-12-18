@@ -26,8 +26,6 @@ const base: Omit<Transaction, "transaction_date"> = {
   trm_id: null,
   imported_at: new Date(),
   is_duplicate: false,
-  is_subscription: false,
-  subscription_id: null,
   notes: null,
   confirmation: null,
   entered_against_version: null,

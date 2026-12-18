@@ -177,3 +177,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
   summary: pre-existing security finding, tracked privately
   evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-6-rates-prices-and-planning-tables-reshaped.md`
+  summary: Prove again, once Story 2.14 writes the fictional seed, that the migrations apply cleanly to an empty database and that the seed loads over them: given an empty throwaway database, when every migration applies and the fictional seed loads, then both exit 0.
+  evidence: Story 2.6's acceptance line names the fictional seed, which Story 2.14 creates; Story 2.6 proved the line on an empty database and on fictional rows in today's shape (its replay int test), and Story 2.14's criteria do not carry it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-6-rates-prices-and-planning-tables-reshaped.md`
+  summary: Key one live asset price per asset, date and source, one live UVR value per date, and one live holiday override per date with the commands that write them, in Stories 10.2, 6.4 and 14.5.
+  evidence: Story 2.6 keys only the TRM's validity (AD-3) and the budget month (AD-9), whose rules the plan fixes; when a fetched price outranks a manual one (FR-21), how an official UVR replaces a manual one (FR-23), and how an override changes (FR-41) are those stories' rules.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-6-rates-prices-and-planning-tables-reshaped.md`
+  summary: In Stories 6.1, 6.4, 10.2 and 10.3, each command that stores a TRM, price or UVR value refuses one past its column's scale of 2, 18 or 6 decimals.
+  evidence: Postgres rounds a NUMERIC value to its column's scale on write without an error; probed on postgres:17-alpine, 4000.125 written to a NUMERIC(20,2) TRM rate reads back as 4000.13 (AD-13: a fetched value is stored only when it fits its column's precision).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-6-rates-prices-and-planning-tables-reshaped.md`
+  summary: Reconcile AD-2's list of global reference tables with the epics, which name the holiday override table one: add it to AD-2's list, or the owner rules it owner-scoped and a later story adds its owner_id.
+  evidence: AD-2 lists TRMs, asset prices, UVR values, job state, the outbox, backup runs and manifests, and restore checks; Story 2.6's criteria and Story 14.5 call the holiday override table a global reference table, and Story 2.6 built it without owner_id as the owner ruled at its plan checkpoint; AD-3's single owner row leaves no harm meanwhile.

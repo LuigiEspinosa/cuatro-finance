@@ -6,15 +6,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The fictional owner and account live in one transaction that is rolled back, so no owner stays.
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 
-// The 7 *_centavos columns today; a later one must bring its own CHECK.
+// The 5 *_centavos columns today; a later one must bring its own CHECK.
 const columns = [
   "transactions.amount_centavos",
   "transactions.cop_amount_centavos",
   "opening_values.opening_balance_centavos",
   "opening_values.cost_centavos",
-  "Budget.limit_centavos",
-  "Subscription.amount_centavos",
-  "CashFlowPoint.projected_balance_centavos",
+  "budget_limits.limit_centavos",
 ];
 // As pg_get_constraintdef writes it: a lowercase column name needs no quotes.
 const bound = (column: string) => `CHECK (((${column} >= '-9999999999999'::bigint) AND (${column} <= '9999999999999'::bigint)))`;
