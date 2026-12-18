@@ -13,10 +13,10 @@ const base: Omit<Transaction, "transaction_date"> = {
   id: "1",
   owner_id: "u1",
   account_id: "a1",
-  amount_centavos: 4500000n,
+  amount_centavos: 3000000n,
   currency: "COP",
   cop_amount_centavos: null,
-  description: "HBO",
+  description: "Suscripción de prueba",
   merchant_name: null,
   category_id: null,
   direction: "DEBIT",
@@ -44,8 +44,8 @@ export const Credit: Story = {
     transaction: {
       ...base,
       id: "1",
-      amount_centavos: 420000000n,
-      description: "Salario",
+      amount_centavos: 100000000n,
+      description: "Ingreso de prueba",
       direction: "CREDIT",
     },
   },
@@ -57,7 +57,7 @@ export const LongDescription: Story = {
       ...base,
       id: "3",
       description:
-        "TRANSFERENCIA BANCOLOMBIA A CUENTA DE AHORROS 123456789 REF 987654",
+        "TRANSFERENCIA DESDE ENTIDAD DE PRUEBA A CUENTA DE AHORROS DE PRUEBA REF 000000",
     },
   },
 };

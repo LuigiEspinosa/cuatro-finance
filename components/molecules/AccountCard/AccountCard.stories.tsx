@@ -13,10 +13,10 @@ const base: FinancialAccount = {
   id: "1",
   owner_id: "u1",
   name: "Ahorros",
-  institution: "Bancolombia",
+  institution: "Entidad de prueba",
   type: "SAVINGS",
   currency: "COP",
-  balance_centavos: 425000000n,
+  balance_centavos: 100000000n,
   is_afc: false,
   is_uvr_mortgage: false,
   uvr_balance: null,
@@ -32,10 +32,10 @@ export const CreditCard: Story = {
   args: {
     account: {
       ...base,
-      name: "Tarjeta MasterCard",
-      institution: "Bancolombia",
+      name: "Tarjeta de prueba",
+      institution: "Entidad de prueba",
       type: "CREDIT_CARD",
-      balance_centavos: -85000000n,
+      balance_centavos: -50000000n,
     },
   },
 };
@@ -45,11 +45,11 @@ export const UVRMortgage: Story = {
     account: {
       ...base,
       name: "Hipoteca",
-      institution: "BBVA",
+      institution: "Entidad de prueba",
       type: "MORTGAGE",
-      balance_centavos: -218450000000n,
+      balance_centavos: -20000000000n,
       is_uvr_mortgage: true,
-      uvr_balance: "1284.30",
+      uvr_balance: "1000.00",
     },
   },
 };
@@ -59,9 +59,9 @@ export const AFC: Story = {
     account: {
       ...base,
       name: "AFC",
-      institution: "BBVA",
+      institution: "Entidad de prueba",
       type: "AFC",
-      balance_centavos: 12000000n,
+      balance_centavos: 30000000n,
       is_afc: true,
     },
   },

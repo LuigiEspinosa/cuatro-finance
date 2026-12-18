@@ -135,7 +135,7 @@ export function AddAccountModal({ open, onClose }: AddAccountModalProps) {
               <Label>Entidad</Label>
               <Input
                 {...form.register("institution")}
-                placeholder="Bancolombia"
+                placeholder="Nombre de la entidad"
               />
               {form.formState.errors.institution && (
                 <p className="text-xs text-destructive">

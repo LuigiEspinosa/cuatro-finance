@@ -10,11 +10,11 @@ export default meta;
 type Story = StoryObj<typeof CurrencyDisplay>;
 
 export const Default: Story = {
-  args: { centavos: 425000000n },
+  args: { centavos: 100000000n },
 };
 
 export const Negative: Story = {
-  args: { centavos: -85000000n },
+  args: { centavos: -50000000n },
 };
 
 export const Zero: Story = {
@@ -22,17 +22,17 @@ export const Zero: Story = {
 };
 
 export const LargeAmount: Story = {
-  args: { centavos: 218450000000n },
+  args: { centavos: 20000000000n },
 };
 
 export const USD: Story = {
-  args: { centavos: 150000n, currency: "USD" },
+  args: { centavos: 100000n, currency: "USD" },
 };
 
 export const ColorCodedPositive: Story = {
-  args: { centavos: 420000000n, colorCode: true, showSign: true },
+  args: { centavos: 100000000n, colorCode: true, showSign: true },
 };
 
 export const ColorCodedNegative: Story = {
-  args: { centavos: -85000000n, colorCode: true, showSign: true },
+  args: { centavos: -50000000n, colorCode: true, showSign: true },
 };
