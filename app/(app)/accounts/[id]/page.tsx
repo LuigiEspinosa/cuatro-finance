@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect, notFound } from "next/navigation";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { notFound } from "next/navigation";
+import { guard } from "@/lib/access/guard";
 import { findAccount } from "@/lib/db/accounts";
 import { listTransactions } from "@/lib/db/ledger";
 import { bogotaDate, groupByDate } from "@/lib/core/dates";
@@ -13,14 +12,13 @@ import { formatUVR } from "@/lib/money";
 type Params = { params: Promise<{ id: string }> };
 
 export default async function AccountDetailPage({ params }: Params) {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
+  const actor = await guard();
 
   const { id } = await params;
 
   let account;
   try {
-    account = await findAccount(id, session.user.id);
+    account = await findAccount(id, actor.ownerId);
   } catch {
     notFound();
   }
@@ -32,6 +30,7 @@ export default async function AccountDetailPage({ params }: Params) {
     <div className="space-y-6">
       <Link
         href="/accounts"
+        prefetch={false}
         className="text-sm text-muted-foreground hover:text-foreground"
       >
         ← Cuentas

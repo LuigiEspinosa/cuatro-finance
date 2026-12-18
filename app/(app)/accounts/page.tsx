@@ -1,14 +1,11 @@
-import { redirect } from "next/navigation";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { guard } from "@/lib/access/guard";
 import { listAccounts } from "@/lib/db/accounts";
 import { AccountsClient } from "./AccountsClient";
 
 export default async function AccountsPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
+  const actor = await guard();
 
-  const accounts = await listAccounts(session.user.id);
+  const accounts = await listAccounts(actor.ownerId);
 
   return (
     <div className="space-y-6">

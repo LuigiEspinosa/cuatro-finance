@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,24 +23,32 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-export function LoginForm() {
+export function LoginForm({ verifyAddress }: { verifyAddress: string }) {
+  const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
+  // router.push returns at once: the transition keeps the submit control busy until the TOTP step loads.
+  const [opening, startOpening] = useTransition();
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const busy = isSubmitting || opening;
 
   async function onSubmit(values: FormValues) {
     setServerError(null);
-    const { error } = await authClient.signIn.email({
+    const { data, error } = await authClient.signIn.email({
       email: values.email,
       password: values.password,
       callbackURL: "/dashboard",
     });
     if (error) {
       setServerError(error.message ?? "Authentication failed");
+    }
+    // AD-4: the TOTP step's address, which the page gives with the return address in it.
+    if (data && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      startOpening(() => router.push(verifyAddress));
     }
   }
 
@@ -115,10 +124,10 @@ export function LoginForm() {
 
           <Button
             type="submit"
-            disabled={isSubmitting}
+            disabled={busy}
             className="w-full h-9 font-mono text-xs uppercase tracking-widest mt-1"
           >
-            {isSubmitting ? (
+            {busy ? (
               <>
                 <CircleNotchIcon className="h-3.5 w-3.5 animate-spin mr-2" />
                 Verifying...

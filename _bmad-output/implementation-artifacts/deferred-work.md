@@ -1,8 +1,8 @@
 # Deferred work
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-secure-buildable-baseline.md`
-  summary: Resolve the five lint warnings that `eslint-config-next` 16.4.5 raises on existing code.
-  evidence: `react-hooks/incompatible-library` flags `form.watch()` in `app/(app)/accounts/AddAccountModal.tsx` and `app/(app)/accounts/[id]/AddTransactionModal.tsx`, and `@next/next/no-location-assign-relative-destination` flags the full-page redirects at two sites in `app/(auth)/verify-mfa/VerifyMFAForm.tsx` and one in `lib/auth-client.ts`. Fixing them changes form re-render and post-sign-in navigation behavior, which the maintenance spec rules out. The owner accepted them as warnings on 2026-11-26; `pnpm lint` still exits 0. The compiler warnings have no runtime effect while React Compiler stays off.
+  summary: Resolve the two lint warnings that `eslint-config-next` 16.4.5 raises on existing code.
+  evidence: `react-hooks/incompatible-library` flags `form.watch()` in `app/(app)/accounts/AddAccountModal.tsx` and `app/(app)/accounts/[id]/AddTransactionModal.tsx`. Fixing them changes form re-render behavior, which the maintenance spec rules out. The owner accepted them as warnings on 2026-11-26; `pnpm lint` still exits 0. The compiler warnings have no runtime effect while React Compiler stays off. Story 2.7 removed the shared client's post-sign-in redirect with its `@next/next/no-location-assign-relative-destination` warning, and the TOTP step's two exits now go to the accepted return address by a full page load kept on purpose (AD-4), which the rule no longer reports because the destination is a prop; the lint cap dropped from 5 to 2.
 - source_spec: `_bmad-output/implementation-artifacts/spec-secure-buildable-baseline.md`
   summary: Make a clean-checkout `pnpm install --frozen-lockfile && pnpm build` one of the gates once CI or a deploy job exists.
   evidence: `pnpm build` now runs `prisma generate` first, but no gate builds a tree that lacks the git-ignored `generated/prisma`. AGENTS.md's pre-push checks and both verification-loop layers leave build out on purpose, and there is no CI.
@@ -189,3 +189,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-6-rates-prices-and-planning-tables-reshaped.md`
   summary: Reconcile AD-2's list of global reference tables with the epics, which name the holiday override table one: add it to AD-2's list, or the owner rules it owner-scoped and a later story adds its owner_id.
   evidence: AD-2 lists TRMs, asset prices, UVR values, job state, the outbox, backup runs and manifests, and restore checks; Story 2.6's criteria and Story 14.5 call the holiday override table a global reference table, and Story 2.6 built it without owner_id as the owner ruled at its plan checkpoint; AD-3's single owner row leaves no harm meanwhile.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: In Story 3.4, Salir and the redirect to Iniciar sesión leave the signed-in screens by a document navigation, so Back and a restored history entry show Iniciar sesión (FR-3, AD-4).
+  evidence: EXPERIENCE.md's Session ended state and AD-4 require it, and Story 2.7's post-sign-in navigation is a document navigation for the same reason; details in the local assessment.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: Story 2.7 meets Story 3.6's first two criteria on today's sign-in screens, so Story 3.6 keeps only the browser auth client's removal and the journey acceptance.
+  evidence: The return address (AD-4) had to cross the TOTP step, so Story 2.7 moved the TOTP redirect from the shared client's callback into the sign-in form; signing in now lands on the accepted address or the default screen, and the shared client's accepted redirect warning is gone, with the lint cap dropped from 5 to 2.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: In Epic 3's rebuilt screens, a press on a signed-in link shows a pending state while the server answers, since link prefetch stays off (AD-4).
+  evidence: With prefetch off every signed-in navigation waits on the server, and Next 16.4.6's useLinkStatus gives a Link its pending state; Story 2.7's edits to the old screens stop at what the guard, the caching rules, and the return address force.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: Story 3.5's journey harness covers the sign-in forms: the step to TOTP carrying the return address, and the exit to it by a document navigation after a code or a backup code (AD-4).
+  evidence: No DOM test tooling exists and no dependency may be added, so Story 2.7 tests the sign-in pages' hand-off of both addresses and not the forms themselves.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment

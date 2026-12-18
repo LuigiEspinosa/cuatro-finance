@@ -30,6 +30,7 @@ export function Sidebar() {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             className={cn(
               "rounded-md px-3 py-2 text-sm transition-colors",
               pathname.startsWith(item.href)
@@ -45,6 +46,7 @@ export function Sidebar() {
       {/* Settings pinned to botton */}
       <Link
         href="/settings"
+        prefetch={false}
         className={cn(
           "rounded-md px-3 py-2 text-sm transition-colors",
           pathname === "/settings"

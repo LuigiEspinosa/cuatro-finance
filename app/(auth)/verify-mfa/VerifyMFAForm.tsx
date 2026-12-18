@@ -17,7 +17,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 
-export function VerifyMFAForm() {
+export function VerifyMFAForm({ target }: { target: string }) {
   const [totpCode, setTotpCode] = useState<string>("");
   const [backupCode, setBackupCode] = useState<string>("");
   const [useBackup, setUseBackup] = useState<boolean>(false);
@@ -40,7 +40,8 @@ export function VerifyMFAForm() {
       return;
     }
 
-    window.location.href = "/dashboard";
+    // AD-4: a full page load, so no page the client router kept from an ended session survives.
+    window.location.assign(target);
   }
 
   async function handleBackupSubmit(e: SubmitEvent) {
@@ -59,7 +60,8 @@ export function VerifyMFAForm() {
       return;
     }
 
-    window.location.href = "/dashboard";
+    // AD-4: a full page load, so no page the client router kept from an ended session survives.
+    window.location.assign(target);
   }
 
   function toggleMode() {

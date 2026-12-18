@@ -6,7 +6,7 @@ config({ path: ".env.local" });
 // 2. pnpm prisma migrate deploy applied
 async function main() {
   // Dynamic import inside the async fnction avois top-level await (CJS compat)
-  const { auth } = await import("@/lib/auth");
+  const { auth } = await import("@/lib/access/auth");
 
   const email = process.env.ADMIN_EMAIL;
   const password = process.env.ADMIN_PASSWORD;

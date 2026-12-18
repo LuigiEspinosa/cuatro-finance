@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { requireAuth } from "@/lib/api-auth";
+import { guardRoute } from "@/lib/access/guard";
 import { findAccount } from "@/lib/db/accounts";
 import { listTransactions, createTransaction } from "@/lib/db/ledger";
 import { CreateTransactionSchema } from "@/lib/validators/transactions";
@@ -10,9 +10,9 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(request: NextRequest, { params }: Params) {
   try {
-    const { user } = await requireAuth(request);
+    const actor = await guardRoute(request);
     const { id } = await params;
-    await findAccount(id, user.id);
+    await findAccount(id, actor.ownerId);
     const { searchParams } = new URL(request.url);
     const limit = Number(searchParams.get("limit") ?? "50");
     const cursor = searchParams.get("cursor") ?? undefined;
@@ -32,9 +32,9 @@ export async function GET(request: NextRequest, { params }: Params) {
 
 export async function POST(request: NextRequest, { params }: Params) {
   try {
-    const { user } = await requireAuth(request);
+    const actor = await guardRoute(request);
     const { id } = await params;
-    const account = await findAccount(id, user.id);
+    const account = await findAccount(id, actor.ownerId);
 
     const body = await request.json();
     const parsed = CreateTransactionSchema.safeParse(body);

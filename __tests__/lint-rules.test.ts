@@ -43,25 +43,41 @@ const db = "lib/db imports only the domain core, lib/config, lib/log, lib/crypto
 const service = (name: string) => `lib/${name} imports only itself and the domain core (AD-1).`;
 const components = "Components import only components and the domain core's strings and formatters (AD-1).";
 const date = "Outside lib/db a *_date value is a BusinessDate from lib/core/dates, never a JavaScript Date (AD-8).";
+const prefetch = "Signed-in screens never prefetch: give every Link prefetch={false} (AD-4).";
+const linkName = "Signed-in screens never prefetch: import next/link's Link only as Link, so each one shows its prefetch={false} (AD-4).";
+const linkSpread = "Signed-in screens never prefetch: no spread attribute on a Link, which could turn its prefetch back on (AD-4).";
+const prefetchCall = "Signed-in screens never prefetch: no .prefetch() call (AD-4).";
+const prefetchOut = "Signed-in screens never prefetch: no prefetch taken out of the router (AD-4).";
+const nextForm = "Signed-in screens never prefetch: no next/form, whose Form prefetches; use a native form (AD-4, AD-21).";
+const useCache = 'No framework cache holds owner data, so no "use cache" directive (AD-4).';
+const nextCache = "No framework cache holds owner data, so no unstable_cache, cacheLife, cacheTag, unstable_cacheLife or unstable_cacheTag from next/cache (AD-4).";
+const wholeCache = "No framework cache holds owner data, so next/cache is imported only by name: no namespace or default import, import() or re-export (AD-4).";
+const guardFirst = "An entry point's first statement is await guard() from @/lib/access/guard (AD-4).";
+const routeFirst =
+  "A route handler starts with a try, with no finally, whose first statement is await guardRoute(request) from @/lib/access/guard and whose catch first returns a caught Response (AD-4).";
+const literal = "An entry point exports each page, layout, action and route method as a function literal, so its guard can be checked (AD-4).";
+const serverDirective = 'A "use server" directive stands only first in an app/**/actions file or first in a function it exports, where the guard is checked (AD-4).';
 const known = [
   add, subtract, multiply, other, coerce, toNumber, dynamic, raw, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
-  service("config"), service("log"), service("crypto"), date,
+  service("config"), service("log"), service("crypto"), date, prefetch, linkName, linkSpread, prefetchCall, prefetchOut, nextForm, useCache,
+  nextCache, wholeCache, guardFirst, routeFirst, literal, serverDirective,
 ];
 
 const syntax = (message: string) => `no-restricted-syntax ${message}`;
 const imports = (message: string) => `no-restricted-imports ${message}`;
+const guarded = (message: string) => `access/guard-first ${message}`;
 const rawCall = `no-restricted-properties ${raw}`;
 const rules = ["no-restricted-syntax", "no-restricted-imports", "import/no-cycle", "no-restricted-properties"];
 
 const eslint = new ESLint({ cwd: root });
 
-// The four rules' reports, each keyed by rule and the config's message it ends with. A
+// The kept rules' reports, each keyed by rule and the config's message it ends with. A
 // parse failure or any other report without a rule stays in, so the case fails.
-const reports = async (path: string, code: string) =>
+const reports = async (path: string, code: string, kept = rules) =>
   (await eslint.lintText(code, { filePath: join(root, path) }))
     .flatMap((result) => result.messages)
-    .filter((report) => report.fatal || report.ruleId === null || rules.includes(report.ruleId))
+    .filter((report) => report.fatal || report.ruleId === null || kept.includes(report.ruleId))
     .map((report) => `${report.ruleId} ${known.find((text) => report.message.endsWith(text)) ?? report.message}`)
     .sort();
 
@@ -76,6 +92,58 @@ const rawQuery = 'declare const store: { $queryRawUnsafe(sql: string): Promise<u
 const importing = (source: string) => `import { thing } from "${source}";\nexport const value = thing;`;
 const loading = (source: string) => `export const load = () => import("${source}");`;
 const dateValue = "export const row = { transaction_date: new Date() };";
+// Four Links that prefetch (no prefetch, a bare one, true and null), one whose spread attribute could
+// turn prefetch={false} back off, then one that does not prefetch.
+const links = [
+  'import Link from "next/link";',
+  "export const Nav = ({ rest }: { rest: object }) => (",
+  "  <>",
+  '    <Link href="/cuentas">Cuentas</Link>',
+  '    <Link href="/metas" prefetch>Metas</Link>',
+  '    <Link href="/presupuesto" prefetch={true}>Presupuesto</Link>',
+  '    <Link href="/reglas" prefetch={null}>Reglas</Link>',
+  '    <Link href="/ajustes" prefetch={false} {...rest}>Ajustes</Link>',
+  '    <Link href="/movimientos" prefetch={false}>Movimientos</Link>',
+  "  </>",
+  ");",
+].join("\n");
+const linkReports = [...Array(4).fill(syntax(prefetch)), syntax(linkSpread)];
+// Every caching form outside JSX, each reported once: a file and a function "use cache"
+// directive; the five cache functions by name, beside one that only clears a path; next/cache
+// whole in each form; next/link's Link under another name in each form, beside the forms that
+// keep its name; next/form in each form; and a prefetch call in each form, and one destructured.
+const caches = [
+  '"use cache";',
+  'export async function categories() {\n  "use cache: private";\n  return ["Mercado"];\n}',
+  'import { unstable_cache, cacheLife, cacheTag, unstable_cacheLife, unstable_cacheTag as tag, revalidatePath } from "next/cache";',
+  'import * as cache from "next/cache";',
+  'import cacheDefault from "next/cache";',
+  'export { revalidateTag } from "next/cache";',
+  'export * from "next/cache";',
+  'import Enlace from "next/link";',
+  'import { default as Vinculo } from "next/link";',
+  'import * as NextLink from "next/link";',
+  'import Link, { useLinkStatus } from "next/link";',
+  'export { default as Anchor } from "next/link";',
+  'import Form from "next/form";',
+  'import * as NextForm from "next/form";',
+  'export { default as Formulario } from "next/form";',
+  'export * from "next/form";',
+  "declare const router: { prefetch(href: string): void };",
+  "const { prefetch: warmUp } = router;",
+  "export const used = [unstable_cache, cacheLife, cacheTag, unstable_cacheLife, tag, revalidatePath, cache, cacheDefault, Enlace, Vinculo, NextLink, Link, useLinkStatus, Form, NextForm, warmUp];",
+  'export const loads = () => [import("next/cache"), import("next/link"), import("next/form")];',
+  'export const warm = () => [router.prefetch("/cuentas"), router?.prefetch("/movimientos"), router["prefetch"]("/presupuesto")];',
+].join("\n");
+const cacheReports = [
+  ...Array(2).fill(syntax(useCache)),
+  ...Array(5).fill(syntax(nextCache)),
+  ...Array(5).fill(syntax(wholeCache)),
+  ...Array(5).fill(syntax(linkName)),
+  ...Array(5).fill(syntax(nextForm)),
+  ...Array(3).fill(syntax(prefetchCall)),
+  syntax(prefetchOut),
+];
 
 type Case = { name: string; path: string; code: string; expected: string[] };
 
@@ -99,6 +167,8 @@ const governed = (
   { name: "dynamic @/ import", path, code: loading("@/lib/config"), expected: [syntax(dynamic)] },
   { name: "climbing import", path, code: importing("../shared"), expected: [imports(climbing)] },
   { name: "allowed imports", path, code: allowed, expected: [] },
+  { name: "every caching form outside JSX", path, code: caches, expected: cacheReports },
+  ...(path.endsWith(".tsx") ? [{ name: "Links that prefetch", path, code: links, expected: linkReports }] : []),
 ];
 
 const trees: Case[] = [
@@ -285,6 +355,266 @@ const outside: Case[] = [
   { name: "a money layer test loading pg", path: "lib/money/__tests__/split.test.ts", code: loading("pg"), expected: [syntax(driver)] },
   { name: "an old lib file with the Prisma adapter", path: "lib/utils.ts", code: importing("@prisma/adapter-pg"), expected: [imports(driver)] },
   { name: "an old lib file with a pg type", path: "lib/utils.ts", code: 'import type { Client } from "pg";\nexport type Connection = Client;', expected: [] },
+  // AD-4's prefetch and framework cache selectors in each no-restricted-syntax list outside the
+  // trees: the old screens and components, the old currency display, and the money layer's, lib/db's
+  // and lib/access's tests.
+  ...["app/(app)/accounts/page.tsx", "components/layout/Sidebar.tsx", "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx"].map((path) => ({
+    name: "Links that prefetch",
+    path,
+    code: links,
+    expected: linkReports,
+  })),
+  ...[
+    "lib/utils.ts",
+    "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx",
+    "lib/money/__tests__/split.test.ts",
+    "lib/db/__tests__/ledger.int.test.ts",
+    "lib/access/__tests__/guard.test.ts",
+  ].map((path) => ({ name: "every caching form outside JSX", path, code: caches, expected: cacheReports })),
+];
+
+// AD-4's one guard, checked with the layer rules: fictional entry points, then the exempt ones.
+const fromGuard = 'import { guard, guardRoute } from "@/lib/access/guard";\n';
+const unguarded = "export default async function Entry() {\n  return null;\n}";
+// A route handler's leading try around the given first statement, its catch returning the guard's 401.
+const handler = (first: string) =>
+  `export async function GET(request: Request) {\n  try {\n    ${first}\n    return Response.json([]);\n  } catch (error) {\n    if (error instanceof Response) return error;\n    throw error;\n  }\n}`;
+const guards: Case[] = [
+  {
+    name: "a page starting with its guard, assigned, beside type, enum and config exports",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export type LedgerProps = { title: string };\nexport type { LedgerProps as Props };\nexport interface LedgerState { tab: string }\nexport enum LedgerTab { Movements, Accounts }\nexport const dynamic = "force-dynamic";\nexport default async function LedgerPage() {\n  const actor = await guard();\n  return actor.ownerId;\n}`,
+    expected: [],
+  },
+  {
+    name: "a layout and its metadata function starting with their guard, bare",
+    path: "app/(app)/ledger/layout.tsx",
+    code: `${fromGuard}export async function generateMetadata() {\n  await guard();\n  return { title: "Movimientos" };\n}\nexport default async function LedgerLayout({ children }: { children: string }) {\n  await guard();\n  return children;\n}`,
+    expected: [],
+  },
+  {
+    name: "route handlers starting with their guard on their own request in a leading try, beside route config",
+    path: "app/api/ledger/route.ts",
+    code: `${fromGuard}export const runtime = "nodejs";\n${handler("const actor = await guardRoute(request);")}\nexport const POST = async (sent: Request) => {\n  try {\n    const { ownerId } = await guardRoute(sent);\n    return Response.json({ ownerId });\n  } catch (err) {\n    if (err instanceof Response) {\n      return err;\n    }\n    throw err;\n  }\n};`,
+    expected: [],
+  },
+  {
+    name: "server actions starting with their guard past a directive",
+    path: "app/(app)/ledger/actions.ts",
+    code: `"use server";\n${fromGuard}export type Renamed = { name: string };\nexport async function renameCategory(name: string) {\n  const actor = await guard();\n  return { name, ownerId: actor.ownerId };\n}\nexport const archiveCategory = async () => {\n  "use server";\n  await guard();\n};`,
+    expected: [],
+  },
+  {
+    name: "a page starting with its guard under another name",
+    path: "app/(app)/ledger/page.tsx",
+    code: 'import { guard as requireOwner } from "@/lib/access/guard";\nexport default async function LedgerPage() {\n  await requireOwner();\n}',
+    expected: [],
+  },
+  // Every entry file kind, in each extension Next reads, without its guard.
+  ...[
+    "page",
+    "layout",
+    "template",
+    "default",
+    "not-found",
+    "global-not-found",
+    "forbidden",
+    "unauthorized",
+    "opengraph-image",
+    "twitter-image",
+    "icon",
+    "apple-icon",
+    "sitemap",
+    "robots",
+    "manifest",
+  ].flatMap((kind) =>
+    ["js", "jsx", "ts", "tsx"].map((extension) => ({
+      name: `a ${kind}.${extension} without its guard`,
+      path: `app/(app)/ledger/${kind}.${extension}`,
+      code: unguarded,
+      expected: [guarded(guardFirst)],
+    })),
+  ),
+  ...["js", "jsx", "ts", "tsx"].map((extension) => ({
+    name: `a route.${extension} without its guard`,
+    path: `app/api/ledger/route.${extension}`,
+    code: "export async function GET() {\n  return Response.json([]);\n}",
+    expected: [guarded(routeFirst)],
+  })),
+  ...["js", "ts"].map((extension) => ({
+    name: `an actions.${extension} without its guard`,
+    path: `app/(app)/ledger/actions.${extension}`,
+    code: '"use server";\nexport async function renameCategory() {\n  return null;\n}',
+    expected: [guarded(guardFirst)],
+  })),
+  {
+    name: "a page whose guard comes second",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export default async function LedgerPage() {\n  const title = "Movimientos";\n  await guard();\n  return title;\n}`,
+    expected: [guarded(guardFirst)],
+  },
+  {
+    name: "the root page without its guard",
+    path: "app/page.tsx",
+    code: 'import { redirect } from "next/navigation";\nexport default function Home() {\n  redirect("/dashboard");\n}',
+    expected: [guarded(guardFirst)],
+  },
+  { name: "a guard not awaited", path: "app/(app)/ledger/page.tsx", code: `${fromGuard}export default async function LedgerPage() {\n  guard();\n}`, expected: [guarded(guardFirst)] },
+  {
+    name: "a route handler starting with the screens' guard, which redirects",
+    path: "app/api/ledger/route.ts",
+    code: `${fromGuard}${handler("await guard();")}`,
+    expected: [guarded(routeFirst)],
+  },
+  {
+    name: "a page starting with the route handlers' guard",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export default async function LedgerPage() {\n  await guardRoute(new Request("http://localhost/movimientos"));\n}`,
+    expected: [guarded(guardFirst)],
+  },
+  {
+    name: "a guard from another module",
+    path: "app/(app)/ledger/page.tsx",
+    code: 'import { guard } from "@/lib/access";\nexport default async function LedgerPage() {\n  await guard();\n}',
+    expected: [guarded(guardFirst)],
+  },
+  {
+    name: "a local function named guard",
+    path: "app/(app)/ledger/page.tsx",
+    code: 'const guard = async () => ({ ownerId: "valeria-prueba" });\nexport default async function LedgerPage() {\n  await guard();\n}',
+    expected: [guarded(guardFirst)],
+  },
+  {
+    name: "a page with its guard inside a try",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export default async function LedgerPage() {\n  try {\n    await guard();\n  } catch {\n    return null;\n  }\n}`,
+    expected: [guarded(guardFirst)],
+  },
+  {
+    name: "a page's metadata function without its guard",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export async function generateMetadata() {\n  return { title: "Movimientos" };\n}\nexport default async function LedgerPage() {\n  await guard();\n}`,
+    expected: [guarded(guardFirst)],
+  },
+  { name: "a route method with an expression body", path: "app/api/ledger/route.ts", code: "export const GET = async () => Response.json([]);", expected: [guarded(routeFirst)] },
+  {
+    name: "a route handler whose guard leads no try",
+    path: "app/api/ledger/route.ts",
+    code: `${fromGuard}export async function GET(request: Request) {\n  const actor = await guardRoute(request);\n  return Response.json(actor);\n}`,
+    expected: [guarded(routeFirst)],
+  },
+  {
+    name: "a route handler guarding a request other than its own",
+    path: "app/api/ledger/route.ts",
+    code: `${fromGuard}${handler('await guardRoute(new Request("http://localhost/movimientos"));')}`,
+    expected: [guarded(routeFirst)],
+  },
+  {
+    name: "route handlers whose catch does not first return the guard's 401, or whose finally could return over it",
+    path: "app/api/ledger/route.ts",
+    code: [
+      `${fromGuard}export async function GET(request: Request) {\n  try {\n    await guardRoute(request);\n    return Response.json([]);\n  } catch (error) {\n    console.error(error);\n    if (error instanceof Response) return error;\n    throw error;\n  }\n}`,
+      "export async function POST(request: Request) {\n  try {\n    await guardRoute(request);\n    return Response.json([]);\n  } catch {\n    return new Response(null, { status: 500 });\n  }\n}",
+      "export async function PUT(request: Request) {\n  try {\n    await guardRoute(request);\n    return Response.json([]);\n  } catch (error) {\n    if (error instanceof Response) return new Response(null, { status: 500 });\n    throw error;\n  }\n}",
+      'export async function DELETE(request: Request) {\n  try {\n    await guardRoute(request);\n    return Response.json([]);\n  } finally {\n    console.info("Borrado");\n  }\n}',
+      'export async function PATCH(request: Request) {\n  try {\n    await guardRoute(request);\n    return Response.json([]);\n  } catch (error) {\n    if (error instanceof Response) return error;\n    throw error;\n  } finally {\n    console.info("Actualizado");\n  }\n}',
+      "export async function OPTIONS(request: Request) {\n  try {\n    await guardRoute(request);\n    return Response.json([]);\n  } catch (error) {\n    if (error instanceof NextResponse) return error;\n    throw error;\n  }\n}",
+      "export async function HEAD(request: Request) {\n  try {\n    await guardRoute(request);\n    return new Response(null);\n  } catch (error) {\n    if (error instanceof Response) throw error;\n    throw error;\n  }\n}",
+    ].join("\n"),
+    expected: Array(7).fill(guarded(routeFirst)),
+  },
+  {
+    name: "a default export by name",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}async function LedgerPage() {\n  await guard();\n}\nexport default LedgerPage;`,
+    expected: [guarded(literal)],
+  },
+  {
+    name: "a default export behind satisfies",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export default (async () => {\n  await guard();\n}) satisfies () => Promise<void>;`,
+    expected: [guarded(literal)],
+  },
+  {
+    name: "an export list, a re-export and an export *",
+    path: "app/api/ledger/route.ts",
+    code: `${fromGuard}async function GET(request: Request) {\n  await guardRoute(request);\n  return new Response(null);\n}\nexport { GET };\nexport { POST } from "./handlers";\nexport * from "./shared";`,
+    expected: Array(3).fill(guarded(literal)),
+  },
+  {
+    name: "route methods that are not function literals",
+    path: "app/api/ledger/route.ts",
+    code: `${fromGuard}const handle = async (request: Request) => {\n  await guardRoute(request);\n  return new Response(null);\n};\nexport const GET = handle;\nexport const { POST } = { POST: handle };`,
+    expected: Array(2).fill(guarded(literal)),
+  },
+  {
+    name: "a page's metadata, viewport and static params that are not function literals",
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}declare function titled<T>(make: T): T;\ndeclare const viewport: () => object, params: () => object[];\nexport const generateMetadata = titled(async () => {\n  await guard();\n  return { title: "Movimientos" };\n});\nexport const generateViewport = viewport;\nexport const generateStaticParams = params;\nexport default async function LedgerPage() {\n  await guard();\n}`,
+    expected: Array(3).fill(guarded(literal)),
+  },
+  {
+    name: "actions that are not function literals",
+    path: "app/(app)/ledger/actions.ts",
+    code: `"use server";\n${fromGuard}declare function withLog<T>(action: T): T;\nexport const renameCategory = withLog(async () => {\n  await guard();\n});\nexport const limit = 3;\nexport class Categories {}\nexport enum Kind { Income, Expense }`,
+    expected: Array(4).fill(guarded(literal)),
+  },
+  {
+    name: 'a "use server" function in a page beside its guard',
+    path: "app/(app)/ledger/page.tsx",
+    code: `${fromGuard}export default async function LedgerPage() {\n  await guard();\n  async function rename() {\n    "use server";\n  }\n  return rename;\n}`,
+    expected: [guarded(serverDirective)],
+  },
+  // Every linted file, not only app/, components/ and lib/.
+  ...["components/ledger/RenameForm.tsx", "lib/ledger/commands.ts", "app/(app)/ledger/helpers.ts", "app/(app)/ledger/actions.tsx", "worker/jobs/rates.ts"].map(
+    (path) => ({
+      name: 'a "use server" file outside an actions file',
+      path,
+      code: '"use server";\nexport async function renameCategory() {\n  return null;\n}',
+      expected: [guarded(serverDirective)],
+    }),
+  ),
+  {
+    name: 'an actions file whose "use server" is not its first statement',
+    path: "app/(app)/ledger/actions.ts",
+    code: `"use strict";\n"use server";\n${fromGuard}export async function renameCategory() {\n  await guard();\n}`,
+    expected: [guarded(serverDirective)],
+  },
+  {
+    name: 'an actions file whose unexported and nested functions open with "use server", callable unchecked',
+    path: "app/(app)/ledger/actions.ts",
+    code: `"use server";\n${fromGuard}async function hidden() {\n  "use server";\n  return null;\n}\nexport async function renameCategory() {\n  await guard();\n  async function nested() {\n    "use server";\n    return null;\n  }\n  return [hidden, nested];\n}`,
+    expected: Array(2).fill(guarded(serverDirective)),
+  },
+  // Exempt by name: the sign-in screens, the root layout around them, and better-auth's handler.
+  ...["app/(auth)/layout.tsx", "app/(auth)/login/page.tsx", "app/(auth)/setup-mfa/page.tsx", "app/(auth)/verify-mfa/page.tsx"].map((path) => ({
+    name: "a sign-in screen",
+    path,
+    code: unguarded,
+    expected: [],
+  })),
+  { name: "another screen in the sign-in group", path: "app/(auth)/authorize/page.tsx", code: unguarded, expected: [guarded(guardFirst)] },
+  {
+    name: "the root layout around the sign-in screens",
+    path: "app/layout.tsx",
+    code: "export default function RootLayout({ children }: { children: string }) {\n  return children;\n}",
+    expected: [],
+  },
+  {
+    name: "better-auth's route as it stands, now governed",
+    path: "app/api/auth/[...all]/route.ts",
+    code: 'import { auth } from "@/lib/access/auth";\nimport { toNextJsHandler } from "better-auth/next-js";\n\nexport const { GET, POST } = toNextJsHandler(auth);',
+    expected: [],
+  },
+  { name: "better-auth's route taking a repository", path: "app/api/auth/[...all]/route.ts", code: importing("@/lib/db"), expected: [imports(screens)] },
+  {
+    name: "another route beside better-auth's handler",
+    path: "app/api/auth/export/route.ts",
+    code: "export async function GET() {\n  return Response.json([]);\n}",
+    expected: [guarded(routeFirst)],
+  },
+  { name: "a component beside a page", path: "app/(app)/ledger/Header.tsx", code: "export function Header() {\n  return null;\n}", expected: [] },
+  { name: "a test beside a page", path: "app/(app)/ledger/__tests__/page.test.tsx", code: `"use server";\n${unguarded}`, expected: [] },
 ];
 
 // Each money operand form, bare or in stacked shells; then a ternary, an await, a template key
@@ -425,6 +755,16 @@ const dateForms = [
 describe("lint rules", { timeout: 60_000 }, () => {
   it.each([...trees, ...limits, ...outside])("$path: $name", async ({ path, code, expected }) => {
     expect(await reports(path, code)).toEqual([...expected].sort());
+  });
+
+  it.each(guards)("one guard first, $path: $name", async ({ path, code, expected }) => {
+    expect(await reports(path, code, [...rules, "access/guard-first"])).toEqual([...expected].sort());
+  });
+
+  it("checks an entry point when ESLint runs from a subfolder", async () => {
+    const fromApp = new ESLint({ cwd: join(root, "app") });
+    const [result] = await fromApp.lintText("export default async function Entry() {\n  return null;\n}", { filePath: join(root, "app/(app)/ledger/page.tsx") });
+    expect(result?.messages.filter((report) => report.ruleId === "access/guard-first").map((report) => report.message)).toEqual([guardFirst]);
   });
 
   it("refuses every money operand form and only whole money words", async () => {

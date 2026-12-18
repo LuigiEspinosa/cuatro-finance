@@ -1,7 +1,9 @@
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { guard } from "@/lib/access/guard";
 
-export default function Home() {
+export default async function Home() {
+  await guard();
   redirect("/dashboard");
 
   return (

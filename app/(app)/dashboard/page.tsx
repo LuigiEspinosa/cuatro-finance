@@ -1,17 +1,14 @@
-import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import Link from "next/link";
-import { auth } from "@/lib/auth";
+import { guard } from "@/lib/access/guard";
 import { listAccounts } from "@/lib/db/accounts";
 import { sum } from "@/lib/money";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";
 import { AccountCard } from "@/components/molecules/AccountCard/AccountCard";
 
 export default async function DashboardPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) redirect("/login");
+  const actor = await guard();
 
-  const accounts = await listAccounts(session.user.id);
+  const accounts = await listAccounts(actor.ownerId);
   const netWorth = sum(accounts.map((a) => a.balance_centavos));
   const preview = accounts.slice(0, 4);
 
@@ -35,6 +32,7 @@ export default async function DashboardPage() {
           <h2 className="text-sm font-semibold">Cuentas</h2>
           <Link
             href="/accounts"
+            prefetch={false}
             className="text-xs text-violet-400 hover:text-violet-300"
           >
             Ver todas →
@@ -43,7 +41,7 @@ export default async function DashboardPage() {
         {accounts.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No tienes cuentas.{" "}
-            <Link href="/accounts" className="text-violet-400 hover:underline">
+            <Link href="/accounts" prefetch={false} className="text-violet-400 hover:underline">
               Agrega la primera
             </Link>
             .

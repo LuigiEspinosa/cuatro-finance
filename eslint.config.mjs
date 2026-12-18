@@ -1,6 +1,7 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
 import storybook from "eslint-plugin-storybook";
 
+import { relative, sep } from "node:path";
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
@@ -110,6 +111,161 @@ const dateColumns = ["lib/db.ts", "lib/db/**"];
 const dynamicImport = {
   selector: "ImportExpression:matches([source.type!='Literal'], [source.value=/^@\\x2F|(?:^|\\x2F)\\.\\.(?:\\x2F|$)/])",
   message: "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).",
+};
+
+// AD-4: signed-in screens never prefetch, and no framework cache holds owner data, in any form:
+// next/link's Link only under its own name, so the first check sees every one, and next/cache
+// only by name, so the cache functions' check sees every import.
+const fromLink = "[source.value='next/link']";
+const fromCache = "[source.value='next/cache']";
+const cacheFunctions = "/^(?:unstable_cache|cacheLife|cacheTag|unstable_cacheLife|unstable_cacheTag)$/";
+const caching = [
+  {
+    selector: "JSXOpeningElement[name.name='Link']:not(:has(> JSXAttribute[name.name='prefetch'][value.expression.raw='false']))",
+    message: "Signed-in screens never prefetch: give every Link prefetch={false} (AD-4).",
+  },
+  {
+    selector: `:matches(ImportDeclaration${fromLink} > :matches(ImportDefaultSpecifier, ImportSpecifier[imported.name='default'], ImportSpecifier[imported.value='default']):not([local.name='Link']), ImportDeclaration${fromLink} > ImportNamespaceSpecifier, ImportExpression${fromLink}, ExportNamedDeclaration${fromLink}, ExportAllDeclaration${fromLink})`,
+    message: "Signed-in screens never prefetch: import next/link's Link only as Link, so each one shows its prefetch={false} (AD-4).",
+  },
+  {
+    selector: "JSXOpeningElement[name.name='Link'] > JSXSpreadAttribute",
+    message: "Signed-in screens never prefetch: no spread attribute on a Link, which could turn its prefetch back on (AD-4).",
+  },
+  {
+    selector: "MemberExpression:matches([computed=false][property.name='prefetch'], [computed=true][property.value='prefetch'])",
+    message: "Signed-in screens never prefetch: no .prefetch() call (AD-4).",
+  },
+  {
+    selector: "ObjectPattern > Property:matches([computed=false][key.name='prefetch'], [key.value='prefetch'])",
+    message: "Signed-in screens never prefetch: no prefetch taken out of the router (AD-4).",
+  },
+  {
+    selector: `:matches(ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration)[source.value='next/form']`,
+    message: "Signed-in screens never prefetch: no next/form, whose Form prefetches; use a native form (AD-4, AD-21).",
+  },
+  {
+    selector: "ExpressionStatement[directive=/^use cache/]",
+    message: 'No framework cache holds owner data, so no "use cache" directive (AD-4).',
+  },
+  {
+    selector: `ImportDeclaration${fromCache} > ImportSpecifier:matches([imported.name=${cacheFunctions}], [imported.value=${cacheFunctions}])`,
+    message: "No framework cache holds owner data, so no unstable_cache, cacheLife, cacheTag, unstable_cacheLife or unstable_cacheTag from next/cache (AD-4).",
+  },
+  {
+    selector: `:matches(ImportDeclaration${fromCache} > :matches(ImportNamespaceSpecifier, ImportDefaultSpecifier), ImportExpression${fromCache}, ExportNamedDeclaration${fromCache}, ExportAllDeclaration${fromCache})`,
+    message: "No framework cache holds owner data, so next/cache is imported only by name: no namespace or default import, import() or re-export (AD-4).",
+  },
+];
+
+// AD-4: every page, layout, server action, and route handler starts with the one guard. Entry
+// files are Next's request-time server files under app/ (pages, layouts, templates, defaults, the
+// not-found, forbidden and unauthorized screens, the metadata images and files, and route
+// handlers) and the actions files there. A "use server" directive stands only first in an actions
+// file or first in a function it exports. Each exported function starts, past that directive,
+// with await guard(), bare or assigned; in a route handler it starts with a try, with no finally,
+// whose first statement is await guardRoute(request) and whose catch first returns a caught
+// Response, the guard's 401. An export the rule cannot read as a function literal is reported: a
+// default export by name, an export list, a re-export, and a route method, a metadata, viewport or
+// static params function, or any export of an actions file, that is not one.
+const entryFile =
+  /^app\/(?:.+\/)?(page|layout|template|default|not-found|global-not-found|forbidden|unauthorized|opengraph-image|twitter-image|icon|apple-icon|sitemap|robots|manifest|route)\.[jt]sx?$/;
+const actionsFile = /^app\/(?:.+\/)?actions\.[jt]s$/;
+const calledExports = ["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "generateMetadata", "generateViewport", "generateStaticParams"];
+const functionLiterals = ["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"];
+const guardFirst = {
+  meta: {
+    messages: {
+      first: "An entry point's first statement is await guard() from @/lib/access/guard (AD-4).",
+      route:
+        "A route handler starts with a try, with no finally, whose first statement is await guardRoute(request) from @/lib/access/guard and whose catch first returns a caught Response (AD-4).",
+      literal: "An entry point exports each page, layout, action and route method as a function literal, so its guard can be checked (AD-4).",
+      action: 'A "use server" directive stands only first in an app/**/actions file or first in a function it exports, where the guard is checked (AD-4).',
+    },
+  },
+  create(context) {
+    // Relative to this file's folder, wherever ESLint runs from.
+    const path = relative(import.meta.dirname, context.physicalFilename).split(sep).join("/");
+    const kind = actionsFile.test(path) ? "actions" : entryFile.exec(path)?.[1];
+    const route = kind === "route";
+    // The awaited call resolves, through the scope manager's reference, to an import from
+    // @/lib/access/guard: guardRoute on the handler's own request, which answers 401, in a route
+    // handler, and guard, which redirects, elsewhere.
+    const isGuard = (expression, fn) => {
+      if (expression?.type !== "AwaitExpression" || expression.argument.type !== "CallExpression") return false;
+      const { callee, arguments: args } = expression.argument;
+      const definition = context.sourceCode.getScope(callee).references.find((reference) => reference.identifier === callee)?.resolved?.defs[0];
+      if (definition?.type !== "ImportBinding" || definition.parent.source.value !== "@/lib/access/guard") return false;
+      if (!route) return definition.node.imported?.name === "guard";
+      return definition.node.imported?.name === "guardRoute" && args.length === 1 && args[0].type === "Identifier" && args[0].name === fn.params[0]?.name;
+    };
+    const guarded = (statement, fn) =>
+      statement?.type === "ExpressionStatement"
+        ? isGuard(statement.expression, fn)
+        : statement?.type === "VariableDeclaration" && statement.declarations.length === 1 && isGuard(statement.declarations[0].init, fn);
+    // A catch whose first statement is if (caught instanceof Response) return caught; only an if
+    // has a consequent, and a throw has an argument too, so the return is checked by type.
+    const returnsRefusal = (handler) => {
+      const caught = handler?.param?.name;
+      const [first] = handler?.body.body ?? [];
+      const exit = first?.consequent?.type === "BlockStatement" ? first.consequent.body[0] : first?.consequent;
+      return (
+        caught !== undefined &&
+        exit?.type === "ReturnStatement" &&
+        exit.argument?.name === caught &&
+        first.test.operator === "instanceof" &&
+        first.test.left.name === caught &&
+        first.test.right.name === "Response"
+      );
+    };
+    // The exported functions checked here: an actions file's own "use server" may open them.
+    const checked = new Set();
+    const check = (fn) => {
+      checked.add(fn);
+      const [first, second] = fn.body.type === "BlockStatement" ? fn.body.body : [];
+      const statement = first?.directive === "use server" ? second : first;
+      // A finally could return over the guard's 401.
+      const ok = route
+        ? statement?.type === "TryStatement" && !statement.finalizer && guarded(statement.block.body[0], fn) && returnsRefusal(statement.handler)
+        : guarded(statement, fn);
+      if (!ok) context.report({ node: fn, messageId: route ? "route" : "first" });
+    };
+    const literal = (node) => context.report({ node, messageId: "literal" });
+    return {
+      // Export listeners run on entering an export, before the directives inside its functions.
+      "ExpressionStatement[directive='use server']"(node) {
+        const { parent } = node;
+        const placed = kind === "actions" && parent.body[0] === node && (parent.type === "Program" || checked.has(parent.parent));
+        if (!placed) context.report({ node, messageId: "action" });
+      },
+      ...(kind && {
+        "Program > ExportDefaultDeclaration"(node) {
+          if (functionLiterals.includes(node.declaration.type)) check(node.declaration);
+          else literal(node);
+        },
+        "Program > ExportNamedDeclaration"(node) {
+          const { declaration } = node;
+          if (node.exportKind === "type") return;
+          // An export list or a re-export, unless it names only types.
+          if (!declaration) {
+            if (node.specifiers.some((specifier) => specifier.exportKind !== "type")) literal(node);
+          } else if (functionLiterals.includes(declaration.type)) check(declaration);
+          else if (!declaration.declarations) {
+            // A class, an enum or a namespace: a value, but no function literal.
+            if (kind === "actions") literal(node);
+          } else {
+            for (const declarator of declaration.declarations) {
+              if (functionLiterals.includes(declarator.init?.type)) check(declarator.init);
+              else if (kind === "actions" || context.sourceCode.getDeclaredVariables(declarator).some(({ name }) => calledExports.includes(name))) literal(declarator);
+            }
+          }
+        },
+        "Program > ExportAllDeclaration"(node) {
+          if (node.exportKind !== "type") literal(node);
+        },
+      }),
+    };
+  },
 };
 
 const rawSql = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
@@ -265,7 +421,6 @@ const layerExclusions = [
   "components/molecules/**", // Epic 3: leaves with the old screens (AD-21).
   "components/ui/**", // Epic 3: leaves with the old screens (AD-21).
   "components/layout/**", // Epic 3: leaves with the old screens (AD-21).
-  "app/api/auth/**", // Story 2.7 moves better-auth's server instance into lib/access.
   "prisma/seed/admin.ts", // Story 2.14 splits the seed.
 ];
 
@@ -300,6 +455,7 @@ const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], p
           ...(dateColumns.includes(file) ? [] : [dateRule]),
           dynamicImport,
           ...local.map(loads),
+          ...caching,
         ],
       },
     };
@@ -326,32 +482,32 @@ const eslintConfig = defineConfig([
   ]),
   ...storybook.configs["flat/recommended"],
   // no-restricted-syntax: money arithmetic (NFR-1, AD-13), Prisma client and driver values
-  // loaded through import() (AD-1) and JavaScript dates on business dates (AD-8), each block
-  // setting the complete list for its files.
+  // loaded through import() (AD-1), JavaScript dates on business dates (AD-8), and prefetching and
+  // framework caches (AD-4), each block setting the complete list for its files.
   {
     name: "money arithmetic, Prisma client and driver loads, and business dates",
     ignores: [...moneyLayer, currencyDisplay],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule, ...caching] },
   },
   {
     name: "Prisma client and driver loads and business dates in the money layer",
     files: moneyLayer,
-    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule] },
+    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule, ...caching] },
   },
   {
     name: "money coercions, Prisma client and driver loads and business dates in the old currency display",
     files: [currencyDisplay],
-    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule] },
+    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule, ...caching] },
   },
   {
     name: "money arithmetic in lib/db",
     files: dateColumns,
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, ...caching] },
   },
   {
     name: "money arithmetic, driver loads and business dates in lib/access",
     files: ["lib/access/**"],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule, ...caching] },
   },
   {
     name: "Prisma client and driver values (AD-1)",
@@ -386,6 +542,21 @@ const eslintConfig = defineConfig([
     files: modules.map((name) => `lib/${name}/**`),
     ignores: ["lib/connection/tools/**", ...tests],
     rules: { "import/no-cycle": ["error", { ignoreExternal: true, disableScc: true }] },
+  },
+  {
+    name: "one guard first at every entry point (AD-4)",
+    // Every linted file, where a "use server" directive could stand; the rule finds the entry files
+    // under app/ itself. Exempt by name: the sign-in screens, better-auth's handler file, and the
+    // root layout around the sign-in screens.
+    ignores: [
+      ...tests,
+      "app/(auth)/layout.tsx",
+      "app/(auth)/{login,setup-mfa,verify-mfa}/page.tsx",
+      "app/api/auth/[[]...all[]]/route.ts",
+      "app/layout.tsx",
+    ],
+    plugins: { access: { rules: { "guard-first": guardFirst } } },
+    rules: { "access/guard-first": "error" },
   },
 ]);
 

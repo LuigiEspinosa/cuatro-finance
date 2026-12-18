@@ -16,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The lint cap allows at most the five accepted warnings listed in
-        # deferred-work.md, so a sixth fails.
-        gate: [typecheck, "test:coverage", "lint --max-warnings 5", build]
+        # The lint cap allows at most the two accepted warnings listed in
+        # deferred-work.md, so a third fails.
+        gate: [typecheck, "test:coverage", "lint --max-warnings 2", build]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -64,7 +64,7 @@ export function AccountCard({ account, onClick, href }: AccountCardProps) {
 
   if (href) {
     return (
-      <Link href={href} className={CARD_CLASS}>
+      <Link href={href} prefetch={false} className={CARD_CLASS}>
         {content}
       </Link>
     );
