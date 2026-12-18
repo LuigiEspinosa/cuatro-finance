@@ -36,56 +36,116 @@ enum AccountType {
   CRYPTO
 }
 
-enum TransactionType {
-  DEBIT
-  CREDIT
-  TRANSFER
-}
-
 enum BudgetPeriod {
   WEEKLY
   MONTHLY
   CUSTOM
 }
 
-enum DebType {
-  CREDIT_CARD
-  LOAN
-  MORTGAGE
-  LINE_OF_CREDIT
+enum Direction {
+  DEBIT
+  CREDIT
 }
 
-enum SyncMethod {
-  BELVO
+enum Source {
   MANUAL
-  CSV_IMPORT
-  OFX_IMPORT
+  GRANT
+  IMPORT
+  MIGRATION
+}
+
+enum TransactionKind {
+  STANDARD
+  ADJUSTMENT
+}
+
+enum TransactionState {
+  RATE_PENDING
+  AWAITING_AMOUNT
+  AWAITING_SPLIT
+}
+
+enum Confirmation {
+  AWAITING
+  IN_FORCE
+  REJECTED
 }
 
 // ---- MODELS ----
 
-model BankAccount {
-  id               String        @id @default(cuid())
-  userId           String
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name             String
-  institution      String
-  type             AccountType
-  currency         Currency      @default(COP)
-  balance_centavos BigInt        @default(0) // Balance stored as centavos (BIGINT) - Never float
-  belvo_account_id String?
-  belvo_link_token String? // AES-256-GCM encrypted at rest
-  sync_method      SyncMethod    @default(MANUAL)
-  last_synced_at   DateTime?     @db.Timestamptz(3)
-  is_afc           Boolean       @default(false) // AFC: Contributions tracked for Anual tax benefit
-  is_uvr_mortgage  Boolean       @default(false) // Balance stored in UVR units
-  uvr_balance      Decimal?      @db.Decimal(20, 6) // Displayed as both UVR and COP
-  transactions     Transaction[]
-  created_at       DateTime      @default(now()) @db.Timestamptz(3)
-  updated_at       DateTime      @updatedAt @db.Timestamptz(3)
+// An account's balance is never stored: the ledger's balance query computes it (AD-9).
+model FinancialAccount {
+  id              String         @id @default(cuid())
+  owner_id        String
+  owner           User           @relation(fields: [owner_id], references: [id], onDelete: Cascade)
+  name            String
+  institution     String
+  type            AccountType
+  currency        Currency
+  is_afc          Boolean        @default(false) // AFC: Contributions tracked for Anual tax benefit
+  is_uvr_mortgage Boolean        @default(false) // Balance stored in UVR units
+  uvr_balance     Decimal?       @db.Decimal(20, 6) // Displayed as both UVR and COP
+  version         Int            @default(1)
+  voided_at       DateTime?      @db.Timestamptz(3)
+  transactions    Transaction[]
+  opening_values  OpeningValue[]
+  terms           AccountTerms[]
+  created_at      DateTime       @default(now()) @db.Timestamptz(3)
+  updated_at      DateTime       @updatedAt @db.Timestamptz(3)
 
-  @@index([userId])
-  @@map("Account")
+  // The target of each transaction's (account, currency) key (FR-5, FR-20).
+  @@unique([id, currency])
+  @@index([owner_id])
+  @@map("accounts")
+}
+
+// FR-65 rows of the accounts module (AD-10): an opening balance, or a crypto account's opening
+// quantity with its COP cost (FR-21), never both.
+model OpeningValue {
+  id                       String           @id @default(cuid())
+  owner_id                 String
+  owner                    User             @relation("OpeningValueOwner", fields: [owner_id], references: [id])
+  account_id               String
+  account                  FinancialAccount @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  opening_date             DateTime         @db.Date
+  // Signed: the balance at the end of the opening date, a liability's starting debt as its negative.
+  opening_balance_centavos BigInt?
+  quantity                 Decimal?         @db.Decimal(38, 18)
+  cost_centavos            BigInt?
+  source                   Source
+  confirmation             Confirmation
+  entered_against_version  Int?
+  confirmed_by_id          String?
+  confirmed_by             User?            @relation("OpeningValueConfirmer", fields: [confirmed_by_id], references: [id])
+  confirmed_at             DateTime?        @db.Timestamptz(3)
+  version                  Int              @default(1)
+  voided_at                DateTime?        @db.Timestamptz(3)
+  created_at               DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@map("opening_values")
+}
+
+// Dated terms on a liability account itself, FR-65 rows of the accounts module.
+model AccountTerms {
+  id                      String           @id @default(cuid())
+  owner_id                String
+  owner                   User             @relation("AccountTermsOwner", fields: [owner_id], references: [id])
+  account_id              String
+  account                 FinancialAccount @relation(fields: [account_id], references: [id], onDelete: Cascade)
+  effective_date          DateTime         @db.Date
+  ea_rate                 Decimal          @db.Decimal(7, 4) // 0 to 100 (A-14)
+  payment_due_day         Int              @db.SmallInt // 1 to 31
+  source                  Source
+  confirmation            Confirmation
+  entered_against_version Int?
+  confirmed_by_id         String?
+  confirmed_by            User?            @relation("AccountTermsConfirmer", fields: [confirmed_by_id], references: [id])
+  confirmed_at            DateTime?        @db.Timestamptz(3)
+  version                 Int              @default(1)
+  voided_at               DateTime?        @db.Timestamptz(3)
+  created_at              DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@map("account_terms")
 }
 
 model Category {
@@ -99,28 +159,62 @@ model Category {
 }
 
 model Transaction {
-  id                  String          @id @default(cuid())
-  account_id          String
-  account             BankAccount     @relation(fields: [account_id], references: [id])
-  amount_centavos     BigInt // Positive = credit, negative = debt
-  currency            Currency        @default(COP)
-  cop_rate            Decimal?        @db.Decimal(20, 6) // Exchange rate locaked at import time - never re-fetched retroactively
-  cop_amount_centavos BigInt?
-  description         String
-  merchant_name       String?
-  category_id         String?
-  category            Category?       @relation(fields: [category_id], references: [id])
-  type                TransactionType
-  transaction_date    DateTime        @db.Date
-  imported_at         DateTime        @default(now()) @db.Timestamptz(3)
-  external_id         String? // Belvo transaction ID or deterministic impoirt hash for dedup
-  is_duplicate        Boolean         @default(false)
-  is_subscription     Boolean         @default(false)
-  subscription_id     String?
-  subscription        Subscription?   @relation(fields: [subscription_id], references: [id])
-  notes               String?
+  id                      String            @id @default(cuid())
+  owner_id                String
+  owner                   User              @relation("TransactionOwner", fields: [owner_id], references: [id])
+  account_id              String
+  // Its account's currency only, and an account with transactions keeps its currency (FR-5, FR-20).
+  account                 FinancialAccount  @relation(fields: [account_id, currency], references: [id, currency], onDelete: Restrict, onUpdate: Restrict)
+  amount_centavos         BigInt // A magnitude: its direction carries the sign (AD-13)
+  currency                Currency
+  direction               Direction
+  kind                    TransactionKind
+  // An adjustment's provenance; its description is its reason (FR-18).
+  source                  Source
+  state                   TransactionState?
+  trm_id                  String?
+  trm                     FxRate?           @relation(fields: [trm_id], references: [id], onDelete: Restrict)
+  cop_amount_centavos     BigInt?
+  description             String
+  merchant_name           String?
+  category_id             String?
+  category                Category?         @relation(fields: [category_id], references: [id])
+  transaction_date        DateTime          @db.Date
+  imported_at             DateTime          @default(now()) @db.Timestamptz(3)
+  is_duplicate            Boolean           @default(false)
+  is_subscription         Boolean           @default(false)
+  subscription_id         String?
+  subscription            Subscription?     @relation(fields: [subscription_id], references: [id])
+  notes                   String?
+  // FR-65's confirmation, set on an adjustment and only on one.
+  confirmation            Confirmation?
+  entered_against_version Int?
+  confirmed_by_id         String?
+  confirmed_by            User?             @relation("TransactionConfirmer", fields: [confirmed_by_id], references: [id])
+  confirmed_at            DateTime?         @db.Timestamptz(3)
+  version                 Int               @default(1)
+  voided_at               DateTime?         @db.Timestamptz(3)
+  transfer_from           Transfer?         @relation("TransferFrom")
+  transfer_to             Transfer?         @relation("TransferTo")
 
-  @@unique([account_id, external_id])
+  @@index([account_id])
+  @@map("transactions")
+}
+
+// One record, two non null, distinct, unique sides (FR-26, AD-3).
+model Transfer {
+  id                  String      @id @default(cuid())
+  owner_id            String
+  owner               User        @relation(fields: [owner_id], references: [id])
+  from_transaction_id String      @unique
+  from_transaction    Transaction @relation("TransferFrom", fields: [from_transaction_id], references: [id])
+  to_transaction_id   String      @unique
+  to_transaction      Transaction @relation("TransferTo", fields: [to_transaction_id], references: [id])
+  version             Int         @default(1)
+  voided_at           DateTime?   @db.Timestamptz(3)
+  created_at          DateTime    @default(now()) @db.Timestamptz(3)
+
+  @@map("transfers")
 }
 
 model Budget {
@@ -137,42 +231,13 @@ model Budget {
   updated_at     DateTime     @updatedAt @db.Timestamptz(3)
 }
 
-model Debt {
-  id                    String   @id @default(cuid())
-  name                  String
-  institution           String
-  type                  DebType
-  account_id            String?
-  principal_centavos    BigInt
-  balance_centavos      BigInt
-  interest_rate_pct     Decimal  @db.Decimal(8, 4) // Handles Colombian rates like 28.5000%
-  min_payment_centavos  BigInt
-  payment_due_day       Int
-  is_uvr                Boolean  @default(false)
-  credit_limit_centavos BigInt?
-  created_at            DateTime @default(now()) @db.Timestamptz(3)
-  updated_at            DateTime @updatedAt @db.Timestamptz(3)
-}
-
-model Investment {
-  id                String   @id @default(cuid())
-  account_id        String
-  ticker            String?
-  name              String
-  institution       String
-  units             Decimal  @db.Decimal(20, 8) // High precision for fractional shares and crypto units
-  avg_cost_centavos BigInt
-  currency          Currency
-  created_at        DateTime @default(now()) @db.Timestamptz(3)
-  updated_at        DateTime @updatedAt @db.Timestamptz(3)
-}
-
 model FxRate {
-  id        String   @id @default(cuid())
-  from      Currency
-  to        Currency
-  rate      Decimal  @db.Decimal(20, 6)
-  rate_date DateTime @db.Date
+  id           String        @id @default(cuid())
+  from         Currency
+  to           Currency
+  rate         Decimal       @db.Decimal(20, 6)
+  rate_date    DateTime      @db.Date
+  transactions Transaction[]
 
   @@unique([from, to, rate_date])
 }
@@ -207,18 +272,26 @@ model CashFlowPoint {
 }
 
 model User {
-  id               String        @id
+  id               String      @id
   name             String
   email            String
-  emailVerified    Boolean       @default(false)
+  emailVerified    Boolean     @default(false)
   image            String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  twoFactorEnabled Boolean?      @default(false)
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  twoFactorEnabled Boolean?    @default(false)
   sessions         Session[]
   accounts         Account[]
   twofactors       TwoFactor[]
-  bankAccounts     BankAccount[]
+
+  financialAccounts      FinancialAccount[]
+  transactions           Transaction[]      @relation("TransactionOwner")
+  confirmedTransactions  Transaction[]      @relation("TransactionConfirmer")
+  openingValues          OpeningValue[]     @relation("OpeningValueOwner")
+  confirmedOpeningValues OpeningValue[]     @relation("OpeningValueConfirmer")
+  accountTerms           AccountTerms[]     @relation("AccountTermsOwner")
+  confirmedAccountTerms  AccountTerms[]     @relation("AccountTermsConfirmer")
+  transfers              Transfer[]
 
   @@unique([email])
   @@map("auth_user")

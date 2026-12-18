@@ -25,6 +25,19 @@ const operand = (parent) => `:matches(${[0, 1, 2, 3].map((depth) => [parent, ...
 // esquery regex literals cannot hold "/", so every operator is matched as a string attribute.
 const arithmetic = (operators, message) => ({ selector: operand(`:matches(${operators.join(", ")})`), message });
 const moneyRule = "Money arithmetic belongs in lib/money (NFR-1)";
+// AD-13: no float holds money. Number(), new Number(), parseFloat() and parseInt() are refused with a
+// money operand anywhere inside them, and a toNumber member everywhere, called or not, since every
+// decimal.js value here is money, a quantity, a rate or a price.
+const coercions = [
+  {
+    selector: `:matches(CallExpression[callee.name=/^(?:Number|parseFloat|parseInt)$/], CallExpression[callee.object.name='Number'][callee.property.name=/^parse(?:Float|Int)$/], NewExpression[callee.name='Number']):has(${money})`,
+    message: "No float holds money: parse amounts with parseAmount() and convert them with fromCentavos() or toCentavos(), never Number, parseFloat or parseInt (AD-13).",
+  },
+  {
+    selector: ":matches(MemberExpression[computed=false][property.name='toNumber'], MemberExpression[computed=true][property.value='toNumber'])",
+    message: "No float holds money: every decimal value is money, a quantity, a rate or a price, so only lib/money reads one, never through toNumber (AD-13).",
+  },
+];
 const moneySelectors = [
   arithmetic(
     ["BinaryExpression[operator='+']", "AssignmentExpression[operator='+=']", "UpdateExpression[operator='++']"],
@@ -50,11 +63,7 @@ const moneySelectors = [
     ],
     `${moneyRule}: divide amounts with split(), and take a remainder of, raise or coerce them only there.`,
   ),
-  // AD-13: Number(), parseFloat() and parseInt() turn an amount into a float.
-  arithmetic(
-    ["CallExpression[callee.name=/^(?:Number|parseFloat|parseInt)$/]", "CallExpression[callee.object.name='Number'][callee.property.name=/^parse(?:Float|Int)$/]"],
-    "No float holds money: parse amounts with parseAmount() and convert them with fromCentavos() or toCentavos(), never Number, parseFloat or parseInt (AD-13).",
-  ),
+  ...coercions,
 ];
 
 // AD-8: outside lib/db a business date (a name ending in _date) is a BusinessDate, never a
@@ -126,10 +135,7 @@ const climbing = restrict("(?:^|/)\\.\\.(?:/|$)", "Import across folders with th
 const sameFolder = restrict("^\\.(?:/|$)", "A single-file tree imports other files with the @/ alias, never ./ (AD-1).");
 const singleFiles = ["lib/money.ts", "lib/db.ts", "lib/crypto.ts", "middleware.ts", "proxy.ts"];
 const moneyLayer = ["lib/money.ts", "lib/money/**"];
-const moneyExempt = [
-  ...moneyLayer,
-  "components/atoms/CurrencyDisplay/**", // Epic 3: leaves with the old screens (AD-21).
-];
+const currencyDisplay = "components/atoms/CurrencyDisplay/**"; // Epic 3: leaves with the old screens (AD-21).
 
 // AD-1's finer limits; type imports are exempt from both.
 const entryLimits = [
@@ -260,8 +266,6 @@ const layerExclusions = [
   "components/ui/**", // Epic 3: leaves with the old screens (AD-21).
   "components/layout/**", // Epic 3: leaves with the old screens (AD-21).
   "app/api/auth/**", // Story 2.7 moves better-auth's server instance into lib/access.
-  "lib/db/accounts.ts", // Story 2.8 makes lib/validators command schemas.
-  "lib/db/transactions.ts", // Story 2.8 makes lib/validators command schemas.
   "prisma/seed/admin.ts", // Story 2.14 splits the seed.
 ];
 
@@ -326,13 +330,18 @@ const eslintConfig = defineConfig([
   // setting the complete list for its files.
   {
     name: "money arithmetic, Prisma client and driver loads, and business dates",
-    ignores: moneyExempt,
+    ignores: [...moneyLayer, currencyDisplay],
     rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule] },
   },
   {
     name: "Prisma client and driver loads and business dates in the money layer",
-    files: moneyExempt,
+    files: moneyLayer,
     rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule] },
+  },
+  {
+    name: "money coercions, Prisma client and driver loads and business dates in the old currency display",
+    files: [currencyDisplay],
+    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule] },
   },
   {
     name: "money arithmetic in lib/db",

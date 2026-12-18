@@ -5,7 +5,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-// The owner case needs a database, so lib/db/__tests__/transactions.int.test.ts holds it.
+// The owner case needs a database, so lib/db/__tests__/ledger.int.test.ts holds it.
 describe("the int project's throwaway database guard", () => {
   it("refuses when DATABASE_URL is unset", async () => {
     vi.stubEnv("DATABASE_URL", undefined);

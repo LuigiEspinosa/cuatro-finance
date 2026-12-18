@@ -19,6 +19,8 @@ const multiply = `${moneyRule}: multiply amounts with multiply().`;
 const other = `${moneyRule}: divide amounts with split(), and take a remainder of, raise or coerce them only there.`;
 const coerce =
   "No float holds money: parse amounts with parseAmount() and convert them with fromCentavos() or toCentavos(), never Number, parseFloat or parseInt (AD-13).";
+const toNumber =
+  "No float holds money: every decimal value is money, a quantity, a rate or a price, so only lib/money reads one, never through toNumber (AD-13).";
 const driver = "Only lib/db imports values from pg and @prisma/adapter-pg; use import type here (AD-1).";
 const dynamic = "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).";
 const raw = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
@@ -42,7 +44,7 @@ const service = (name: string) => `lib/${name} imports only itself and the domai
 const components = "Components import only components and the domain core's strings and formatters (AD-1).";
 const date = "Outside lib/db a *_date value is a BusinessDate from lib/core/dates, never a JavaScript Date (AD-8).";
 const known = [
-  add, subtract, multiply, other, coerce, dynamic, raw, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
+  add, subtract, multiply, other, coerce, toNumber, dynamic, raw, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
   service("config"), service("log"), service("crypto"), date,
 ];
@@ -67,6 +69,7 @@ const reports = async (path: string, code: string) =>
 const feeSum = "export const total = (fee: bigint, tax: bigint): bigint => fee + tax;";
 // Behind ??, so every tree also meets one of the operand's shells.
 const coercion = "export const shown = (balance?: bigint) => Number(balance ?? 0n);";
+const toNumberCall = "export const shown = (value: { toNumber(): number }) => value.toNumber();";
 const prismaValue = 'import { PrismaClient } from "@/generated/prisma/client";\nexport const client = PrismaClient;';
 const driverValue = 'import { Client } from "pg";\nexport const client = Client;';
 const rawQuery = 'declare const store: { $queryRawUnsafe(sql: string): Promise<unknown> };\nexport const rows = store.$queryRawUnsafe("select 1");';
@@ -86,6 +89,7 @@ const governed = (
 ): Case[] => [
   { name: "money arithmetic", path, code: feeSum, expected: moneyLayer ? [] : [syntax(add)] },
   { name: "money coercion", path, code: coercion, expected: moneyLayer ? [] : [syntax(coerce)] },
+  { name: "a toNumber call", path, code: toNumberCall, expected: moneyLayer ? [] : [syntax(toNumber)] },
   { name: "a Date on a *_date value", path, code: dateValue, expected: dateColumns ? [] : [syntax(date)] },
   { name: `import of ${forbidden}`, path, code: importing(forbidden), expected: [imports(message)] },
   { name: "Prisma value import", path, code: prismaValue, expected: prismaValues ? [] : [imports(prisma)] },
@@ -221,6 +225,7 @@ const limits: Case[] = [
   { name: "a screen loading @prisma/client", path: "app/(app)/ledger/page.tsx", code: loading("@prisma/client"), expected: [syntax(prisma)] },
   { name: "lib/db loading the Prisma client", path: "lib/db/ledger.ts", code: loading("@/generated/prisma/client"), expected: [syntax(dynamic)] },
   { name: "lib/access loading @prisma/client", path: "lib/access/guard.ts", code: loading("@prisma/client"), expected: [] },
+  { name: "the accounts repository taking a feature module", path: "lib/db/accounts.ts", code: importing("@/lib/accounts"), expected: [imports(db)] },
   { name: "a raw executeRawUnsafe", path: "lib/db/ledger.ts", code: 'declare const store: { $executeRawUnsafe(sql: string): Promise<number> };\nexport const done = store.$executeRawUnsafe("select 1");', expected: [rawCall] },
   { name: "Prisma.raw", path: "lib/db/ledger.ts", code: 'import { Prisma } from "@/generated/prisma/client";\nexport const fragment = Prisma.raw("1");', expected: [rawCall] },
   { name: "a Prisma value from @prisma/client", path: "lib/ledger/commands.ts", code: 'import { Prisma } from "@prisma/client";\nexport const sql = Prisma.sql;', expected: [imports(prisma)] },
@@ -233,7 +238,7 @@ const outside: Case[] = [
   { name: "a module test with a Date on a *_date value", path: "lib/ledger/__tests__/commands.test.ts", code: dateValue, expected: [syntax(date)] },
   { name: "a money layer test with a Date on a *_date value", path: "lib/money/__tests__/split.test.ts", code: dateValue, expected: [syntax(date)] },
   { name: "a lib/db test with a Date on a *_date value", path: "lib/db/__tests__/ledger.int.test.ts", code: dateValue, expected: [] },
-  { name: "an excluded repository with a Date on a *_date value", path: "lib/db/transactions.ts", code: dateValue, expected: [] },
+  { name: "a repository with a Date on a *_date value", path: "lib/db/ledger.ts", code: dateValue, expected: [] },
   { name: "a lib/access test with a Date on a *_date value", path: "lib/access/__tests__/guard.test.ts", code: dateValue, expected: [syntax(date)] },
   { name: "a config file with a Date on a *_date value", path: "vitest.config.ts", code: dateValue, expected: [syntax(date)] },
   { name: "a Storybook file with a Date on a *_date value", path: ".storybook/preview.tsx", code: dateValue, expected: [syntax(date)] },
@@ -267,6 +272,8 @@ const outside: Case[] = [
   { name: "an excluded old screen with money arithmetic", path: "app/(app)/accounts/page.tsx", code: feeSum, expected: [syntax(add)] },
   { name: "an excluded old screen with a Prisma value", path: "app/(app)/accounts/page.tsx", code: prismaValue, expected: [imports(prisma)] },
   { name: "the excluded currency display with money arithmetic", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: feeSum, expected: [] },
+  { name: "the excluded currency display with a money coercion", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: coercion, expected: [syntax(coerce)] },
+  { name: "the excluded currency display with a toNumber call", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: toNumberCall, expected: [syntax(toNumber)] },
   { name: "the throwaway database check with a pg value", path: "__tests__/throwaway-database.ts", code: driverValue, expected: [] },
   { name: "the throwaway database check with a Prisma value", path: "__tests__/throwaway-database.ts", code: prismaValue, expected: [imports(prisma)] },
   { name: "the throwaway database check loading pg", path: "__tests__/throwaway-database.ts", code: loading("pg"), expected: [syntax(driver)] },
@@ -339,18 +346,32 @@ const operands = [
   "export const awaited = async () => (await tx.amount) + 1n;",
 ].join("\n");
 
-// Number(), parseFloat() and parseInt() on a money name, then calls that only look like one.
+// Number(), new Number(), parseFloat() and parseInt() with a money name anywhere inside them (8
+// reports); toNumber called plainly, optionally, optionally twice, by string key, on a call's result
+// and through call() (6 reports); then calls that only look like either.
 const coercions = [
   "declare const balance: bigint, tx: { amount: string }, fee: string, price: string, quantity: string, count: string, page: string;",
+  "declare const d: { toNumber(): number }, total: { toNumber?(): number } | undefined;",
+  "declare function fromCentavos(centavos: bigint): { toNumber(): number };",
   "export const forms = () => [",
   "  Number(balance),",
   "  parseFloat(tx.amount),",
   "  parseInt(fee, 10),",
   "  Number.parseFloat(price),",
   "  Number.parseInt(quantity, 10),",
+  "  new Number(balance),",
+  "  Number(fromCentavos(balance)),",
+  "  Number(String(tx.amount).trim()),",
+  "  d.toNumber(),",
+  "  d?.toNumber(),",
+  "  total?.toNumber?.(),",
+  '  d["toNumber"](),',
+  "  fromCentavos(balance).toNumber(),",
+  "  d.toNumber.call(d),",
   "  Number(count),",
   "  parseInt(page, 10),",
-  "  new Number(balance),",
+  "  new Number(count),",
+  "  Number.isInteger(balance),",
   "];",
 ].join("\n");
 
@@ -417,8 +438,10 @@ describe("lint rules", { timeout: 60_000 }, () => {
     );
   });
 
-  it("refuses Number, parseFloat and parseInt only on a money name", async () => {
-    expect(await reports("lib/ledger/totals.ts", coercions)).toEqual(Array(5).fill(syntax(coerce)));
+  it("refuses Number, parseFloat and parseInt only on a money name, and toNumber in each form", async () => {
+    expect(await reports("lib/ledger/totals.ts", coercions)).toEqual(
+      [...Array(8).fill(syntax(coerce)), ...Array(6).fill(syntax(toNumber))].sort(),
+    );
   });
 
   it("refuses every business date form and only *_date names", async () => {
@@ -426,7 +449,7 @@ describe("lint rules", { timeout: 60_000 }, () => {
   });
 
   it("names in its money messages only functions lib/money exports", () => {
-    const named = [add, subtract, multiply, other, coerce].flatMap((message) => [...message.matchAll(/(\w+)\(\)/g)].map((match) => match[1] as keyof typeof money));
+    const named = [add, subtract, multiply, other, coerce, toNumber].flatMap((message) => [...message.matchAll(/(\w+)\(\)/g)].map((match) => match[1] as keyof typeof money));
     expect(named.length).toBeGreaterThan(0);
     for (const name of named) expect(typeof money[name], name).toBe("function");
   });

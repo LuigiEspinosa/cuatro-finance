@@ -144,3 +144,36 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-4-the-money-layer-ratified-with-exact-parsing-and-crypto-precision.md`
   summary: pre-existing security finding, tracked privately
   evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Print each transaction's sign from its direction, so a debit reads minus and a credit plus (EXPERIENCE.md's sign rule); until the story that rebuilds Movimientos (3.8), the old transaction row prints every amount with a plus.
+  evidence: `components/molecules/TransactionRow/TransactionRow.tsx` passes `amount_centavos`, a magnitude since Story 2.5 (AD-13), to the currency display with its sign shown; Story 2.5's boundary kept the old row unedited, and debits typed through the old form already printed a plus.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Answer the old transactions route through `jsonResponse`, as its sibling routes do, or retire it with Story 3.8: it replies through `NextResponse.json`, which throws on a bigint, so adding a transaction saves it and answers 500, and a list holding rows fails.
+  evidence: Reproduced: `Response.json` throws "Do not know how to serialize a BigInt"; the reply in `app/api/accounts/[id]/transactions/route.ts` predates Story 2.5, which left it as it was.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: An edit through the old account form keeps every field the form does not show, the AFC and UVR mortgage settings included (FR-12).
+  evidence: Reproduced on zod 4.3.6: the update schema in `lib/validators/accounts.ts` fills both settings' `.default(false)` when the form leaves them out, so a rename sets both false; it behaved the same before Story 2.5, whose boundary kept the old screens' behavior, and Story 3.9 rebuilds the edit.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Story 6.3's transfer command refuses a transaction already in a transfer, since AD-3's constraint binds each side column alone and one transaction could otherwise be the from side of one transfer and the to side of another.
+  evidence: Planned in Story 2.5's Design Notes; the review confirmed that the two unique indexes on `transfers` allow it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: The commands that write opening values (Stories 3.7 and 10.8) keep at most one per account outside rejected ones, since no constraint holds it and the balance query adds every opening value in force.
+  evidence: Planned in Story 2.5's Design Notes; the migration and the old account form each write exactly one.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Decide whether the coercion rule also refuses `Number`, `parseFloat` or `parseInt` passed as a callback, as in `amounts.map(Number)`, and a `toNumber` reached through a template literal key or by destructuring (AD-13).
+  evidence: The owner's ruling names a coercion with a money name inside its argument and every `toNumber` use; the review showed that the callback forms hold no argument and that the member selector sees neither a template key nor a destructured name; no shipped code uses any of them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Before the ledger tables migration runs on a kept database, revoke at its provider any bank link that its header check counts, since the migration drops the local link id and token.
+  evidence: Whether a kept row holds a live link is a data question that the header check's bank sync line answers (medium if one does, unverified); no code in the repository talks to the provider.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Make every Storybook fixture value fictional, as the privacy rule requires.
+  evidence: Two fixture files that Story 2.5 edits keep values from before the rule, on lines the story left unchanged; the owner rules on the cleanup.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: Page the old transaction list stably: it pages by date alone, so rows sharing a date at a page boundary never return, and it parses its cursor with `new Date`; Story 2.9's stable lists (AD-12) replace both.
+  evidence: Unchanged by Story 2.5, which kept `listTransactions`' paging in `lib/db/ledger.ts`; two review layers traced both.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-5-the-ledger-s-tables-reshaped.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment

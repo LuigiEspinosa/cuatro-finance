@@ -30,7 +30,6 @@ export const CreateAccountSchema = z.object({
     .optional(),
 });
 
-export const UpdateAccountSchema = CreateAccountSchema.partial();
-
-export type CreateAccountInput = z.output<typeof CreateAccountSchema>;
-export type UpdateAccountInput = z.output<typeof UpdateAccountSchema>;
+// A balance changes only through transactions (FR-5) and no command changes an account's currency
+// (AD-13), so an update takes neither a starting balance nor a currency.
+export const UpdateAccountSchema = CreateAccountSchema.omit({ balance_centavos: true, currency: true }).partial();

@@ -1,3 +1,0 @@
-export const debtsRepo = {
-  // Queries
-};

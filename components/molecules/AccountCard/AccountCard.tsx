@@ -1,75 +1,31 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { AccountBadge } from "@/components/atoms/AccountBadge/AccountBadge";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";
 import { formatUVR } from "@/lib/money";
-import { cn } from "@/lib/utils";
-import type { BankAccount } from "@/generated/prisma/client";
+import type { FinancialAccount } from "@/lib/db/accounts";
 
 interface AccountCardProps {
-  account: BankAccount;
+  account: FinancialAccount;
   onClick?: () => void;
   href?: string;
 }
-
-function getHoursDiff(date: Date, now: number) {
-  return Math.round((date.getTime() - now) / (100 * 60 * 60));
-}
-
-function isRecentlySync(date: Date | null, now: number) {
-  if (!date) return false;
-  return now - date.getTime() < 24 * 60 * 60 * 1000;
-}
-
-function SyncDot({
-  lastSyncedAt,
-  now,
-}: {
-  lastSyncedAt: Date | null;
-  now: number;
-}) {
-  const isRecent = isRecentlySync(lastSyncedAt, now);
-
-  return (
-    <span
-      className={cn(
-        "h-2 w-2 rounded-full",
-        isRecent ? "bg-emerald-500" : "bg-zinc-600",
-      )}
-      title={isRecent ? "Synced recently" : "Manual or not synced"}
-    />
-  );
-}
-
-const rtf = new Intl.RelativeTimeFormat("es-CO", { numeric: "auto" });
 
 const CARD_CLASS =
   "flex flex-col gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-accent/50 w-full";
 
 export function AccountCard({ account, onClick, href }: AccountCardProps) {
-  const [now] = useState(() => Date.now());
-
   const isDebt =
     account.type === "CREDIT_CARD" ||
     account.type === "LOAN" ||
     account.type === "MORTGAGE";
 
-  const hoursDiff = account.last_synced_at
-    ? getHoursDiff(new Date(account.last_synced_at), now)
-    : null;
-
-  const syncLabel = account.last_synced_at
-    ? `Synced ${rtf.format(hoursDiff!, "hour")}`
-    : account.sync_method.replace("_", " ").toLowerCase();
-
   const content = (
     <>
       {/* Header row */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center">
         <AccountBadge type={account.type} />
-        <SyncDot lastSyncedAt={account.last_synced_at} now={now} />
       </div>
 
       {/* Account identity */}
@@ -96,14 +52,13 @@ export function AccountCard({ account, onClick, href }: AccountCardProps) {
       </div>
 
       {/* Footer */}
-      <div className="flex items-center gap-2">
-        {account.is_afc && (
+      {account.is_afc && (
+        <div className="flex items-center">
           <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-400">
             AFC
           </span>
-        )}
-        <span className="text-[11px] text-muted-foreground">{syncLabel}</span>
-      </div>
+        </div>
+      )}
     </>
   );
 

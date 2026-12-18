@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import type { BankAccount } from "@/generated/prisma/client";
+import type { FinancialAccount } from "@/lib/db/accounts";
 import {
   Dialog,
   DialogContent,
@@ -25,7 +25,7 @@ const FormSchema = z.object({
 type FormValues = z.infer<typeof FormSchema>;
 
 interface EditAccountModalProps {
-  account: BankAccount;
+  account: FinancialAccount;
   open: boolean;
   onClose: () => void;
 }

@@ -1,70 +1,84 @@
-import { db } from "@/lib/db";
-import type { BankAccount } from "@/generated/prisma/client";
-import { Prisma } from "@/generated/prisma/client";
-import type {
-  CreateAccountInput,
-  UpdateAccountInput,
-} from "@/lib/validators/accounts";
+import { db, toDateColumn } from "@/lib/db";
+import { balances } from "@/lib/db/ledger";
+import type { AccountType, Currency, FinancialAccount as AccountColumns } from "@/generated/prisma/client";
+import { bogotaDate } from "@/lib/core/dates";
 
-export async function listAccounts(userId: string): Promise<BankAccount[]> {
-  return db.bankAccount.findMany({
-    where: { userId },
+// An account as lib/db hands it out: its UVR balance as exact text (AD-13), and its balance from
+// the ledger's balance query, never a column (AD-9).
+export type FinancialAccount = Omit<AccountColumns, "uvr_balance"> & { uvr_balance: string | null; balance_centavos: bigint };
+
+// The old forms' input, structurally what lib/validators/accounts produces.
+type CreateAccountInput = {
+  name: string;
+  institution: string;
+  type: AccountType;
+  currency: Currency;
+  balance_centavos: bigint;
+  is_afc?: boolean;
+  is_uvr_mortgage?: boolean;
+  uvr_balance?: string;
+};
+// An update takes neither a starting balance (FR-5) nor a currency (AD-13).
+type UpdateAccountInput = Partial<Omit<CreateAccountInput, "balance_centavos" | "currency">>;
+
+const fromColumns = (row: AccountColumns, balanceOf: Map<string, bigint>): FinancialAccount => ({
+  ...row,
+  uvr_balance: row.uvr_balance?.toFixed() ?? null,
+  balance_centavos: balanceOf.get(row.id) ?? 0n,
+});
+
+export async function listAccounts(ownerId: string): Promise<FinancialAccount[]> {
+  const rows = await db.financialAccount.findMany({
+    where: { owner_id: ownerId },
     orderBy: [{ institution: "asc" }, { name: "asc" }],
   });
+  const balanceOf = await balances(ownerId);
+  return rows.map((row) => fromColumns(row, balanceOf));
 }
 
 // Route handlers must call this before any transaction repository function
-export async function findAccount(
-  id: string,
-  userId: string,
-): Promise<BankAccount> {
-  const account = await db.bankAccount.findFirst({
-    where: { id, userId },
+export async function findAccount(id: string, ownerId: string): Promise<FinancialAccount> {
+  const row = await db.financialAccount.findFirst({
+    where: { id, owner_id: ownerId },
   });
-  if (!account) throw new Error("NOT_FOUND");
-  return account;
+  if (!row) throw new Error("NOT_FOUND");
+  return fromColumns(row, await balances(ownerId));
 }
 
-export async function createAccount(
-  userId: string,
-  data: CreateAccountInput,
-): Promise<BankAccount> {
-  return db.bankAccount.create({
+// The starting balance becomes the account's opening value, written with it in one Prisma write.
+export async function createAccount(ownerId: string, data: CreateAccountInput): Promise<FinancialAccount> {
+  const row = await db.financialAccount.create({
     data: {
-      userId,
+      owner_id: ownerId,
       name: data.name,
       institution: data.institution,
       type: data.type,
       currency: data.currency,
-      balance_centavos: data.balance_centavos,
       is_afc: data.is_afc ?? false,
       is_uvr_mortgage: data.is_uvr_mortgage ?? false,
-      uvr_balance: data.uvr_balance
-        ? new Prisma.Decimal(data.uvr_balance)
-        : null,
+      uvr_balance: data.uvr_balance ?? null,
+      opening_values: {
+        create: {
+          owner_id: ownerId,
+          opening_date: toDateColumn(bogotaDate(new Date())),
+          opening_balance_centavos: data.balance_centavos,
+          source: "MANUAL",
+          confirmation: "IN_FORCE",
+        },
+      },
     },
   });
+  return fromColumns(row, await balances(ownerId));
 }
 
-export async function updateAccount(
-  id: string,
-  userId: string,
-  data: UpdateAccountInput,
-): Promise<BankAccount> {
-  await findAccount(id, userId);
-  return db.bankAccount.update({
-    where: { id },
-    data: {
-      ...data,
-      uvr_balance:
-        data.uvr_balance !== undefined
-          ? new Prisma.Decimal(data.uvr_balance)
-          : undefined,
-    },
-  });
+export async function updateAccount(id: string, ownerId: string, data: UpdateAccountInput): Promise<FinancialAccount> {
+  await findAccount(id, ownerId);
+  // Prisma takes a Decimal column's value as text, so uvr_balance passes through.
+  const row = await db.financialAccount.update({ where: { id }, data });
+  return fromColumns(row, await balances(ownerId));
 }
 
-export async function deleteAccount(id: string, userId: string): Promise<void> {
-  await findAccount(id, userId);
-  await db.bankAccount.delete({ where: { id } });
+export async function deleteAccount(id: string, ownerId: string): Promise<void> {
+  await findAccount(id, ownerId);
+  await db.financialAccount.delete({ where: { id } });
 }

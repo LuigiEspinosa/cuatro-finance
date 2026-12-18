@@ -3,7 +3,7 @@ import { redirect, notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { findAccount } from "@/lib/db/accounts";
-import { listTransactions } from "@/lib/db/transactions";
+import { listTransactions } from "@/lib/db/ledger";
 import { bogotaDate, groupByDate } from "@/lib/core/dates";
 import { AccountBadge } from "@/components/atoms/AccountBadge/AccountBadge";
 import { CurrencyDisplay } from "@/components/atoms/CurrencyDisplay/CurrencyDisplay";

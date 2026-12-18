@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { BankAccount } from "@/generated/prisma/client";
+import type { FinancialAccount } from "@/lib/db/accounts";
 import { AccountCard } from "@/components/molecules/AccountCard/AccountCard";
 import { AddAccountModal } from "./AddAccountModal";
 import { Button } from "@/components/ui/button";
 
 interface AccountsClientProps {
-  accounts: BankAccount[];
+  accounts: FinancialAccount[];
 }
 
 export function AccountsClient({ accounts }: AccountsClientProps) {

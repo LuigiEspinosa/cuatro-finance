@@ -6,17 +6,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 // The fictional owner and account live in one transaction that is rolled back, so no owner stays.
 const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 
-// The 11 *_centavos columns today; a later one must bring its own CHECK.
+// The 7 *_centavos columns today; a later one must bring its own CHECK.
 const columns = [
-  "Account.balance_centavos",
-  "Transaction.amount_centavos",
-  "Transaction.cop_amount_centavos",
+  "transactions.amount_centavos",
+  "transactions.cop_amount_centavos",
+  "opening_values.opening_balance_centavos",
+  "opening_values.cost_centavos",
   "Budget.limit_centavos",
-  "Debt.principal_centavos",
-  "Debt.balance_centavos",
-  "Debt.min_payment_centavos",
-  "Debt.credit_limit_centavos",
-  "Investment.avg_cost_centavos",
   "Subscription.amount_centavos",
   "CashFlowPoint.projected_balance_centavos",
 ];
@@ -47,27 +43,31 @@ describe("the centavos bound", () => {
     expect(rows.map(({ value }) => value).sort()).toEqual(columns.map((name) => `${name} ${bound(name.split(".")[1]!)}`).sort());
   });
 
-  it("keeps a balance at the bound either way and refuses one centavo more", async () => {
+  it("keeps an opening balance at the bound either way and refuses one centavo more", async () => {
     await client.query("begin");
     try {
       await client.query(
         `insert into auth_user (id, name, email, "createdAt", "updatedAt")
-         values ('int-owner-2-4', 'Valeria Prueba', 'valeria.prueba.2-4@example.test', '2026-03-01 12:00:00', '2026-03-01 12:00:00')`,
+         values ('int-owner-2-5-bound', 'Valeria Prueba', 'valeria.cota.2-5@example.test', '2026-03-01 12:00:00', '2026-03-01 12:00:00')`,
       );
       await client.query(
-        `insert into "Account" (id, "userId", name, institution, type, created_at, updated_at)
-         values ('int-account-2-4', 'int-owner-2-4', 'Ahorros de prueba', 'Entidad de prueba', 'SAVINGS', '2026-03-01 12:00:00+00', '2026-03-01 12:00:00+00')`,
+        `insert into accounts (id, owner_id, name, institution, type, currency, created_at, updated_at)
+         values ('int-account-2-5', 'int-owner-2-5-bound', 'Ahorros de prueba', 'Entidad de prueba', 'SAVINGS', 'COP', '2026-03-01 12:00:00+00', '2026-03-01 12:00:00+00')`,
       );
-      const balance = (value: string) => client.query(`update "Account" set balance_centavos = $1 where id = 'int-account-2-4'`, [value]);
+      await client.query(
+        `insert into opening_values (id, owner_id, account_id, opening_date, opening_balance_centavos, source, confirmation)
+         values ('int-opening-2-5', 'int-owner-2-5-bound', 'int-account-2-5', '2026-03-01', 0, 'MANUAL', 'IN_FORCE')`,
+      );
+      const balance = (value: string) => client.query(`update opening_values set opening_balance_centavos = $1 where id = 'int-opening-2-5'`, [value]);
       for (const kept of ["9999999999999", "-9999999999999"]) {
         await balance(kept);
-        const { rows } = await client.query<{ value: string }>(`select balance_centavos::text as value from "Account" where id = 'int-account-2-4'`);
+        const { rows } = await client.query<{ value: string }>(`select opening_balance_centavos::text as value from opening_values where id = 'int-opening-2-5'`);
         expect(rows).toEqual([{ value: kept }]);
       }
       for (const refused of ["10000000000000", "-10000000000000"]) {
         // A failed statement aborts the transaction, so each runs behind its own savepoint.
         await client.query("savepoint past_bound");
-        await expect(balance(refused)).rejects.toMatchObject({ code: "23514", constraint: "Account_balance_centavos_check" });
+        await expect(balance(refused)).rejects.toMatchObject({ code: "23514", constraint: "opening_values_opening_balance_centavos_check" });
         await client.query("rollback to savepoint past_bound");
       }
     } finally {

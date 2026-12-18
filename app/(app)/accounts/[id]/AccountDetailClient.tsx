@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { BankAccount } from "@/generated/prisma/client";
+import type { FinancialAccount } from "@/lib/db/accounts";
 import type { DateGroup } from "@/lib/core/dates";
-import type { Transaction } from "@/lib/db/transactions";
+import type { Transaction } from "@/lib/db/ledger";
 import { TransactionRow } from "@/components/molecules/TransactionRow/TransactionRow";
 import { AddTransactionModal } from "./AddTransactionModal";
 import { EditAccountModal } from "./EditAccountModal";
 import { Button } from "@/components/ui/button";
 
 interface AccountDetailClientProps {
-  account: BankAccount;
+  account: FinancialAccount;
   groups: DateGroup<Transaction>[];
 }
 

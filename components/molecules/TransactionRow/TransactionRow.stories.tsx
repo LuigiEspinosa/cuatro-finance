@@ -11,21 +11,30 @@ type Story = StoryObj<typeof TransactionRow>;
 
 const base: Omit<Transaction, "transaction_date"> = {
   id: "1",
+  owner_id: "u1",
   account_id: "a1",
-  amount_centavos: -4500000n,
+  amount_centavos: 4500000n,
   currency: "COP",
-  cop_rate: null,
   cop_amount_centavos: null,
   description: "HBO",
   merchant_name: null,
   category_id: null,
-  type: "DEBIT",
+  direction: "DEBIT",
+  kind: "STANDARD",
+  source: "MANUAL",
+  state: null,
+  trm_id: null,
   imported_at: new Date(),
-  external_id: null,
   is_duplicate: false,
   is_subscription: false,
   subscription_id: null,
   notes: null,
+  confirmation: null,
+  entered_against_version: null,
+  confirmed_by_id: null,
+  confirmed_at: null,
+  version: 1,
+  voided_at: null,
 };
 
 export const Debit: Story = { args: { transaction: base } };
@@ -37,7 +46,7 @@ export const Credit: Story = {
       id: "1",
       amount_centavos: 420000000n,
       description: "Salario",
-      type: "CREDIT",
+      direction: "CREDIT",
     },
   },
 };

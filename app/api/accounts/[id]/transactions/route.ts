@@ -1,9 +1,8 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/api-auth";
-import { findAccount, updateAccount } from "@/lib/db/accounts";
-import { listTransactions, createTransaction } from "@/lib/db/transactions";
+import { findAccount } from "@/lib/db/accounts";
+import { listTransactions, createTransaction } from "@/lib/db/ledger";
 import { CreateTransactionSchema } from "@/lib/validators/transactions";
-import { add, subtract } from "@/lib/money";
 
 export const runtime = "nodejs";
 
@@ -46,13 +45,7 @@ export async function POST(request: NextRequest, { params }: Params) {
       );
     }
 
-    const transaction = await createTransaction(id, parsed.data);
-
-    const newBalance =
-      parsed.data.type === "CREDIT"
-        ? add(account.balance_centavos, parsed.data.amount_centavos)
-        : subtract(account.balance_centavos, parsed.data.amount_centavos);
-    await updateAccount(id, user.id, { balance_centavos: newBalance });
+    const transaction = await createTransaction(account, { ...parsed.data, direction: parsed.data.type });
 
     return NextResponse.json({ transaction }, { status: 201 });
   } catch (err) {

@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { requireAuth, jsonResponse } from "@/lib/api-auth";
 import { deleteAccount, findAccount, updateAccount } from "@/lib/db/accounts";
-import { listTransactions } from "@/lib/db/transactions";
+import { listTransactions } from "@/lib/db/ledger";
 import { UpdateAccountSchema } from "@/lib/validators/accounts";
 
 export const runtime = "nodejs";
