@@ -172,7 +172,11 @@ describe("the ledger tables migration", () => {
         { code: "23503", constraint: "transactions_account_id_currency_fkey" },
       );
       // FR-5: an account with transactions keeps its currency; one without may change it.
-      await refused(`update accounts set currency = 'USD' where id = 'a-kept'`, { code: "23503", constraint: "transactions_account_id_currency_fkey" });
+      // PostgreSQL 18 reports a refused RESTRICT action as restrict_violation (23001), and 17 as foreign_key_violation (23503).
+      await refused(`update accounts set currency = 'USD' where id = 'a-kept'`, {
+        code: expect.stringMatching(/^23(?:001|503)$/),
+        constraint: "transactions_account_id_currency_fkey",
+      });
       await client.query(`update accounts set currency = 'USD' where id = 'a-empty'`);
       // AD-13: an amount is a magnitude.
       await refused(`update transactions set amount_centavos = -1 where id = 't-credit'`, { code: "23514", constraint: "transactions_amount_centavos_sign_check" });
