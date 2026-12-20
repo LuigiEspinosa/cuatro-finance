@@ -1,9 +1,10 @@
 import { type NextRequest } from "next/server";
+import { refusal } from "@/app/api/accounts/refusal";
 import { guardRoute } from "@/lib/access/guard";
+import { deleteAccount, updateAccount } from "@/lib/accounts/commands";
 import { jsonResponse } from "@/lib/api-auth";
-import { deleteAccount, findAccount, updateAccount } from "@/lib/db/accounts";
+import { findAccount } from "@/lib/db/accounts";
 import { listTransactions } from "@/lib/db/ledger";
-import { UpdateAccountSchema } from "@/lib/validators/accounts";
 
 export const runtime = "nodejs";
 
@@ -28,15 +29,9 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   try {
     const actor = await guardRoute(request);
     const { id } = await params;
-    const body = await request.json();
-    const parsed = UpdateAccountSchema.safeParse(body);
-    if (!parsed.success) {
-      return jsonResponse(
-        { error: parsed.error.issues[0]?.message ?? "Invalid Input" },
-        { status: 400 },
-      );
-    }
-    const account = await updateAccount(id, actor.ownerId, parsed.data);
+    const result = await updateAccount(actor, { ...(await request.json()), id });
+    if (!result.ok) return refusal(result);
+    const account = await findAccount(id, actor.ownerId);
     return jsonResponse({ account });
   } catch (err) {
     if (err instanceof Response) return err;
@@ -50,12 +45,12 @@ export async function DELETE(request: NextRequest, { params }: Params) {
   try {
     const actor = await guardRoute(request);
     const { id } = await params;
-    await deleteAccount(id, actor.ownerId);
-    return new Response(null, { status: 204 });
+    // The version the screen read travels in the address, since a DELETE carries no body.
+    const version = Number(request.nextUrl.searchParams.get("version"));
+    const result = await deleteAccount(actor, { id, version });
+    return result.ok ? new Response(null, { status: 204 }) : refusal(result);
   } catch (err) {
     if (err instanceof Response) return err;
-    if (err instanceof Error && err.message === "NOT_FOUND")
-      return jsonResponse({ error: "Not found" }, { status: 404 });
     throw err;
   }
 }

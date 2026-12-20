@@ -24,6 +24,8 @@ const toNumber =
 const driver = "Only lib/db imports values from pg and @prisma/adapter-pg; use import type here (AD-1).";
 const dynamic = "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).";
 const raw = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
+const rawWrite = "A write goes through runWrite's handle, never raw SQL (AD-3).";
+const startup = "instrumentation.ts loads only a feature module, through import() inside its Node.js check (AD-1, AD-3).";
 const prisma = "Only lib/db and lib/access import Prisma client values; use import type here (AD-1).";
 const climbing = "Import across folders with the @/ alias, never a climbing ../ path (AD-1).";
 const sameFolder = "A single-file tree imports other files with the @/ alias, never ./ (AD-1).";
@@ -58,7 +60,7 @@ const routeFirst =
 const literal = "An entry point exports each page, layout, action and route method as a function literal, so its guard can be checked (AD-4).";
 const serverDirective = 'A "use server" directive stands only first in an app/**/actions file or first in a function it exports, where the guard is checked (AD-4).';
 const known = [
-  add, subtract, multiply, other, coerce, toNumber, dynamic, raw, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
+  add, subtract, multiply, other, coerce, toNumber, dynamic, raw, rawWrite, startup, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
   service("config"), service("log"), service("crypto"), date, prefetch, linkName, linkSpread, prefetchCall, prefetchOut, nextForm, useCache,
   nextCache, wholeCache, guardFirst, routeFirst, literal, serverDirective,
@@ -89,6 +91,40 @@ const toNumberCall = "export const shown = (value: { toNumber(): number }) => va
 const prismaValue = 'import { PrismaClient } from "@/generated/prisma/client";\nexport const client = PrismaClient;';
 const driverValue = 'import { Client } from "pg";\nexport const client = Client;';
 const rawQuery = 'declare const store: { $queryRawUnsafe(sql: string): Promise<unknown> };\nexport const rows = store.$queryRawUnsafe("select 1");';
+// Thirteen writes in raw SQL, then the reads the rule leaves: a lock, also before an interpolation,
+// and columns and text that only resemble a write.
+const rawWrites = [
+  "declare const store: { $queryRaw<T>(sql: TemplateStringsArray, ...values: unknown[]): Promise<T> };",
+  "declare const Prisma: { sql(sql: TemplateStringsArray, ...values: unknown[]): unknown };",
+  "const { $queryRaw } = store;",
+  "const { sql } = Prisma;",
+  "export const writes = (id: string, table: unknown) => [",
+  "  store.$queryRaw<string[]>`insert into accounts (id) values (${id}) returning id`,",
+  "  store.$queryRaw`with gone as (DELETE FROM accounts where id = ${id} returning id) select id from gone`,",
+  "  store.$queryRaw`merge into accounts a using accounts b on a.id = b.id when matched then delete`,",
+  "  store.$queryRaw`truncate accounts`,",
+  '  store.$queryRaw`update "accounts" a\n  set "name" = ${id}`,',
+  "  Prisma.sql`where id = ${id}; Update accounts Set name = null`,",
+  "  Prisma.sql`insert\n  into accounts select * from accounts where id = ${id}`,",
+  '  store.$queryRaw`truncate "accounts"`,',
+  "  store.$queryRaw`truncate ${table}`,",
+  "  store.$queryRaw`update ${table} set name = ${id}`,",
+  "  Prisma.sql`Update only\n  ${table} a set name = null`,",
+  "  $queryRaw<string[]>`delete from accounts where id = ${id}`,",
+  "  sql`update accounts set name = ${id}`,",
+  "];",
+  "export const reads = (id: string, wait: unknown) => [",
+  "  store.$queryRaw`select id from accounts where id = ${id} for update`,",
+  "  store.$queryRaw`select id from accounts for no key update skip locked`,",
+  "  store.$queryRaw`select id from accounts for update ${wait}`,",
+  "  Prisma.sql`select id from accounts for no  key\n update ${wait}`,",
+  "  $queryRaw`select id from accounts where id = ${id}`,",
+  "  sql`select id from accounts for update of accounts ${wait}`,",
+  "  store.$queryRaw`select updated_at, date_trunc('month', created_at) from accounts`,",
+  "  Prisma.sql`select 1 as inserted, 2 as deleted, 3 as \"offset\"`,",
+  "];",
+].join("\n");
+const rawWriteReports = Array(13).fill(syntax(rawWrite));
 const importing = (source: string) => `import { thing } from "${source}";\nexport const value = thing;`;
 const loading = (source: string) => `export const load = () => import("${source}");`;
 const dateValue = "export const row = { transaction_date: new Date() };";
@@ -153,7 +189,7 @@ const governed = (
   forbidden: string,
   message: string,
   allowed: string,
-  { moneyLayer = false, prismaValues = false, driverValues = false, dateColumns = false } = {},
+  { moneyLayer = false, prismaValues = false, driverValues = false, dateColumns = false, startsUp = false } = {},
 ): Case[] => [
   { name: "money arithmetic", path, code: feeSum, expected: moneyLayer ? [] : [syntax(add)] },
   { name: "money coercion", path, code: coercion, expected: moneyLayer ? [] : [syntax(coerce)] },
@@ -162,12 +198,14 @@ const governed = (
   { name: `import of ${forbidden}`, path, code: importing(forbidden), expected: [imports(message)] },
   { name: "Prisma value import", path, code: prismaValue, expected: prismaValues ? [] : [imports(prisma)] },
   { name: "pg value import", path, code: driverValue, expected: driverValues ? [] : [imports(driver)] },
-  { name: "pg load", path, code: loading("pg"), expected: driverValues ? [] : [syntax(driver)] },
+  { name: "pg load", path, code: loading("pg"), expected: driverValues ? [] : [...(startsUp ? [syntax(startup)] : []), syntax(driver)] },
   { name: "raw query", path, code: rawQuery, expected: [rawCall] },
-  { name: "dynamic @/ import", path, code: loading("@/lib/config"), expected: [syntax(dynamic)] },
+  { name: "writes in raw SQL", path, code: rawWrites, expected: rawWriteReports },
+  { name: "dynamic @/ import", path, code: loading("@/lib/config"), expected: [syntax(startsUp ? startup : dynamic)] },
   { name: "climbing import", path, code: importing("../shared"), expected: [imports(climbing)] },
   { name: "allowed imports", path, code: allowed, expected: [] },
-  { name: "every caching form outside JSX", path, code: caches, expected: cacheReports },
+  // The snippet's three import() calls of Next's modules are no feature module either.
+  { name: "every caching form outside JSX", path, code: caches, expected: startsUp ? [...cacheReports, ...Array(3).fill(syntax(startup))] : cacheReports },
   ...(path.endsWith(".tsx") ? [{ name: "Links that prefetch", path, code: links, expected: linkReports }] : []),
 ];
 
@@ -205,6 +243,7 @@ const trees: Case[] = [
     'import { openAccount } from "@/lib/accounts";\nimport { schema } from "@/app/mcp/schema";\nimport { log } from "@/lib/log";',
   ),
   ...governed("worker/jobs/rates.ts", "@/lib/db/rates", jobs, 'import { fetchRates } from "@/lib/rates";\nimport { log } from "@/lib/log";'),
+  ...governed("instrumentation.ts", "@/lib/ops/effects", startup, loading("@/lib/ops/effects"), { startsUp: true }),
   ...governed(
     "prisma/seed/categories.ts",
     "@/lib/db",
@@ -282,6 +321,10 @@ const limits: Case[] = [
   { name: "lib/crypto.ts taking a sibling", path: "lib/crypto.ts", code: importing("./utils"), expected: [imports(sameFolder)] },
   { name: "middleware.ts taking a root path", path: "middleware.ts", code: importing("./lib/db/ledger"), expected: [imports(sameFolder)] },
   { name: "proxy.ts taking a root path", path: "proxy.ts", code: importing("./lib/utils"), expected: [imports(sameFolder)] },
+  { name: "instrumentation.ts taking a root path", path: "instrumentation.ts", code: importing("./lib/ops/effects"), expected: [imports(sameFolder)] },
+  { name: "instrumentation.ts taking lib/db", path: "instrumentation.ts", code: importing("@/lib/db"), expected: [imports(startup)] },
+  { name: "instrumentation.ts loading lib/db", path: "instrumentation.ts", code: loading("@/lib/db"), expected: [syntax(startup)] },
+  { name: "instrumentation.ts loading a computed path", path: "instrumentation.ts", code: "export const load = (name: string) => import(name);", expected: [syntax(startup)] },
   { name: "a climbing path behind ./", path: "lib/ledger/commands.ts", code: importing("./../accounts"), expected: [imports(climbing)] },
   { name: "a computed dynamic import", path: "lib/ledger/commands.ts", code: "export const load = (name: string) => import(`./${name}`);", expected: [syntax(dynamic)] },
   { name: "a dynamic climbing import", path: "lib/money/split.ts", code: loading("../db"), expected: [syntax(dynamic)] },
@@ -355,8 +398,8 @@ const outside: Case[] = [
   { name: "a money layer test loading pg", path: "lib/money/__tests__/split.test.ts", code: loading("pg"), expected: [syntax(driver)] },
   { name: "an old lib file with the Prisma adapter", path: "lib/utils.ts", code: importing("@prisma/adapter-pg"), expected: [imports(driver)] },
   { name: "an old lib file with a pg type", path: "lib/utils.ts", code: 'import type { Client } from "pg";\nexport type Connection = Client;', expected: [] },
-  // AD-4's prefetch and framework cache selectors in each no-restricted-syntax list outside the
-  // trees: the old screens and components, the old currency display, and the money layer's, lib/db's
+  // AD-4's prefetch and framework cache selectors, and AD-3's raw SQL one, in each
+  // no-restricted-syntax list outside the trees: the old screens and components, the old currency display, and the money layer's, lib/db's
   // and lib/access's tests.
   ...["app/(app)/accounts/page.tsx", "components/layout/Sidebar.tsx", "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx"].map((path) => ({
     name: "Links that prefetch",
@@ -370,7 +413,10 @@ const outside: Case[] = [
     "lib/money/__tests__/split.test.ts",
     "lib/db/__tests__/ledger.int.test.ts",
     "lib/access/__tests__/guard.test.ts",
-  ].map((path) => ({ name: "every caching form outside JSX", path, code: caches, expected: cacheReports })),
+  ].flatMap((path) => [
+    { name: "every caching form outside JSX", path, code: caches, expected: cacheReports },
+    { name: "writes in raw SQL", path, code: rawWrites, expected: rawWriteReports },
+  ]),
 ];
 
 // AD-4's one guard, checked with the layer rules: fictional entry points, then the exempt ones.

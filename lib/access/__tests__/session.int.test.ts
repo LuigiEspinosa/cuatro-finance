@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { admin } from "@/lib/db/__tests__/roles";
 import { db } from "@/lib/db";
 
 // FR-2, NFR-4, AD-4, AD-27: the session window against a real database, through better-auth and
@@ -82,9 +83,9 @@ afterAll(async () => {
   vi.unstubAllEnvs();
   try {
     if (userId) {
-      await db.verification.deleteMany({ where: { value: userId } });
+      await admin.verification.deleteMany({ where: { value: userId } });
       // Her sessions, accounts, and TOTP row go with her by cascade.
-      await db.user.delete({ where: { id: userId } });
+      await admin.user.delete({ where: { id: userId } });
     }
   } finally {
     await db.$disconnect();
@@ -168,7 +169,7 @@ describe("the session window", { timeout: 60_000 }, () => {
   it("refuses a session whose row is gone, so no cookie cache answers for the database", async () => {
     const session = await signIn();
     await accepted(session);
-    await db.session.delete({ where: { token: token(session) } });
+    await admin.session.delete({ where: { token: token(session) } });
     await refused(session);
   });
 

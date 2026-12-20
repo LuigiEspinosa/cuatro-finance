@@ -1,7 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { admin, migrationUrl, removeOwners } from "./roles";
 import type { Currency, FinancialAccount as Account } from "@/generated/prisma/client";
-import { db, toDateColumn } from "@/lib/db";
-import { balances, createTransaction, listTransactions } from "@/lib/db/ledger";
+import { db, installEffects, toDateColumn } from "@/lib/db";
+import { balances, findTransaction, listTransactions } from "@/lib/db/ledger";
+import { createTransaction } from "@/lib/ledger/commands";
 import { bogotaDate, type BusinessDate } from "@/lib/core/dates";
 import refuseKeptDatabase from "@/__tests__/throwaway-database";
 
@@ -19,10 +21,18 @@ let bound: Account;
 let others: Account;
 
 const open = (owner_id: string, name: string, currency: Currency) =>
-  db.financialAccount.create({ data: { owner_id, name, institution: "Entidad de prueba", type: "SAVINGS", currency } });
+  admin.financialAccount.create({ data: { owner_id, name, institution: "Entidad de prueba", type: "SAVINGS", currency } });
+
+// A transaction posted by its command, as the reads return it.
+const post = async (account_id: string, input: object) => {
+  const result = await createTransaction({ kind: "session", ownerId }, { account_id, amount_centavos: "1250000", transaction_date: day, ...input });
+  if (!result.ok) throw new Error(result.code);
+  return findTransaction(result.id, ownerId);
+};
 
 beforeAll(async () => {
-  await db.user.createMany({
+  installEffects([]);
+  await admin.user.createMany({
     data: [
       { id: ownerId, name: "Valeria Prueba", email: "valeria.prueba.2-5@example.test" },
       { id: otherId, name: "Valeria Prueba", email: "valeria.otra.2-5@example.test" },
@@ -38,11 +48,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   try {
-    const owners = [ownerId, otherId];
-    await db.transaction.deleteMany({ where: { owner_id: { in: owners } } });
-    // Each account's opening values go with it by cascade.
-    await db.financialAccount.deleteMany({ where: { owner_id: { in: owners } } });
-    await db.user.deleteMany({ where: { id: { in: owners } } });
+    await removeOwners([ownerId, otherId]);
   } finally {
     await db.$disconnect();
   }
@@ -50,10 +56,22 @@ afterAll(async () => {
 
 describe("transaction dates", () => {
   it("runs its session in UTC, set by the connection itself", async () => {
-    // source "client" proves the connection's option set it, not the server's own default.
-    expect(await db.$queryRaw`select setting, source from pg_settings where name = 'TimeZone'`).toEqual([
-      { setting: "UTC", source: "client" },
-    ]);
+    // roles.ts sets the zone in the address it gives this file, so a copy of lib/db on the plain
+    // address shows lib/db's own option. source "client" proves that option set the zone, not the
+    // server's own default.
+    vi.stubEnv("DATABASE_URL", migrationUrl);
+    vi.stubGlobal("prisma", undefined);
+    vi.resetModules();
+    const { db: plain } = await import("@/lib/db");
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    try {
+      expect(await plain.$queryRaw`select setting, source, current_user::text as role from pg_settings where name = 'TimeZone'`).toEqual([
+        { setting: "UTC", source: "client", role: decodeURIComponent(new URL(migrationUrl).username) },
+      ]);
+    } finally {
+      await plain.$disconnect();
+    }
   });
 
   it.each([
@@ -63,7 +81,7 @@ describe("transaction dates", () => {
     const transaction_date = bogotaDate(new Date(instant));
     expect(transaction_date).toBe("2026-03-10");
 
-    const created = await createTransaction(savings, { amount_centavos: 1_250_000n, direction: "DEBIT", description, transaction_date });
+    const created = await post(savings.id, { type: "DEBIT", description, transaction_date });
     expect(created.transaction_date).toBe("2026-03-10");
 
     const stored = await db.$queryRaw<{ transaction_date: string }[]>`
@@ -75,9 +93,9 @@ describe("transaction dates", () => {
   });
 });
 
-describe("createTransaction", () => {
+describe("create_transaction", () => {
   it("takes the owner and the currency from the account, as a standard entry by hand", async () => {
-    const created = await createTransaction(dollars, { amount_centavos: 1_250_000n, direction: "CREDIT", description: "Abono de prueba", transaction_date: day });
+    const created = await post(dollars.id, { type: "CREDIT", description: "Abono de prueba" });
     expect(created).toMatchObject({
       owner_id: ownerId,
       account_id: dollars.id,
@@ -96,11 +114,11 @@ describe("createTransaction", () => {
 
 describe("the balance query", () => {
   it("counts opening values in force and transactions not voided, not awaiting an amount, and adjustments only in force", async () => {
-    await db.openingValue.create({
+    await admin.openingValue.create({
       data: { owner_id: ownerId, account_id: predicate.id, opening_date: toDateColumn(day), opening_balance_centavos: 1_000_000n, source: "MANUAL", confirmation: "IN_FORCE" },
     });
     const entry = { owner_id: ownerId, account_id: predicate.id, currency: "COP", source: "MANUAL", description: "Movimiento de prueba", transaction_date: toDateColumn(day) } as const;
-    await db.transaction.createMany({
+    await admin.transaction.createMany({
       data: [
         { ...entry, kind: "STANDARD", direction: "CREDIT", amount_centavos: 500_000n },
         { ...entry, kind: "STANDARD", direction: "DEBIT", amount_centavos: 200_000n },
@@ -116,7 +134,7 @@ describe("the balance query", () => {
 
   it("leaves out voided, awaiting and rejected opening values and a rejected adjustment, and counts RATE_PENDING and AWAITING_SPLIT", async () => {
     const opening = { owner_id: ownerId, account_id: states.id, opening_date: toDateColumn(day), source: "MANUAL" } as const;
-    await db.openingValue.createMany({
+    await admin.openingValue.createMany({
       data: [
         { ...opening, opening_balance_centavos: 1_000_000_000n, confirmation: "IN_FORCE" },
         { ...opening, opening_balance_centavos: 400_000n, confirmation: "IN_FORCE", voided_at: new Date("2026-03-11T15:00:00.000Z") },
@@ -125,7 +143,7 @@ describe("the balance query", () => {
       ],
     });
     const entry = { owner_id: ownerId, account_id: states.id, currency: "COP", source: "MANUAL", description: "Movimiento de prueba", transaction_date: toDateColumn(day) } as const;
-    await db.transaction.createMany({
+    await admin.transaction.createMany({
       data: [
         { ...entry, kind: "STANDARD", direction: "CREDIT", amount_centavos: 20_000_000n, state: "RATE_PENDING" },
         { ...entry, kind: "STANDARD", direction: "DEBIT", amount_centavos: 3_000_000n, state: "AWAITING_SPLIT" },
@@ -137,7 +155,7 @@ describe("the balance query", () => {
   });
 
   it("sums 20.000 credits at the bound in a bigint", async () => {
-    await db.$executeRaw`
+    await admin.$executeRaw`
       insert into transactions (id, owner_id, account_id, currency, amount_centavos, direction, kind, source, description, transaction_date)
       select 'int-bound-2-5-' || n, ${ownerId}, ${bound.id}, 'COP', 9999999999999, 'CREDIT', 'STANDARD', 'MANUAL', 'Abono de prueba', '2026-03-10'
       from generate_series(1, 20000) n`;
@@ -146,7 +164,7 @@ describe("the balance query", () => {
   });
 
   it("never returns another owner's account", async () => {
-    await db.openingValue.create({
+    await admin.openingValue.create({
       data: { owner_id: otherId, account_id: others.id, opening_date: toDateColumn(day), opening_balance_centavos: 2_000_000n, source: "MANUAL", confirmation: "IN_FORCE" },
     });
     expect([...(await balances(ownerId)).keys()].sort()).toEqual([savings.id, dollars.id, predicate.id, states.id, bound.id].sort());

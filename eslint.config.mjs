@@ -113,6 +113,10 @@ const dynamicImport = {
   message: "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).",
 };
 
+// Next copies instrumentation.ts into its Edge bundle, so it loads a feature module only through
+// import(), inside its Node.js check.
+const startup = "instrumentation.ts loads only a feature module, through import() inside its Node.js check (AD-1, AD-3).";
+
 // AD-4: signed-in screens never prefetch, and no framework cache holds owner data, in any form:
 // next/link's Link only under its own name, so the first check sees every one, and next/cache
 // only by name, so the cache functions' check sees every import.
@@ -268,6 +272,13 @@ const guardFirst = {
   },
 };
 
+// AD-3: the reading client's one typed gap is a write in raw SQL. An update is one by its set, or by an
+// interpolation before its set; a row lock (for update, for no key update) is none.
+const rawUpdate = "(?<!\\bfor\\s+(?:no\\s+key\\s+)?)\\bupdate\\s[^;]*";
+const rawWrite = {
+  selector: `TaggedTemplateExpression:matches([tag.property.name=/^(?:sql|\\$queryRaw)$/], [tag.name=/^(?:sql|\\$queryRaw)$/]) > TemplateLiteral > :matches(TemplateElement[value.raw=/\\b(?:insert\\s+into|delete\\s+from|merge\\s+into|truncate)\\b|${rawUpdate}\\sset\\b/i], TemplateElement[tail=false][value.raw=/${rawUpdate}$/i])`,
+  message: "A write goes through runWrite's handle, never raw SQL (AD-3).",
+};
 const rawSql = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
 
 // Every no-restricted-imports pattern is a case-sensitive regex.
@@ -289,7 +300,7 @@ const driverLoads = loads(driverValues);
 const climbing = restrict("(?:^|/)\\.\\.(?:/|$)", "Import across folders with the @/ alias, never a climbing ../ path (AD-1).");
 // A single file's ./ reaches the old lib files and every other tree.
 const sameFolder = restrict("^\\.(?:/|$)", "A single-file tree imports other files with the @/ alias, never ./ (AD-1).");
-const singleFiles = ["lib/money.ts", "lib/db.ts", "lib/crypto.ts", "middleware.ts", "proxy.ts"];
+const singleFiles = ["lib/money.ts", "lib/db.ts", "lib/crypto.ts", "middleware.ts", "proxy.ts", "instrumentation.ts"];
 const moneyLayer = ["lib/money.ts", "lib/money/**"];
 const currencyDisplay = "components/atoms/CurrencyDisplay/**"; // Epic 3: leaves with the old screens (AD-21).
 
@@ -363,6 +374,7 @@ const trees = [
     limits: entryLimits,
     message: "Jobs import only feature modules, the domain core, lib/config, lib/log and lib/crypto (AD-1).",
   },
+  { files: ["instrumentation.ts"], reaches: [], loads: "modules", message: startup },
   // prisma/ is not drawn and takes the entry adapters' allowlist.
   {
     files: ["prisma/**"],
@@ -425,7 +437,7 @@ const layerExclusions = [
 ];
 
 // One block per file pattern of each tree, each setting both rules' complete lists.
-const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], prismaValues: takesValues = false, driverValues: takesDriver = false, message }) =>
+const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], prismaValues: takesValues = false, driverValues: takesDriver = false, loads: loaded, message }) =>
   files.map((file) => {
     // The relative limits bind import() too.
     const local = [...(singleFiles.includes(file) ? [sameFolder] : []), ...(file === "lib/connection/**" ? [connectionTools] : [])];
@@ -453,9 +465,10 @@ const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], p
           ...(takesValues ? [] : [prismaLoads]),
           ...(takesDriver ? [] : [driverLoads]),
           ...(dateColumns.includes(file) ? [] : [dateRule]),
-          dynamicImport,
+          loaded ? { selector: `ImportExpression:not([source.value=/^@\\x2F(?:${address[loaded].replaceAll("/", "\\x2F")})\\x2F/])`, message } : dynamicImport,
           ...local.map(loads),
           ...caching,
+          rawWrite,
         ],
       },
     };
@@ -487,27 +500,27 @@ const eslintConfig = defineConfig([
   {
     name: "money arithmetic, Prisma client and driver loads, and business dates",
     ignores: [...moneyLayer, currencyDisplay],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule, ...caching] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule, ...caching, rawWrite] },
   },
   {
     name: "Prisma client and driver loads and business dates in the money layer",
     files: moneyLayer,
-    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule, ...caching] },
+    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule, ...caching, rawWrite] },
   },
   {
     name: "money coercions, Prisma client and driver loads and business dates in the old currency display",
     files: [currencyDisplay],
-    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule, ...caching] },
+    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule, ...caching, rawWrite] },
   },
   {
     name: "money arithmetic in lib/db",
     files: dateColumns,
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, ...caching] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, ...caching, rawWrite] },
   },
   {
     name: "money arithmetic, driver loads and business dates in lib/access",
     files: ["lib/access/**"],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule, ...caching] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule, ...caching, rawWrite] },
   },
   {
     name: "Prisma client and driver values (AD-1)",

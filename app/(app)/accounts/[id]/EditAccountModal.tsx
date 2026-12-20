@@ -45,7 +45,7 @@ export function EditAccountModal({
 
   const form = useForm<FormValues>({
     resolver: zodResolver(FormSchema),
-    defaultValues: {
+    values: {
       name: account.name,
       institution: account.institution,
     },
@@ -58,7 +58,7 @@ export function EditAccountModal({
       const res = await fetch(`/api/accounts/${account.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
+        body: JSON.stringify({ ...values, version: account.version }),
       });
       if (!res.ok) {
         const data = await res.json();
@@ -77,7 +77,7 @@ export function EditAccountModal({
   async function handleDelete() {
     setLoading(true);
     try {
-      const res = await fetch(`/api/accounts/${account.id}`, {
+      const res = await fetch(`/api/accounts/${account.id}?version=${account.version}`, {
         method: "DELETE",
       });
       if (!res.ok) {
@@ -116,7 +116,7 @@ export function EditAccountModal({
             <Input {...form.register("institution")} />
           </div>
           <div className="flex justify-end gap-2 pt-2">
-            <Button type="submit" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
             <Button type="submit" disabled={loading}>

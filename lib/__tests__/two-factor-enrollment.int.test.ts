@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
+import { admin } from "@/lib/db/__tests__/roles";
 import { auth } from "@/lib/access/auth";
 import { db } from "@/lib/db";
 
@@ -22,7 +23,7 @@ const enrollment = () =>
 
 afterAll(async () => {
   try {
-    await db.user.deleteMany({ where: { email } });
+    await admin.user.deleteMany({ where: { email } });
   } finally {
     await db.$disconnect();
   }

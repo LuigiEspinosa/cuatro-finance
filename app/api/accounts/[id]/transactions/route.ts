@@ -1,8 +1,10 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { type NextRequest } from "next/server";
+import { refusal } from "@/app/api/accounts/refusal";
 import { guardRoute } from "@/lib/access/guard";
+import { jsonResponse } from "@/lib/api-auth";
 import { findAccount } from "@/lib/db/accounts";
-import { listTransactions, createTransaction } from "@/lib/db/ledger";
-import { CreateTransactionSchema } from "@/lib/validators/transactions";
+import { findTransaction, listTransactions } from "@/lib/db/ledger";
+import { createTransaction } from "@/lib/ledger/commands";
 
 export const runtime = "nodejs";
 
@@ -21,11 +23,11 @@ export async function GET(request: NextRequest, { params }: Params) {
       transactions.length === limit
         ? transactions[transactions.length - 1]?.transaction_date
         : null;
-    return NextResponse.json({ transactions, nextCursor });
+    return jsonResponse({ transactions, nextCursor });
   } catch (err) {
     if (err instanceof Response) return err;
     if (err instanceof Error && err.message === "NOT_FOUND")
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+      return jsonResponse({ error: "Not found" }, { status: 404 });
     throw err;
   }
 }
@@ -34,24 +36,12 @@ export async function POST(request: NextRequest, { params }: Params) {
   try {
     const actor = await guardRoute(request);
     const { id } = await params;
-    const account = await findAccount(id, actor.ownerId);
-
-    const body = await request.json();
-    const parsed = CreateTransactionSchema.safeParse(body);
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: parsed.error.issues[0]?.message ?? "Invalid Input" },
-        { status: 400 },
-      );
-    }
-
-    const transaction = await createTransaction(account, { ...parsed.data, direction: parsed.data.type });
-
-    return NextResponse.json({ transaction }, { status: 201 });
+    const result = await createTransaction(actor, { ...(await request.json()), account_id: id });
+    if (!result.ok) return refusal(result);
+    const transaction = await findTransaction(result.id, actor.ownerId);
+    return jsonResponse({ transaction }, { status: 201 });
   } catch (err) {
     if (err instanceof Response) return err;
-    if (err instanceof Error && err.message === "NOT_FOUND")
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
     throw err;
   }
 }

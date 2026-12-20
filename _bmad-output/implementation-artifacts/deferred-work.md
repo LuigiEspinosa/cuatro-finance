@@ -213,3 +213,27 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-7-one-guard-at-every-entry-point.md`
   summary: pre-existing security finding, tracked privately
   evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: Stories 4.3 and 13.2 create the app's and the worker's login roles as members of `cuatro_finance_runtime`, owning no table, run the migrations under a role of their own, and confirm the connected role at deployment (AD-30).
+  evidence: Story 2.8's migration creates the group role, with no login and no password, and its grants; the logins and their passwords belong to each host. A migration role without CREATEROLE needs the group created before the migration runs.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: Stories 8.4 and 12.3 set `lib/db.ts`'s `timeLimitMs` from the measured worst case of the range undo and the import confirmation, and Story 13.6 confirms it on the host (NFR-9).
+  evidence: Story 2.8 set 30 seconds per attempt from its own batch: on a development machine, posting 5.000 rows took about 3 seconds and voiding them one by one 6 to 10.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: Story 2.9 gives every text, id and digit string a command takes an upper length, and answers text PostgreSQL cannot store (a NUL character or an unpaired surrogate) with `invalid_input` and its recorded refusal (FR-10, FR-55).
+  evidence: Reproduced on postgres 17: a JSONB column refuses both with SQLSTATE 22P05 or 22P02, so the call throws and nothing is written. The old schemas, whose fields the commands kept, behaved the same.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: Story 2.10's security event table revokes UPDATE from `cuatro_finance_runtime` in its own migration, as does every later insert-only table (AD-3, AD-30).
+  evidence: Story 2.8's default privileges give each later table SELECT, INSERT and UPDATE, which the domain tables need; `write.int.test.ts` shows where to assert an insert-only table's grants.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: The trigger paths of the security review layer in `_bmad/custom/bmad-build.toml` and `_bmad/custom/bmad-code-review.toml` name each module's `commands.ts` in place of `lib/validators/`, and `lib/access/` in place of `lib/auth.ts`.
+  evidence: Story 2.8 moved the write schemas into `lib/accounts/commands.ts` and `lib/ledger/commands.ts`, and Story 2.7 moved the auth code, so a change to those files alone would not start that layer.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: Story 3.5's journey harness submits the rebuilt account and transaction forms and sees each write apply.
+  evidence: No DOM test tooling exists and no dependency may be added, so Story 2.8 tests the four routes with the bodies the old forms send, read by hand, and not the forms themselves.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
+  summary: Settle whether Node 24.15.0 itself makes a Vitest worker die now and then during `pnpm test:int` on the Windows development machine ("Worker exited unexpectedly", exit code 0xC0000409).
+  evidence: Seen in 7 of about 190 full runs while Story 2.8 was built, with no message and no Node report. An instrumented run caught one: the worker ran `rates-and-planning-tables-migration.int.test.ts`, which Story 2.8 does not change and which loads only `pg`, one second in, with a 13 MB heap and no native module. 90 runs of the code before the story showed none, which that rate leaves possible. nodejs/node issue 62991 reports native crashes of 24.15.0 on Windows that 24.14.1 does not show, with another exit code; the same loop on another Node 24 version would settle it. CI runs on Linux. Run the suite again after such a crash, on a fresh throwaway database.

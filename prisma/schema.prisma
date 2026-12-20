@@ -318,6 +318,7 @@ model User {
   confirmedAccountTerms  AccountTerms[]     @relation("AccountTermsConfirmer")
   transfers              Transfer[]
   budgetLimits           BudgetLimit[]
+  auditCalls             AuditCall[]
 
   @@unique([email])
   @@map("auth_user")
@@ -385,4 +386,51 @@ model TwoFactor {
   @@index([secret])
   @@index([userId])
   @@map("auth_two_factor")
+}
+
+enum ActorKind {
+  SESSION
+  GRANT
+  JOB
+  SYSTEM
+  PROVISIONING
+}
+
+// One write call, applied or refused (FR-55). The runtime role only reads and adds these rows (AD-30).
+model AuditCall {
+  id             String        @id @default(cuid())
+  owner_id       String
+  owner          User          @relation(fields: [owner_id], references: [id], onUpdate: Restrict)
+  actor_kind     ActorKind
+  actor_ref      String?
+  command        String
+  called_at      DateTime      @db.Timestamptz(3)
+  inputs         Json? // The validated arguments, or none when they failed validation
+  input_bytes    Int? // The size of inputs that failed validation
+  refusal_code   String?
+  submission_key String?       @db.Uuid // A7's one-use key, kept only with an applied call
+  changes        AuditChange[]
+
+  @@unique([owner_id, submission_key])
+  @@map("audit_calls")
+}
+
+// One record a write call changed: each changed field's before and after value, as canonical text.
+model AuditChange {
+  call_id               String
+  call                  AuditCall @relation(fields: [call_id], references: [id])
+  position              Int
+  table_name            String
+  record_id             String
+  version               Int // The record's version after the change
+  before                Json? // None for a create
+  after                 Json
+  is_effect             Boolean   @default(false)
+  account_id            String?
+  placement_date_before DateTime? @db.Date
+  placement_date_after  DateTime? @db.Date
+
+  @@id([call_id, position])
+  @@index([record_id, version])
+  @@map("audit_changes")
 }

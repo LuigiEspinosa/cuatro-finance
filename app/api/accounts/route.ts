@@ -1,8 +1,9 @@
 import { type NextRequest } from "next/server";
+import { refusal } from "@/app/api/accounts/refusal";
 import { guardRoute } from "@/lib/access/guard";
+import { createAccount } from "@/lib/accounts/commands";
 import { jsonResponse } from "@/lib/api-auth";
-import { listAccounts, createAccount } from "@/lib/db/accounts";
-import { CreateAccountSchema } from "@/lib/validators/accounts";
+import { findAccount, listAccounts } from "@/lib/db/accounts";
 
 export const runtime = "nodejs";
 
@@ -20,15 +21,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const actor = await guardRoute(request);
-    const body = await request.json();
-    const parsed = CreateAccountSchema.safeParse(body);
-    if (!parsed.success) {
-      return jsonResponse(
-        { error: parsed.error.issues[0]?.message ?? "Invalid Input" },
-        { status: 400 },
-      );
-    }
-    const account = await createAccount(actor.ownerId, parsed.data);
+    const result = await createAccount(actor, await request.json());
+    if (!result.ok) return refusal(result);
+    const account = await findAccount(result.id, actor.ownerId);
     return jsonResponse({ account }, { status: 201 });
   } catch (err) {
     if (err instanceof Response) return err;

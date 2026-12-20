@@ -66,7 +66,6 @@ export function AddTransactionModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           amount_centavos: amount_centavos.toString(),
-          currency: "COP",
           description: values.description,
           type: values.type,
           transaction_date: values.transacted_at,
