@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 02:45
-last_updated: 12-20-2026 13:32
+last_updated: 12-20-2026 15:11
 project: cuatro-finance
 project_key: NOKEY
 tracking_system: file-system
@@ -49,7 +49,7 @@ development_status:
   2-5-the-ledger-s-tables-reshaped: done
   2-6-rates-prices-and-planning-tables-reshaped: done
   2-7-one-guard-at-every-entry-point: done
-  2-8-one-write-path-with-its-audit: review
+  2-8-one-write-path-with-its-audit: done
   2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-an: backlog
   2-10-attempt-limits-counted: backlog
   2-11-the-logger-and-the-privacy-canary: backlog
@@ -86,12 +86,6 @@ development_status:
   epic-4-retrospective: optional
 
   epic-5: in-progress
-  # Shipped 2026-12-20 in a4e8bd5, ahead of AD-33's order: the owner waived the
-  # backups, restore check and FR-63 drill that gate U2, because two production
-  # criticals in better-auth 1.5.6 were open and this app serves no traffic yet
-  # (ci.yml is the only workflow, finance.cuatro.dev does not resolve). The
-  # migration adds three nullable columns with defaults. AD-33 still needs the
-  # exception written into the spine by hand.
   5-1-u2-better-auth-1-7-28-with-its-two-factor-migration: done
   5-2-u3-vitest-4-1-12-and-vite-7-3-8: backlog
   5-3-u4-prisma-7-10-1: backlog
@@ -326,3 +320,13 @@ owner_tasks:
       2 checks, approve the Release 2 strings, and flip RELEASE to 2"
     status: pending
   # Story 19.1 also waits on an open owner call: one statement expected alert per run counting the accounts, or one per review item.
+exceptions:
+  # Departures from the plan's order the owner ruled, kept here because the sprint-planning
+  # script drops comments inside development_status.
+  - id: EX-1
+    story: 5-1-u2-better-auth-1-7-28-with-its-two-factor-migration
+    summary: "Shipped 2026-12-20 in a4e8bd5, ahead of AD-33's order: the owner waived the backups,
+      restore check and FR-63 drill that gate U2, because two production criticals in better-auth
+      1.5.6 were open and this app serves no traffic yet (ci.yml is the only workflow, finance.cuatro.dev
+      does not resolve). The migration adds three nullable columns with defaults. 34f6b7f records the
+      exception in the spine."
