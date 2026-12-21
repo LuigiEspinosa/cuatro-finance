@@ -95,7 +95,7 @@ export function AddAccountModal({ open, onClose }: AddAccountModalProps) {
 
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "Error al crear la cuenta");
+        setError(data.error?.message ?? "Error al crear la cuenta");
         return;
       }
 

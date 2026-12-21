@@ -16,6 +16,10 @@ const ownerId = "int-owner-2-8";
 const otherId = "int-owner-2-8-other";
 const actor = { kind: "session", ownerId } as const;
 const other = { kind: "session", ownerId: otherId } as const;
+// Built from char codes, since an escape typed into a file can turn into the character itself.
+const nul = String.fromCharCode(0);
+const high = String.fromCharCode(0xd83d); // the first half of a surrogate pair
+const low = String.fromCharCode(0xde00); // the second half
 
 const account = { name: "Ahorros de prueba", institution: "Entidad de prueba", type: "SAVINGS", currency: "COP", balance_centavos: "5000000" };
 const applied = (result: WriteResult) => {
@@ -265,6 +269,55 @@ describe("a refused write", () => {
 
     const unknown = await createAccount(actor, { ...account, owner_id: otherId });
     expect(unknown).toMatchObject({ code: "invalid_input", issues: [{ path: "", message: 'Unrecognized key: "owner_id"' }] });
+  });
+
+  it("refuses text the database cannot store with its path, and records the input's size alone (FR-10, FR-55)", async () => {
+    const made = await open();
+    const unstorable = "Must hold no NUL character and no unpaired surrogate";
+    // {"id":"a\u0000","version":1} is 28 bytes as JSON, and {"id":"\ud83d","version":1} 27.
+    for (const [id, bytes] of [[`a${nul}`, 28], [high, 27]] as const) {
+      const recorded = await added(async () => {
+        expect(await deleteAccount(actor, { id, version: 1 })).toEqual({ ok: false, code: "invalid_input", version: null, issues: [{ path: "id", message: unstorable }], key: expect.any(String) });
+      });
+      expect(recorded).toMatchObject([{ command: "delete_account", refusal_code: "invalid_input", inputs: null, input_bytes: bytes, changes: [] }]);
+    }
+    const recorded = await added(async () => {
+      expect(await createAccount(actor, { ...account, name: `Ahorros${nul}`, institution: `Entidad ${high}` })).toMatchObject({ code: "invalid_input", issues: [{ path: "name" }, { path: "institution" }] });
+      expect(await updateAccount(actor, { id: made.id, version: 1, name: `Otra ${low}` })).toMatchObject({ code: "invalid_input", issues: [{ path: "name" }] });
+      expect(await post(made.id, { description: `Almuerzo ${low}${high}`, notes: `Nota${nul}` })).toMatchObject({ code: "invalid_input", issues: [{ path: "description" }, { path: "notes" }] });
+      // A string nested in the input is found by its whole path.
+      const nested: Command<z.ZodObject> = { ...probe("nested", async () => {}), input: z.strictObject({ entries: z.array(z.strictObject({ note: z.string() })) }) };
+      expect(await runWrite(actor, nested, { entries: [{ note: "Nota de prueba" }, { note: `Nota ${high}` }] })).toMatchObject({ code: "invalid_input", issues: [{ path: "entries.1.note", message: unstorable }] });
+    });
+    expect(recorded).toHaveLength(4);
+    for (const call of recorded) expect(call).toMatchObject({ refusal_code: "invalid_input", inputs: null, input_bytes: expect.any(Number), changes: [] });
+    expect(await stored(made.id)).toMatchObject({ name: "Ahorros de prueba", version: 1 });
+  });
+
+  it("records a refused actor's unstorable input by its size alone (FR-55)", async () => {
+    // {"name":"Ahorros\u0000","institution":"Entidad de prueba","type":"SAVINGS","currency":"COP","balance_centavos":"5000000"}: 121 bytes.
+    const recorded = await added(async () => {
+      expect(await createAccount({ kind: "job", ownerId, ref: "ref-de-prueba" }, { ...account, name: `Ahorros${nul}` })).toEqual({ ok: false, code: "refused", version: null, key: expect.any(String) });
+    });
+    expect(recorded).toMatchObject([{ refusal_code: "refused", inputs: null, input_bytes: 121, changes: [] }]);
+  });
+
+  it("refuses an id over 25 characters, a digit string over 13 digits and a text over its maximum, each recorded (FR-10)", async () => {
+    const made = await open();
+    // {"id":"cccccccccccccccccccccccccc","version":1}: 47 bytes.
+    const recorded = await added(async () => {
+      expect(await deleteAccount(actor, { id: "c".repeat(26), version: 1 })).toMatchObject({ code: "invalid_input", issues: [{ path: "id" }] });
+    });
+    expect(recorded).toMatchObject([{ refusal_code: "invalid_input", inputs: null, input_bytes: 47, changes: [] }]);
+    const more = await added(async () => {
+      expect(await post(made.id, { amount_centavos: "1".repeat(14) })).toMatchObject({ code: "invalid_input", issues: [{ path: "amount_centavos" }] });
+      expect(await post("c".repeat(26))).toMatchObject({ code: "invalid_input", issues: [{ path: "account_id" }] });
+      expect(await createAccount(actor, { ...account, balance_centavos: `-${"9".repeat(14)}` })).toMatchObject({ code: "invalid_input", issues: [{ path: "balance_centavos" }] });
+      expect(await updateAccount(actor, { id: made.id, version: 1, institution: "e".repeat(101) })).toMatchObject({ code: "invalid_input", issues: [{ path: "institution" }] });
+      expect(await post(made.id, { description: "d".repeat(501) })).toMatchObject({ code: "invalid_input", issues: [{ path: "description" }] });
+    });
+    expect(more.map(({ refusal_code, inputs }) => [refusal_code, inputs])).toEqual(Array(5).fill(["invalid_input", null]));
+    expect(await stored(made.id)).toMatchObject({ institution: "Entidad de prueba", version: 1 });
   });
 
   it("holds every command to its own fields, its schema strict or not (FR-5)", async () => {
@@ -574,8 +627,8 @@ describe("an account's rules", () => {
     const { called_at, changes } = await callOf(removed);
     expect((await stored(made.id)).voided_at).toEqual(called_at);
     expect(changes).toMatchObject([{ before: { voided_at: null }, after: { voided_at: called_at.toISOString() } }]);
-    await expect(findAccount(made.id, ownerId)).rejects.toThrow("NOT_FOUND");
-    expect((await listAccounts(ownerId)).map(({ id }) => id)).not.toContain(made.id);
+    await expect(findAccount(made.id, ownerId)).rejects.toMatchObject({ code: "not_found" });
+    expect((await listAccounts(ownerId)).items.map(({ id }) => id)).not.toContain(made.id);
     expect((await balances(ownerId)).has(made.id)).toBe(false);
   });
 

@@ -41,14 +41,21 @@ describe("create_account", () => {
     expect(insertAccount).toHaveBeenCalledWith(write, { ...details, is_afc: true, uvr_balance: "99999999999999.999999" }, -125_000_050n);
   });
 
-  it("keeps the starting balance within A-14's bound, either way", async () => {
+  it("keeps the starting balance within A-14's bound of 13 digits, either way (FR-10)", async () => {
     await createAccount(actor, { ...details, balance_centavos: "9999999999999" });
     await createAccount(actor, { ...details, balance_centavos: "-9999999999999" });
     expect(insertAccount).toHaveBeenCalledTimes(2);
-    for (const balance_centavos of ["10000000000000", "-10000000000000"]) {
-      await expect(createAccount(actor, { ...details, balance_centavos })).rejects.toMatchObject(refusedFor("Must be at most 99.999.999.999,99"));
+    for (const balance_centavos of ["10000000000000", "-10000000000000", "00000000000001", "12,5", "-", ""]) {
+      await expect(createAccount(actor, { ...details, balance_centavos })).rejects.toMatchObject(refusedFor("Must be an integer string of at most 13 digits (centavos)"));
     }
-    await expect(createAccount(actor, { ...details, balance_centavos: "12,5" })).rejects.toMatchObject(refusedFor("Must be an integer string (centavos)"));
+  });
+
+  it.each(["name", "institution"])("takes a %s of 1 to 100 characters", async (field) => {
+    await createAccount(actor, { ...details, balance_centavos: "0", [field]: "a".repeat(100) });
+    expect(insertAccount).toHaveBeenCalledTimes(1);
+    for (const text of ["", "a".repeat(101)]) {
+      await expect(createAccount(actor, { ...details, balance_centavos: "0", [field]: text })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: [field] })] });
+    }
   });
 
   it.each(["100000000000000", "1.1234567", "-1", "1.", ""])("refuses the UVR balance %j", async (uvr_balance) => {
@@ -96,5 +103,12 @@ describe("delete_account", () => {
 
   it.each([0, 1.5, 2_147_483_648, "1", undefined])("refuses the version %j", async (version) => {
     await expect(deleteAccount(actor, { ...target, version })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ["version"] })] });
+  });
+
+  it("takes an id of at most a cuid's 25 characters (FR-10)", async () => {
+    await deleteAccount(actor, { ...target, id: "c".repeat(25) });
+    expect(loadAccount).toHaveBeenCalledWith(write, "c".repeat(25));
+    await expect(deleteAccount(actor, { ...target, id: "c".repeat(26) })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ["id"] })] });
+    await expect(updateAccount(actor, { ...target, id: "c".repeat(26), name: "Otra de prueba" })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ["id"] })] });
   });
 });

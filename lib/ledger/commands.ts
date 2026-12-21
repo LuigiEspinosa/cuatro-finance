@@ -7,11 +7,11 @@ import { fromCentavos, withinBound } from "@/lib/money";
 
 // The account sets the currency, so the input names none (FR-20).
 const createInput = z.strictObject({
-  account_id: z.string(),
-  // AD-13: a positive magnitude; the type carries the direction.
+  account_id: z.string().max(25), // a cuid (FR-10)
+  // AD-13: a positive magnitude; the type carries the direction. At most A-14's 13 digits (FR-10).
   amount_centavos: z
     .string()
-    .regex(/^\d+$/, "Must be a whole number of centavos without a sign")
+    .regex(/^\d{1,13}$/, "Must be a whole number of centavos without a sign, of at most 13 digits")
     .transform((text) => BigInt(text))
     .refine((amount) => amount > 0n && withinBound(fromCentavos(amount), "COP"), "Must be above zero and at most 99.999.999.999,99"),
   description: z.string().min(1).max(500),

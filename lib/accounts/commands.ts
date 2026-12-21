@@ -15,15 +15,16 @@ const details = z.strictObject({
   // NUMERIC(20,6), kept exactly or refused.
   uvr_balance: z.string().regex(/^\d{1,14}(?:\.\d{1,6})?$/, "Must be a decimal without a sign, with at most 14 whole digits and 6 decimals"),
 });
-// The record and the version the screen read (A6).
-const target = { id: z.string(), version: z.int32().positive() };
+// The record and the version the screen read (A6). An id is a cuid of 25 characters (FR-10).
+const target = { id: z.string().max(25), version: z.int32().positive() };
 
 const createInput = details.partial({ is_afc: true, is_uvr_mortgage: true, uvr_balance: true }).extend({
   currency: z.enum(["COP", "USD", "EUR", "BTC", "ETH", "USDT", "UVR"]),
-  // Signed: a liability's starting debt is negative. JSON holds no bigint, so centavos travel as text.
+  // Signed: a liability's starting debt is negative. JSON holds no bigint, so centavos travel as text,
+  // at most A-14's 13 digits (FR-10).
   balance_centavos: z
     .string()
-    .regex(/^-?\d+$/, "Must be an integer string (centavos)")
+    .regex(/^-?\d{1,13}$/, "Must be an integer string of at most 13 digits (centavos)")
     .transform((text) => BigInt(text))
     .refine((amount) => withinBound(fromCentavos(amount), "COP"), "Must be at most 99.999.999.999,99"),
 });

@@ -237,3 +237,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-8-one-write-path-with-its-audit.md`
   summary: Settle whether Node 24.15.0 itself makes a Vitest worker die now and then during `pnpm test:int` on the Windows development machine ("Worker exited unexpectedly", exit code 0xC0000409).
   evidence: Seen in 7 of about 190 full runs while Story 2.8 was built, with no message and no Node report. An instrumented run caught one: the worker ran `rates-and-planning-tables-migration.int.test.ts`, which Story 2.8 does not change and which loads only `pg`, one second in, with a 13 MB heap and no native module. 90 runs of the code before the story showed none, which that rate leaves possible. nodejs/node issue 62991 reports native crashes of 24.15.0 on Windows that 24.14.1 does not show, with another exit code; the same loop on another Node 24 version would settle it. CI runs on Linux. Run the suite again after such a crash, on a fresh throwaway database.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-answered.md`
+  summary: Story 11.4 builds the escaped LIKE with its feed text filter, as the one exception to the `textFilter` lint entry, so a wildcard in the searched text matches only itself (AD-1, AD-14).
+  evidence: Story 2.9's owner ruling took the lint entry alone, since no text filter exists yet; a probe on PostgreSQL 17 with Prisma 7.10.1 showed `contains` passing its text to LIKE as a pattern, while a backslash-escaped parameter in a parameterized LIKE matched literally.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-answered.md`
+  summary: Tests of the old screens' Story 2.9 edits: each old form shows the `message` of the `{ error: { code, message } }` body its route answers, and the old dashboard, accounts page and account page read their paged lists (200 accounts, an account's first 50 transactions); or Epic 3's screens in their place.
+  evidence: The repositories' and routes' int tests cover the body and the paging, but no render harness exists and the story admitted no dependency, so only reading checks the four `setError` lines and the three pages' calls (spec triage rows 18 and 19).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-answered.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-answered.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment

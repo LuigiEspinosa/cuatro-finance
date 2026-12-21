@@ -40,11 +40,29 @@ describe("create_transaction", () => {
   });
 
   it.each([
-    ["-1250000", "Must be a whole number of centavos without a sign"],
+    ["-1250000", "Must be a whole number of centavos without a sign, of at most 13 digits"],
+    ["10000000000000", "Must be a whole number of centavos without a sign, of at most 13 digits"],
+    ["00000000000001", "Must be a whole number of centavos without a sign, of at most 13 digits"],
+    ["", "Must be a whole number of centavos without a sign, of at most 13 digits"],
     ["0", "Must be above zero and at most 99.999.999.999,99"],
-    ["10000000000000", "Must be above zero and at most 99.999.999.999,99"],
-  ])("refuses the amount %s with the schema's reason", async (amount_centavos, message) => {
+    ["0000000000000", "Must be above zero and at most 99.999.999.999,99"],
+  ])("refuses the amount %j with the schema's reason (FR-10)", async (amount_centavos, message) => {
     await expect(create({ amount_centavos })).rejects.toMatchObject({ issues: [expect.objectContaining({ message })] });
+  });
+
+  it("takes an account id of at most a cuid's 25 characters (FR-10)", async () => {
+    await create({ account_id: "c".repeat(25) });
+    expect(insertTransactions).toHaveBeenCalledTimes(1);
+    await expect(create({ account_id: "c".repeat(26) })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ["account_id"] })] });
+  });
+
+  it("takes a description of 1 to 500 characters and notes of at most 1000", async () => {
+    await create({ description: "a".repeat(500), notes: "a".repeat(1000) });
+    await create({ notes: "" });
+    expect(insertTransactions).toHaveBeenCalledTimes(2);
+    for (const [field, text] of [["description", ""], ["description", "a".repeat(501)], ["notes", "a".repeat(1001)]] as const) {
+      await expect(create({ [field]: text })).rejects.toMatchObject({ issues: [expect.objectContaining({ path: [field] })] });
+    }
   });
 
   it("takes one centavo and A-14's bound", async () => {

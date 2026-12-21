@@ -23,7 +23,7 @@ export default async function AccountDetailPage({ params }: Params) {
     notFound();
   }
 
-  const transactions = await listTransactions(id, { limit: 50 });
+  const transactions = (await listTransactions(actor.ownerId, id)).items;
   const groups = groupByDate(transactions, bogotaDate(new Date()));
 
   return (

@@ -62,7 +62,7 @@ export function EditAccountModal({
       });
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "Error al actualizar la cuenta");
+        setError(data.error?.message ?? "Error al actualizar la cuenta");
         return;
       }
       onClose();
@@ -82,7 +82,7 @@ export function EditAccountModal({
       });
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "Error al eliminar la cuenta");
+        setError(data.error?.message ?? "Error al eliminar la cuenta");
         return;
       }
       onClose();

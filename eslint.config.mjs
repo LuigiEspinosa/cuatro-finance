@@ -280,6 +280,58 @@ const rawWrite = {
   message: "A write goes through runWrite's handle, never raw SQL (AD-3).",
 };
 const rawSql = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
+// The forms that make raw text into SQL: sql() or Prisma.sql() called rather than used as a tag,
+// new Prisma.Sql(), and Prisma.join given a separator.
+const rawForm = {
+  selector:
+    ":matches(CallExpression:matches([callee.name='sql'], [callee.property.name='sql']), NewExpression:matches([callee.name='Sql'], [callee.property.name='Sql']), CallExpression[callee.object.name='Prisma'][callee.property.name='join'][arguments.length>1])",
+  message: rawSql,
+};
+// AD-1, AD-14: a text filter escapes pattern wildcards. Prisma's contains, startsWith and endsWith, its
+// Json string_contains, string_starts_with and string_ends_with, and mode: "insensitive" hand their
+// text to a pattern match, as do LIKE, ILIKE, SIMILAR TO, the tilde operators (~, ~*, !~, !~*, ~~,
+// ~~*, !~~, !~~*) and the regexp_ functions in a raw SQL template.
+const sqlTemplate = "TaggedTemplateExpression:matches([tag.property.name=/^(?:sql|\\$queryRaw|\\$executeRaw)$/], [tag.name=/^(?:sql|\\$queryRaw|\\$executeRaw)$/])";
+const patternKeys = "/^(?:contains|startsWith|endsWith|string_contains|string_starts_with|string_ends_with)$/";
+const textFilter = {
+  selector: `:matches(${[
+    `Property:matches([key.name=${patternKeys}], [key.value=${patternKeys}])`,
+    "Property:matches([key.name='mode'], [key.value='mode']):has(:matches(Literal[value='insensitive'], Identifier[name='insensitive']))",
+    `${sqlTemplate} > TemplateLiteral > TemplateElement[value.raw=/\\b(?:i?like|similar\\s+to)\\b|~|\\bregexp_\\w+\\s*\\(/i]`,
+  ].join(", ")})`,
+  message: "A text filter escapes pattern wildcards; Story 11.4 builds the escaped LIKE (AD-1, AD-14).",
+};
+// FR-4, AD-2: a read of an owned table takes an object literal as its first argument, holding no
+// spread, whose keys could replace its where, and whose where is an object literal holding owner_id
+// as a direct key, its value neither an object literal nor undefined, and holding no spread, whose
+// keys the entry cannot see; a where built elsewhere is refused. The exempt delegates are the tables
+// without owner_id, and a new table is governed until named there. A read of an exempt table loads no
+// owned relation (each relation from an exempt model to an owned one) through include, select or
+// _count. esquery anchors a relative :has only one level deep, so each step is a child combinator.
+// The arguments' own checks report their object, the where's run only on arguments without a spread
+// and report its object, so a read is reported once.
+const reads = "/^(?:findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|count|aggregate|groupBy)$/";
+const exemptTables = "category|trmRate|assetPrice|uvrValue|holidayOverride|user|session|account|verification|twoFactor|auditChange";
+const ownedRelations =
+  "transactions|budget_limits|financialAccounts|confirmedTransactions|openingValues|confirmedOpeningValues|accountTerms|confirmedAccountTerms|transfers|budgetLimits|auditCalls|call";
+const ownedRead = `CallExpression[callee.property.name=${reads}][callee.object.property.name=/^(?!(?:${exemptTables})$)/]`;
+const readArgs = `${ownedRead} > ObjectExpression:first-child`;
+const readWhere = `${readArgs}:not(:has(> SpreadElement)) > Property[key.name="where"]`;
+const ownerScope = {
+  selector: `:matches(${[
+    `${ownedRead}:not([arguments.0.type="ObjectExpression"])`,
+    `${readArgs}:matches(:not(:has(> Property[key.name="where"])), :has(> SpreadElement))`,
+    `${readWhere}:not([value.type="ObjectExpression"])`,
+    // esquery reads a missing attribute as the text "undefined", so the name is checked on an Identifier only.
+    `${readWhere} > ObjectExpression:matches(${[
+      ':not(:has(> Property[key.name="owner_id"]))',
+      ":has(> SpreadElement)",
+      ':has(> Property[key.name="owner_id"]:matches([value.type="ObjectExpression"], [value.type="Identifier"][value.name="undefined"]))',
+    ].join(", ")})`,
+    `CallExpression[callee.property.name=${reads}][callee.object.property.name=/^(?:${exemptTables})$/] Property:matches([key.name="include"], [key.name="select"], [key.name="_count"]) > ObjectExpression > Property[key.name=/^(?:${ownedRelations})$/]`,
+  ].join(", ")})`,
+  message: "A read of an owned table names owner_id in its query (FR-4, AD-2).",
+};
 
 // Every no-restricted-imports pattern is a case-sensitive regex.
 const restrict = (regex, message, more = {}) => ({ regex, caseSensitive: true, message, ...more });
@@ -469,6 +521,10 @@ const treeBlocks = trees.flatMap(({ files, ignores = [], reaches, limits = [], p
           ...local.map(loads),
           ...caching,
           rawWrite,
+          rawForm,
+          textFilter,
+          // Only the trees: tests read across owners.
+          ownerScope,
         ],
       },
     };
@@ -500,27 +556,27 @@ const eslintConfig = defineConfig([
   {
     name: "money arithmetic, Prisma client and driver loads, and business dates",
     ignores: [...moneyLayer, currencyDisplay],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule, ...caching, rawWrite] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, prismaLoads, driverLoads, dateRule, ...caching, rawWrite, rawForm, textFilter] },
   },
   {
     name: "Prisma client and driver loads and business dates in the money layer",
     files: moneyLayer,
-    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule, ...caching, rawWrite] },
+    rules: { "no-restricted-syntax": ["error", prismaLoads, driverLoads, dateRule, ...caching, rawWrite, rawForm, textFilter] },
   },
   {
     name: "money coercions, Prisma client and driver loads and business dates in the old currency display",
     files: [currencyDisplay],
-    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule, ...caching, rawWrite] },
+    rules: { "no-restricted-syntax": ["error", ...coercions, prismaLoads, driverLoads, dateRule, ...caching, rawWrite, rawForm, textFilter] },
   },
   {
     name: "money arithmetic in lib/db",
     files: dateColumns,
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, ...caching, rawWrite] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, ...caching, rawWrite, rawForm, textFilter] },
   },
   {
     name: "money arithmetic, driver loads and business dates in lib/access",
     files: ["lib/access/**"],
-    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule, ...caching, rawWrite] },
+    rules: { "no-restricted-syntax": ["error", ...moneySelectors, driverLoads, dateRule, ...caching, rawWrite, rawForm, textFilter] },
   },
   {
     name: "Prisma client and driver values (AD-1)",

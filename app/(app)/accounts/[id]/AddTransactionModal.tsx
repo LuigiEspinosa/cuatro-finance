@@ -74,7 +74,7 @@ export function AddTransactionModal({
       });
       if (!res.ok) {
         const data = await res.json();
-        setError(data.error ?? "Error al guardar la transacción");
+        setError(data.error?.message ?? "Error al guardar la transacción");
         return;
       }
       form.reset({ type: "DEBIT", transacted_at: today });

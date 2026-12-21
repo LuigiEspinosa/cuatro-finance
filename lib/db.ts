@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Prisma, PrismaClient, type ActorKind } from "@/generated/prisma/client";
 import type { BusinessDate } from "@/lib/core/dates";
 import { Refusal, type ErrorCode } from "@/lib/core/errors";
+import { storable } from "@/lib/core/text";
 
 // Next bundles a copy of this module per entry, so what a process shares sits on globalThis: its
 // one client and the effect list its startup installed.
@@ -188,16 +189,25 @@ const mustRetry = (error: unknown): boolean => {
 };
 const toJson = (value: unknown): string => JSON.stringify(value, (_, part: unknown) => (typeof part === "bigint" ? part.toString() : part)) ?? "";
 
+// FR-10: each string of the parsed input that the database cannot store, by its path.
+function unstorable(value: unknown, path: string[] = []): Issue[] {
+  if (typeof value === "string") return storable(value) ? [] : [{ path: path.join("."), message: "Must hold no NUL character and no unpaired surrogate" }];
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([key, part]) => unstorable(part, [...path, key]));
+}
+
 // A7: a repeated key answers with the first write call and its record, whose newest change holds
 // its current version, and writes nothing. Another command's key answers nothing.
 async function repeated(tx: Tx, owner_id: string, command: string, submission_key: string): Promise<WriteResult | null> {
-  const first = await tx.auditChange.findFirstOrThrow({
-    where: { position: 0, call: { owner_id, submission_key } },
-    select: { call_id: true, record_id: true, call: { select: { command: true } } },
+  const first = await tx.auditCall.findFirstOrThrow({
+    where: { owner_id, submission_key },
+    select: { id: true, command: true, changes: { where: { position: 0 }, select: { record_id: true } } },
   });
-  if (first.call.command !== command) return null;
-  const { version } = await tx.auditChange.findFirstOrThrow({ where: { record_id: first.record_id }, orderBy: { version: "desc" }, select: { version: true } });
-  return { ok: true, writeId: first.call_id, id: first.record_id, version, key: randomUUID() };
+  if (first.command !== command) return null;
+  // A call keeps its key only once applied, so it has a first change.
+  const { record_id } = first.changes[0]!;
+  const { version } = await tx.auditChange.findFirstOrThrow({ where: { record_id }, orderBy: { version: "desc" }, select: { version: true } });
+  return { ok: true, writeId: first.id, id: record_id, version, key: randomUUID() };
 }
 
 export async function runWrite<Input extends z.ZodObject>(actor: Actor, command: Command<Input>, input: unknown, key?: string): Promise<WriteResult> {
@@ -206,7 +216,9 @@ export async function runWrite<Input extends z.ZodObject>(actor: Actor, command:
   const at = new Date(); // the one clock read of the write call
   const call = { owner_id: actor.ownerId, actor_kind: actor.kind.toUpperCase() as ActorKind, actor_ref: actor.ref, command: command.name, called_at: at };
   const parsed = command.input.strict().safeParse(input); // FR-5: no command can forget it
-  const inputs = parsed.success ? (JSON.parse(toJson(parsed.data)) as Prisma.InputJsonObject) : undefined;
+  // FR-10: text the database cannot store is invalid input too, so every command refuses it.
+  const issues = parsed.success ? unstorable(parsed.data) : parsed.error.issues.map(({ path, message }) => ({ path: path.join("."), message }));
+  const inputs = issues.length === 0 ? (JSON.parse(toJson(parsed.data)) as Prisma.InputJsonObject) : undefined;
 
   // A refusal's call, in a transaction of its own and without the key, which stays free. Input that
   // was refused as invalid leaves its size and never its content (FR-55).
@@ -216,7 +228,7 @@ export async function runWrite<Input extends z.ZodObject>(actor: Actor, command:
     return { ok: false, code, key: randomUUID(), ...found, version: found.version ?? null };
   };
   if (!command.actors.includes(actor.kind)) return refuse("refused");
-  if (!parsed.success) return refuse("invalid_input", { issues: parsed.error.issues.map(({ path, message }) => ({ path: path.join("."), message })) });
+  if (issues.length > 0) return refuse("invalid_input", { issues });
   if (key !== undefined && !z.uuid().safeParse(key).success) return refuse("invalid_input", { issues: [{ path: "key", message: "Must be a UUID" }] });
 
   for (let retry = 0; ; retry++) {

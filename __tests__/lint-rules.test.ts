@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,6 +25,8 @@ const driver = "Only lib/db imports values from pg and @prisma/adapter-pg; use i
 const dynamic = "A dynamic import() takes only a package or a ./ path inside its own folder; import across trees statically with the @/ alias (AD-1).";
 const raw = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
 const rawWrite = "A write goes through runWrite's handle, never raw SQL (AD-3).";
+const textFilter = "A text filter escapes pattern wildcards; Story 11.4 builds the escaped LIKE (AD-1, AD-14).";
+const ownerScope = "A read of an owned table names owner_id in its query (FR-4, AD-2).";
 const startup = "instrumentation.ts loads only a feature module, through import() inside its Node.js check (AD-1, AD-3).";
 const prisma = "Only lib/db and lib/access import Prisma client values; use import type here (AD-1).";
 const climbing = "Import across folders with the @/ alias, never a climbing ../ path (AD-1).";
@@ -60,7 +62,7 @@ const routeFirst =
 const literal = "An entry point exports each page, layout, action and route method as a function literal, so its guard can be checked (AD-4).";
 const serverDirective = 'A "use server" directive stands only first in an app/**/actions file or first in a function it exports, where the guard is checked (AD-4).';
 const known = [
-  add, subtract, multiply, other, coerce, toNumber, dynamic, raw, rawWrite, startup, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
+  add, subtract, multiply, other, coerce, toNumber, dynamic, raw, rawWrite, textFilter, ownerScope, startup, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
   service("config"), service("log"), service("crypto"), date, prefetch, linkName, linkSpread, prefetchCall, prefetchOut, nextForm, useCache,
   nextCache, wholeCache, guardFirst, routeFirst, literal, serverDirective,
@@ -125,6 +127,119 @@ const rawWrites = [
   "];",
 ].join("\n");
 const rawWriteReports = Array(13).fill(syntax(rawWrite));
+// Five forms that make raw text into SQL (sql and Prisma.sql called, new Prisma.Sql and new Sql, and
+// Prisma.join given a separator), then the template forms, a join without one, and an array's join.
+const rawForms = [
+  "declare const Prisma: { sql(...parts: unknown[]): unknown; join(values: unknown[], separator?: string): unknown; Sql: new (strings: string[], values: unknown[]) => unknown };",
+  "declare const sql: (...parts: unknown[]) => unknown;",
+  "declare const Sql: new (strings: string[], values: unknown[]) => unknown;",
+  "export const forms = (text: string, ids: string[]) => [sql([text]), Prisma.sql([text]), new Prisma.Sql([text], []), new Sql([text], []), Prisma.join(ids, text)];",
+  "export const kept = (id: string, ids: string[]) => [sql`select ${id}`, Prisma.sql`select ${id}`, Prisma.join(ids), ids.join(', ')];",
+].join("\n");
+const rawFormReports = Array(5).fill(syntax(raw));
+// Twenty-three text filters: Prisma's three pattern keys, one by its string key, the three Json string
+// keys, a case-insensitive mode in three forms, and in raw SQL LIKE, ILIKE, SIMILAR TO, each tilde
+// operator and three regexp_ functions. Then the forms that only resemble one: an exact match, another
+// mode, a string's own startsWith, words holding "like", a regexp_ column, and a tilde passed as a value.
+const textFilters = [
+  'declare const Prisma: { QueryMode: { insensitive: "insensitive" } };',
+  "declare const store: { $queryRaw(sql: TemplateStringsArray, ...values: unknown[]): unknown };",
+  "export const filters = (text: string) => [",
+  "  { name: { contains: text } },",
+  '  { name: { "startsWith": text } },',
+  "  { description: { endsWith: text } },",
+  '  { data: { path: ["nota"], string_contains: text } },',
+  '  { data: { "string_starts_with": text } },',
+  "  { data: { string_ends_with: text } },",
+  '  { name: { equals: text, mode: "insensitive" } },',
+  '  { name: { equals: text, mode: "insensitive" as const } },',
+  "  { name: { equals: text, mode: Prisma.QueryMode.insensitive } },",
+  "  store.$queryRaw`select id from accounts where name like ${text}`,",
+  "  store.$queryRaw`select id from accounts where name ILIKE ${text}`,",
+  "  store.$queryRaw`select id from accounts where name similar\n  to ${text}`,",
+  ...["~", "~*", "!~", "!~*", "~~", "~~*", "!~~", "!~~*"].map((operator) => `  store.$queryRaw\`select id from accounts where name ${operator} \${text}\`,`),
+  "  store.$queryRaw`select id from accounts where regexp_like(name, ${text})`,",
+  "  store.$queryRaw`select REGEXP_MATCHES (name, ${text}) from accounts`,",
+  "  store.$queryRaw`select regexp_replace(name, ${text}, '') from accounts`,",
+  "];",
+  "export const kept = (text: string) => [",
+  '  { name: { equals: text, mode: "default" } },',
+  '  { data: { path: ["nota"], equals: text } },',
+  '  text.startsWith("a"),',
+  "  store.$queryRaw`select likes, unlike from accounts where name = ${text}`,",
+  "  store.$queryRaw`select regexp_flag from accounts where name = ${text}`,",
+  '  store.$queryRaw`select id from accounts where name = ${"~"}`,',
+  "];",
+].join("\n");
+const textFilterReports = Array(23).fill(syntax(textFilter));
+// Twenty-five refused reads, each reported once. Of owned tables: none, a variable or a where of no
+// owner_id as argument (also for findUnique, findUniqueOrThrow, findFirstOrThrow and aggregate), a
+// where in a variable, no where, owner_id only in a select, an orderBy, or an OR, AND or NOT branch,
+// owner_id as an object or undefined, a where holding a spread before owner_id, after it, and on both
+// sides, and arguments holding a spread before a scoped where, after it, and beside a where of no
+// owner_id. Of tables without owner_id: an owned relation loaded by include, by select and by _count.
+// Then the kept reads: scoped ones, also beside those forms, a table without owner_id read alone or
+// for its own columns, and a groupBy that is no table's.
+const ownerReads = [
+  "declare const db: Record<string, Record<string, (args?: object) => unknown>>;",
+  "declare const write: { read: typeof db };",
+  "declare const args: object;",
+  "declare const scope: { ownerId: string };",
+  "export const unscoped = (id: string) => {",
+  "  const where = { owner_id: id };",
+  "  return [",
+  "    db.transaction.findMany(),",
+  "    db.transaction.findMany(args),",
+  "    db.financialAccount.findFirst({ where: { id } }),",
+  "    write.read.openingValue.count({ where }),",
+  '    db.budgetLimit.groupBy({ by: ["category_id"] }),',
+  "    db.transaction.findUnique({ where: { id } }),",
+  "    db.transaction.findUniqueOrThrow({ where: { id } }),",
+  "    db.transaction.findFirstOrThrow({ where: { id } }),",
+  "    db.transaction.aggregate({ where: { account_id: id }, _count: true }),",
+  "    db.transaction.findMany({ where: { id }, select: { owner_id: true } }),",
+  '    db.transaction.findMany({ orderBy: { owner_id: "asc" } }),',
+  "    db.transaction.findMany({ where: { OR: [{ owner_id: id }, { id }] } }),",
+  "    db.transaction.findMany({ where: { AND: [{ owner_id: id }] } }),",
+  "    db.transaction.findMany({ where: { NOT: { owner_id: id } } }),",
+  "    db.transaction.findMany({ where: { owner_id: { not: id } } }),",
+  "    db.transaction.findMany({ where: { owner_id: undefined } }),",
+  "    db.transaction.findMany({ where: { ...scope, owner_id: id } }),",
+  "    db.transaction.findMany({ where: { owner_id: id, ...scope } }),",
+  "    db.transaction.findMany({ where: { ...scope, owner_id: id, ...scope } }),",
+  "    db.transaction.findMany({ ...args, where: { owner_id: id } }),",
+  "    db.transaction.findMany({ where: { owner_id: id }, ...args }),",
+  "    db.transaction.findMany({ ...args, where: { id } }),",
+  "    db.user.findMany({ include: { financialAccounts: true } }),",
+  "    db.auditChange.findFirst({ where: { record_id: id }, select: { call: true } }),",
+  "    db.category.findMany({ include: { _count: { select: { transactions: true } } } }),",
+  "  ];",
+  "};",
+  "export const scoped = (id: string, owner_id: string) => [",
+  "  db.transaction.findMany({ where: { owner_id: id } }),",
+  "  write.read.financialAccount.findFirst({ where: { id, owner_id } }),",
+  "  db.transaction.findFirst({ where: { owner_id: scope.ownerId, account_id: id } }),",
+  '  db.transaction.findMany({ where: { owner_id, OR: [{ id }], NOT: { id } }, select: { owner_id: true }, orderBy: { id: "asc" } }),',
+  "  db.transaction.aggregate({ where: { owner_id }, _count: true }),",
+  "  db.auditCall.findMany({ where: { owner_id }, include: { changes: true } }),",
+  "  db.auditChange.findFirst({ where: { record_id: id }, select: { call_id: true } }),",
+  "  db.category.findMany(),",
+  "  db.user.findFirst({ where: { id } }),",
+  "  db.auditChange.count(),",
+  "  Map.groupBy([id], (each) => each),",
+  "];",
+].join("\n");
+const ownerScopeReports = Array(25).fill(syntax(ownerScope));
+// Each relation from a model without owner_id to a model with it, as prisma/schema.prisma declares
+// them, loaded by a read of its model: the owner scope entry names every one.
+const models = [...readFileSync(join(root, "prisma/schema.prisma"), "utf8").matchAll(/^model (\w+) \{([\s\S]*?)^\}/gm)].map(([, name = "", body = ""]) => ({
+  name,
+  fields: [...body.matchAll(/^\s+(\w+)\s+(\w+)/gm)].map(([, field = "", type = ""]) => ({ field, type })),
+}));
+const ownedModels = new Set(models.filter(({ fields }) => fields.some(({ field }) => field === "owner_id")).map(({ name }) => name));
+const ownedLoads = models
+  .filter(({ name }) => !ownedModels.has(name))
+  .flatMap(({ name, fields }) => fields.filter(({ type }) => ownedModels.has(type)).map(({ field }) => `  db.${name.charAt(0).toLowerCase()}${name.slice(1)}.findMany({ include: { ${field}: true } }),`));
 const importing = (source: string) => `import { thing } from "${source}";\nexport const value = thing;`;
 const loading = (source: string) => `export const load = () => import("${source}");`;
 const dateValue = "export const row = { transaction_date: new Date() };";
@@ -201,6 +316,9 @@ const governed = (
   { name: "pg load", path, code: loading("pg"), expected: driverValues ? [] : [...(startsUp ? [syntax(startup)] : []), syntax(driver)] },
   { name: "raw query", path, code: rawQuery, expected: [rawCall] },
   { name: "writes in raw SQL", path, code: rawWrites, expected: rawWriteReports },
+  { name: "raw text made into SQL", path, code: rawForms, expected: rawFormReports },
+  { name: "text filters", path, code: textFilters, expected: textFilterReports },
+  { name: "reads of owned tables without owner_id", path, code: ownerReads, expected: ownerScopeReports },
   { name: "dynamic @/ import", path, code: loading("@/lib/config"), expected: [syntax(startsUp ? startup : dynamic)] },
   { name: "climbing import", path, code: importing("../shared"), expected: [imports(climbing)] },
   { name: "allowed imports", path, code: allowed, expected: [] },
@@ -398,9 +516,12 @@ const outside: Case[] = [
   { name: "a money layer test loading pg", path: "lib/money/__tests__/split.test.ts", code: loading("pg"), expected: [syntax(driver)] },
   { name: "an old lib file with the Prisma adapter", path: "lib/utils.ts", code: importing("@prisma/adapter-pg"), expected: [imports(driver)] },
   { name: "an old lib file with a pg type", path: "lib/utils.ts", code: 'import type { Client } from "pg";\nexport type Connection = Client;', expected: [] },
-  // AD-4's prefetch and framework cache selectors, and AD-3's raw SQL one, in each
-  // no-restricted-syntax list outside the trees: the old screens and components, the old currency display, and the money layer's, lib/db's
-  // and lib/access's tests.
+  // The owner scope entry joins only the trees' list, since tests read across owners.
+  { name: "a lib/db test reading across owners", path: "lib/db/__tests__/ledger.int.test.ts", code: ownerReads, expected: [] },
+  { name: "an excluded old screen reading across owners", path: "app/(app)/accounts/page.tsx", code: ownerReads, expected: [] },
+  // AD-4's prefetch and framework cache selectors, AD-3's raw SQL one, and AD-1's raw text forms and
+  // text filters, in each no-restricted-syntax list outside the trees: the old screens and components,
+  // the old currency display, and the money layer's, lib/db's and lib/access's tests.
   ...["app/(app)/accounts/page.tsx", "components/layout/Sidebar.tsx", "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx"].map((path) => ({
     name: "Links that prefetch",
     path,
@@ -416,6 +537,8 @@ const outside: Case[] = [
   ].flatMap((path) => [
     { name: "every caching form outside JSX", path, code: caches, expected: cacheReports },
     { name: "writes in raw SQL", path, code: rawWrites, expected: rawWriteReports },
+    { name: "raw text made into SQL", path, code: rawForms, expected: rawFormReports },
+    { name: "text filters", path, code: textFilters, expected: textFilterReports },
   ]),
 ];
 
@@ -805,6 +928,12 @@ describe("lint rules", { timeout: 60_000 }, () => {
 
   it.each(guards)("one guard first, $path: $name", async ({ path, code, expected }) => {
     expect(await reports(path, code, [...rules, "access/guard-first"])).toEqual([...expected].sort());
+  });
+
+  it("refuses a read of a table without owner_id that loads any owned relation the schema declares (FR-4, AD-2)", async () => {
+    expect(ownedLoads.length).toBeGreaterThan(0);
+    const code = ["declare const db: Record<string, Record<string, (args?: object) => unknown>>;", "export const loads = () => [", ...ownedLoads, "];"].join("\n");
+    expect(await reports("lib/db/ledger.ts", code)).toEqual(Array(ownedLoads.length).fill(syntax(ownerScope)));
   });
 
   it("checks an entry point when ESLint runs from a subfolder", async () => {

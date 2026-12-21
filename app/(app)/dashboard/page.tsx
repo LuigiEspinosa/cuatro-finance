@@ -8,7 +8,9 @@ import { AccountCard } from "@/components/molecules/AccountCard/AccountCard";
 export default async function DashboardPage() {
   const actor = await guard();
 
-  const accounts = await listAccounts(actor.ownerId);
+  // ponytail: one page of 200 accounts is this old screen's ceiling, its net worth included; Epic 3's
+  // screen replaces it.
+  const accounts = (await listAccounts(actor.ownerId, { limit: 200 })).items;
   const netWorth = sum(accounts.map((a) => a.balance_centavos));
   const preview = accounts.slice(0, 4);
 
