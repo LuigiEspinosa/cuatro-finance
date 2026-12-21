@@ -276,3 +276,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-11-the-logger-and-the-privacy-canary.md`
   summary: security finding, tracked privately
   evidence: details in the local assessment; unverified, medium if true
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-12-the-access-check-and-the-security-headers.md`
+  summary: `.env.example` documents `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD`, required in production only, with their held or minted marks (AD-19, AD-30).
+  evidence: Story 2.12 added both to the config module; the file's read was denied in that session, so Story 2.13's `.env.example` acceptance carries them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-12-the-access-check-and-the-security-headers.md`
+  summary: A screen rendering `next/image` for a local file sets `unoptimized` (AD-19).
+  evidence: Next's image optimizer fetches the file back through the middleware with no request headers, so production's Access check refuses it; no screen renders one at Story 2.12.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-12-the-access-check-and-the-security-headers.md`
+  summary: Epic 3's rebuilt forms set zod's `jitless` config on the client, so zod's eval probe raises no CSP violation report (AD-19).
+  evidence: Story 2.12's CSP blocks eval; zod 4 probes it with a caught `Function("")` and parses without eval, so `/login` reports one violation while it works (owner ruling, 2026-12-21).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-12-the-access-check-and-the-security-headers.md`
+  summary: NFR-10's counted paths take in `lib/config/**`, `middleware.ts` and `instrumentation.ts`, which hold AD-19's and AD-30's checks, once the owner rules it, for example when Story 2.13 extends the config module.
+  evidence: Story 2.12 added the three with unit tests and no threshold, its checkpoint ruling no `vitest.config.ts` edit, so a deleted case among their tests fails no gate (review triage row 6).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-12-the-access-check-and-the-security-headers.md`
+  summary: security finding, tracked privately
+  evidence: details in the local assessment; unverified, medium if true

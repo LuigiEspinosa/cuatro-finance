@@ -119,6 +119,24 @@ describe("the source (AD-16, AD-19)", () => {
     expect(write.create).toHaveBeenCalledWith("accessAttempt", [expect.objectContaining({ source: "203.0.113.7" })]);
   });
 
+  // AD-16: one caller's source, as better-auth keys its own limits.
+  it.each([
+    ["an IPv6 address by its /64", "2001:DB8:0001:0002:a::1", "2001:db8:1:2::/64"],
+    ["another address in that /64 as the same source", "2001:db8:1:2:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"],
+    ["a full form as its compressed one", "2001:0db8:0001:0002:0000:0000:0000:0001", "2001:db8:1:2::/64"],
+    ["the next /64 as another source", "2001:db8:1:3::1", "2001:db8:1:3::/64"],
+    ["a /64 the compression reaches into", "2001:db8::1", "2001:db8:0:0::/64"],
+    ["an IPv4 mapped address, dotted, as its IPv4", "::ffff:203.0.113.7", "203.0.113.7"],
+    ["an IPv4 mapped address, in hex, as its IPv4", "::FFFF:cb00:7107", "203.0.113.7"],
+    ["an IPv4 mapped address, in full, as its IPv4", "0:0:0:0:0:ffff:cb00:7107", "203.0.113.7"],
+    ["an IPv4 mapped address with a zone index as its IPv4", "::ffff:203.0.113.7%eth0", "203.0.113.7"],
+  ])("counts %s in production", async (_, address, source) => {
+    vi.stubEnv("APP_ENV", "production");
+    await signIn({ "cf-connecting-ip": address });
+    expect(runWrite).toHaveBeenCalledWith({ ...owner, ref: source }, expect.anything(), expect.anything());
+    expect(write.create).toHaveBeenCalledWith("accessAttempt", [expect.objectContaining({ source })]);
+  });
+
   it.each([
     ["no headers", undefined],
     ["no header", {}],

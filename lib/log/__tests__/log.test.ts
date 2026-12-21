@@ -44,6 +44,15 @@ describe("log", () => {
     expect(written()).toEqual([line({ ids: [id, other] })]);
   });
 
+  it.each<[LogEvent, LogFields]>([
+    ["access_refused", { code: "wrong_audience" }],
+    ["access_keys_failed", { code: "ECONNREFUSED" }],
+    ["config_invalid", { code: "access_team_domain" }],
+  ])("writes AD-19's and AD-30's %s with its code", (event, fields) => {
+    log(event, fields);
+    expect(written()).toEqual([`${JSON.stringify({ event, ...fields })}\n`]);
+  });
+
   it("writes an event outside its list as invalid, so a cast cannot pass", () => {
     log("signed_in" as LogEvent);
     expect(written()).toEqual(['{"event":"invalid"}\n']);

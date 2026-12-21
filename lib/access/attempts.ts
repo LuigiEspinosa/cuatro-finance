@@ -78,15 +78,39 @@ const recordResult: Command<typeof resultInput> = {
   },
 };
 
+// AD-16: one caller's source, as better-auth keys its own limits: an IPv4 address as it is, an IPv4
+// mapped IPv6 one as its IPv4, and any other IPv6 one by its /64, its first four groups in lowercase hex
+// without leading zeros. The IPv6 address is read as its eight groups, a dotted IPv4 tail as two, with
+// any zone index (which isIP admits) dropped.
+function callerOf(address: string): string {
+  if (isIP(address) === 4) return address;
+  const [head = "", tail = ""] = address.replace(/%.*$/, "").split("::");
+  const read = (text: string): number[] =>
+    text === ""
+      ? []
+      : text.split(":").flatMap((group) => {
+          if (!group.includes(".")) return [parseInt(group, 16)];
+          const [a = 0, b = 0, c = 0, d = 0] = group.split(".").map(Number);
+          return [a * 256 + b, c * 256 + d];
+        });
+  const left = read(head);
+  const right = read(tail);
+  const groups = [...left, ...Array<number>(8 - left.length - right.length).fill(0), ...right];
+  if (groups.slice(0, 5).every((group) => group === 0) && groups[5] === 0xffff) {
+    return groups.slice(6).flatMap((group) => [group >> 8, group & 0xff]).join(".");
+  }
+  return `${groups.slice(0, 4).map((group) => group.toString(16)).join(":")}::/64`;
+}
+
 // AD-16, AD-19: where an attempt comes from. In production, Cloudflare's connecting address, trusted
 // because cloudflared is the app's one way in, and never a forwarding header; elsewhere one fixed local
-// source. lib/access reads APP_ENV until Story 2.13's config module.
+// source. This read of APP_ENV moves onto appConfig() in Story 2.13.
 function sourceOf(headers: Headers | undefined): string {
   switch (process.env.APP_ENV) {
     case "production": {
       const address = headers?.get("cf-connecting-ip") ?? "";
       if (isIP(address) === 0) throw new APIError("BAD_REQUEST", { code: "invalid_input", message: errorStrings.invalid_input });
-      return address;
+      return callerOf(address);
     }
     case "development":
     case "ci":

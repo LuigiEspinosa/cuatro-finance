@@ -1,24 +1,13 @@
-// First, as Next's own server does: the real AsyncLocalStorage for Next's stores. Without it the
-// error inspection the matcher helper installs throws on every error it formats. This import and
-// the matcher helper's next/experimental/testing/server are Next internals a Next upgrade may move.
-import "next/dist/server/node-environment-baseline";
-import { NextRequest } from "next/server";
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/access/auth";
-import { returnToHeader, sessionCookie } from "@/lib/access/session";
+import { sessionCookie } from "@/lib/access/session";
 import { log } from "@/lib/log";
-import { config, middleware } from "@/middleware";
 import nextConfig from "@/next.config";
 
 // No database: like CI's coverage job, a unit test runs without the generated Prisma client.
 vi.mock("@/lib/db", () => ({ db: {} }));
 // The logger's own tests read the line it writes; here its event and fields.
 vi.mock("@/lib/log", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/log")>()), log: vi.fn() }));
-
-// A fictional signed value, with characters a cookie carries encoded.
-const signed = "sesion-de-prueba.firma+de/prueba=";
-const visit = (address: string, headers: Record<string, string> = {}) => middleware(new NextRequest(`http://localhost${address}`, { headers }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -100,72 +89,8 @@ describe("better-auth's logger and errors (NFR-7, AD-31)", () => {
   });
 });
 
-describe("the middleware", () => {
-  it("forwards the address the request was for, over any sent with it", () => {
-    const response = visit("/accounts/cuenta-1?desde=2026-03-01", { [returnToHeader]: "//example.test" });
-    expect(response.headers.get(`x-middleware-request-${returnToHeader}`)).toBe("/accounts/cuenta-1?desde=2026-03-01");
-  });
-
-  it("re-issues a present session cookie for the 30-minute window with better-auth's attributes", () => {
-    const response = visit("/dashboard", { cookie: `${sessionCookie.name}=${encodeURIComponent(signed)}` });
-    expect(response.cookies.get(sessionCookie.name)).toMatchObject({
-      value: signed,
-      maxAge: 1800,
-      path: sessionCookie.attributes.path,
-      httpOnly: sessionCookie.attributes.httpOnly,
-      secure: sessionCookie.attributes.secure,
-      sameSite: sessionCookie.attributes.sameSite.toLowerCase(),
-    });
-    // The value travels encoded as better-auth encodes it.
-    expect(response.headers.get("set-cookie")).toContain(`${sessionCookie.name}=${encodeURIComponent(signed)};`);
-  });
-
-  it("sets no cookie when the request carries no session cookie", () => {
-    expect(visit("/dashboard").headers.get("set-cookie")).toBeNull();
-  });
-
-  it("marks every response no-store and never redirects", () => {
-    const response = visit("/api/accounts");
-    expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(response.status).toBe(200);
-    expect(response.headers.get("location")).toBeNull();
-  });
-
-  // Each exclusion is whole path segments, so a near miss still runs it.
-  it.each([
-    "/",
-    "/dashboard",
-    "/accounts/cuenta-1?desde=2026-03-01",
-    "/api/accounts",
-    "/api/accounts/cuenta-1/transactions",
-    "/login-history",
-    "/setup-mfa-help",
-    "/verify-mfa2",
-    "/api/authors",
-    "/api/auth-tokens",
-    "/_next/staticky",
-    "/_next/images",
-    "/favicon.ico.png",
-  ])("runs on %s", (url) => {
-    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(true);
-  });
-
-  it.each([
-    "/login",
-    "/setup-mfa",
-    "/verify-mfa?returnTo=%2Fdashboard",
-    "/api/auth",
-    "/api/auth/get-session",
-    "/_next/static/chunks/main.js",
-    "/_next/image?url=%2Flogo.png&w=64&q=75",
-    "/favicon.ico",
-  ])("skips %s", (url) => {
-    expect(unstable_doesMiddlewareMatch({ config, url })).toBe(false);
-  });
-});
-
 describe("next.config.ts", () => {
-  it("marks better-auth's own responses no-store, where the middleware never runs, and sets nothing else", async () => {
+  it("marks better-auth's own responses no-store, which the middleware leaves to it, and sets nothing else", async () => {
     expect(Object.keys(nextConfig)).toEqual(["headers"]);
     expect(await nextConfig.headers?.()).toEqual([{ source: "/api/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] }]);
   });

@@ -3,7 +3,7 @@
 // input, query string, credential, token, account number or message reaches it.
 
 // AD-31, NFR-7: every event the app logs, by its fixed name. A new event is a new entry here.
-const events = ["request_failed", "auth_request_failed", "auth_error"] as const;
+const events = ["request_failed", "auth_request_failed", "auth_error", "access_refused", "access_keys_failed", "config_invalid"] as const;
 export type LogEvent = (typeof events)[number];
 export type LogFields = { ids?: readonly string[]; count?: number; ms?: number; code?: string };
 
