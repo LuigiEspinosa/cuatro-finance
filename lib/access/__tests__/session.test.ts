@@ -7,11 +7,14 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/access/auth";
 import { returnToHeader, sessionCookie } from "@/lib/access/session";
+import { log } from "@/lib/log";
 import { config, middleware } from "@/middleware";
 import nextConfig from "@/next.config";
 
 // No database: like CI's coverage job, a unit test runs without the generated Prisma client.
 vi.mock("@/lib/db", () => ({ db: {} }));
+// The logger's own tests read the line it writes; here its event and fields.
+vi.mock("@/lib/log", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/log")>()), log: vi.fn() }));
 
 // A fictional signed value, with characters a cookie carries encoded.
 const signed = "sesion-de-prueba.firma+de/prueba=";
@@ -65,6 +68,35 @@ describe("the session window", () => {
     // better-auth took the https base URL from the fallback, yet both sides read the one flag.
     expect(context.options.baseURL).toBe("https://finanzas.example.test");
     expect(named).toEqual(context.authCookies.sessionToken);
+  });
+});
+
+describe("better-auth's logger and errors (NFR-7, AD-31)", () => {
+  it("writes each of its error lines as one auth_error line with its error's code alone, and nothing below error", async () => {
+    const { logger } = await auth.$context;
+    vi.mocked(log).mockClear();
+    // As a Prisma model query rejects: its SQLSTATE under meta, Postgres's message on the error.
+    const message = "fila de prueba";
+    const error = Object.assign(new Error(message), { code: "P2039", meta: { driverAdapterError: { cause: { originalCode: "P0001", originalMessage: message } } } });
+    logger.warn("Invalid password");
+    logger.info("fila de prueba");
+    logger.error("Failed to delete session from database", error);
+    logger.error("Invalid origin: https://example.test");
+    expect(vi.mocked(log).mock.calls).toEqual([
+      ["auth_error", { code: "P0001" }],
+      ["auth_error", { code: undefined }],
+    ]);
+  });
+
+  it("writes an error passed as the message itself, as list-sessions passes one, as one auth_error line with its code", async () => {
+    const { logger } = await auth.$context;
+    vi.mocked(log).mockClear();
+    logger.error(Object.assign(new Error("fila de prueba"), { code: "ECONNRESET" }) as unknown as string);
+    expect(log).toHaveBeenCalledExactlyOnceWith("auth_error", { code: "ECONNRESET" });
+  });
+
+  it("throws every error but an APIError out of its handler, for the route's one catch", () => {
+    expect(auth.options.onAPIError).toEqual({ throw: true });
   });
 });
 

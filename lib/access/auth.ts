@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { twoFactor } from "better-auth/plugins";
 import { db } from "@/lib/db";
+import { errorCode, log } from "@/lib/log";
 import { after, before } from "./attempts";
 import { advanced, session } from "./session";
 
@@ -48,4 +49,12 @@ export const auth = betterAuth({
       },
     },
   },
+  // NFR-7, AD-31: each of better-auth's error lines is one event with its error's code, never its
+  // message or arguments, and its warnings fall below the level (a failed sign-in is already a
+  // security event, FR-64).
+  // The error comes among its arguments, or as the message itself (list-sessions passes it so).
+  logger: { level: "error", log: (_level, message, ...args) => log("auth_error", { code: errorCode([message, ...args].find((arg) => arg instanceof Error)) }) },
+  // An APIError still answers as its own response; any other error leaves auth.handler before
+  // better-auth or better-call logs it, for the route's one catch.
+  onAPIError: { throw: true },
 });

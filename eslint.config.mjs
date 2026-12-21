@@ -280,6 +280,15 @@ const rawWrite = {
   message: "A write goes through runWrite's handle, never raw SQL (AD-3).",
 };
 const rawSql = "Raw SQL runs only through the parameterized template form of $queryRaw or $executeRaw (AD-1).";
+// Every file's no-restricted-properties entries, repeated by each block that sets its own list.
+const rawSqlProperties = [
+  { property: "$queryRawUnsafe", message: rawSql },
+  { property: "$executeRawUnsafe", message: rawSql },
+  { object: "Prisma", property: "raw", message: rawSql },
+];
+// NFR-7, AD-31: the trees that write only through lib/log, test files included.
+const loggedTrees = ["app/**", "components/**", "lib/**", "worker/**", "middleware.ts", "proxy.ts", "instrumentation.ts"];
+const streamWrite = "Only lib/log writes to stdout or stderr (AD-31, NFR-7).";
 // The forms that make raw text into SQL: sql() or Prisma.sql() called rather than used as a tag,
 // new Prisma.Sql(), and Prisma.join given a separator.
 const rawForm = {
@@ -597,12 +606,23 @@ const eslintConfig = defineConfig([
   ...treeBlocks,
   {
     name: "raw SQL (AD-1)",
+    rules: { "no-restricted-properties": ["error", ...rawSqlProperties] },
+  },
+  {
+    name: "no console in the logged trees (AD-31, NFR-7)",
+    files: loggedTrees,
+    rules: { "no-console": "error" },
+  },
+  {
+    name: "stdout and stderr only in lib/log, and raw SQL (AD-31, NFR-7, AD-1)",
+    files: loggedTrees,
+    ignores: ["lib/log/**"],
     rules: {
       "no-restricted-properties": [
         "error",
-        { property: "$queryRawUnsafe", message: rawSql },
-        { property: "$executeRawUnsafe", message: rawSql },
-        { object: "Prisma", property: "raw", message: rawSql },
+        ...rawSqlProperties,
+        { object: "process", property: "stdout", message: streamWrite },
+        { object: "process", property: "stderr", message: streamWrite },
       ],
     },
   },

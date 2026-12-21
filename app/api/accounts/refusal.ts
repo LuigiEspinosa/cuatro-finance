@@ -2,6 +2,7 @@ import { jsonResponse } from "@/lib/api-auth";
 import { Refusal, type ErrorCode } from "@/lib/core/errors";
 import { errorStrings, notJsonReason } from "@/lib/core/strings";
 import type { WriteResult } from "@/lib/db";
+import { errorCode, log } from "@/lib/log";
 
 // AD-6: each code's status in the old JSON API.
 const statuses: Record<ErrorCode, number> = {
@@ -33,9 +34,11 @@ export async function jsonBody(request: Request): Promise<unknown> {
 }
 
 // A handler's catch: a thrown Response (the guard's 401, a body's 400) as it is, a refused read as
-// its code, and anything else thrown on.
+// its code, and anything else logged by its code alone and answered as a 500 with no body (NFR-7,
+// AD-31), so Next.js never receives it.
 export function answer(error: unknown): Response {
   if (error instanceof Response) return error;
   if (error instanceof Refusal) return errorResponse(error.code);
-  throw error;
+  log("request_failed", { code: errorCode(error) });
+  return new Response(null, { status: 500 });
 }

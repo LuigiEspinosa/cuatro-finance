@@ -264,3 +264,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-10-attempt-limits-counted.md`
   summary: Story 4.5 queues the always-on alert for repeated failed attempts from each attempt refused past a limit, in the refusal's own transaction beside its call and kept rows (FR-64, AD-3).
   evidence: Story 2.10 keeps a refused attempt and its LIMITED event with the call in `runWrite`'s refusal transaction, and AD-3 runs post-write effects inside an applied write's transaction, so the alert needs its own place there.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-11-the-logger-and-the-privacy-canary.md`
+  summary: Epic 3's entry points (pages, layouts, server actions) answer an unexpected error themselves and log it through `lib/log` by its event and code (NFR-7, AD-31).
+  evidence: Story 2.11 left the old screens as they are (owner ruling, 2026-12-21).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-11-the-logger-and-the-privacy-canary.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-11-the-logger-and-the-privacy-canary.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-11-the-logger-and-the-privacy-canary.md`
+  summary: security finding, tracked privately
+  evidence: details in the local assessment; unverified, medium if true

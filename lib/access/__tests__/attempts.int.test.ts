@@ -9,6 +9,7 @@ import { db, installEffects } from "@/lib/db";
 // 5737's documentation ranges, and her rows go after the run. Only Date is faked, from a fictional
 // morning; each block starts hours after the one before, past every window.
 type Auth = (typeof import("@/lib/access/auth"))["auth"];
+type Post = (typeof import("@/app/api/auth/[...all]/route"))["POST"];
 
 const email = "valeria.intentos.2-10@example.test";
 const password = randomBytes(18).toString("base64url");
@@ -18,15 +19,15 @@ const at = (minutes: number) => vi.setSystemTime(start + minutes * 60_000);
 const message = "Demasiados intentos. Intenta de nuevo en 15 minutos.";
 
 let auth: Auth;
+let POST: Post;
 let context: Awaited<Auth["$context"]>;
 let userId = "";
 let backupCodes: string[] = [];
 
 // A POST to better-auth's handler, as the sign-in screens send it.
-const post = (path: string, body: object, headers: Record<string, string> = {}) =>
-  auth.handler(
-    new Request(`http://localhost/api/auth${path}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) }),
-  );
+const request = (path: string, body: object, headers: Record<string, string> = {}) =>
+  new Request(`http://localhost/api/auth${path}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+const post = (path: string, body: object, headers: Record<string, string> = {}) => auth.handler(request(path, body, headers));
 const signIn = (secret: string, headers?: Record<string, string>) => post("/sign-in/email", { email, password: secret }, headers);
 // The cookies a browser keeps from a response.
 const cookiesOf = (response: Response) =>
@@ -62,6 +63,7 @@ beforeAll(async () => {
   // better-auth reads its secret once, when lib/access loads: one made for this run.
   vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(32).toString("base64url"));
   ({ auth } = await import("@/lib/access/auth"));
+  ({ POST } = await import("@/app/api/auth/[...all]/route"));
   context = await auth.$context;
   installEffects([]);
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -343,10 +345,15 @@ describe("an owner's attempts", { timeout: 60_000 }, () => {
     expect(attempts).toMatchObject([{ source: "local" }]);
   });
 
-  it.each([undefined, "staging"])("fails closed under APP_ENV %s, writing nothing", async (environment) => {
+  // The hook's error leaves better-auth's handler (NFR-7, AD-31), so the route answers it.
+  it.each([undefined, "staging"])("fails closed under APP_ENV %s, answering 500 with no body and writing nothing", async (environment) => {
     vi.stubEnv("APP_ENV", environment);
     at(510);
-    const { attempts, calls } = await added(async () => expect((await signIn(password)).status).toBe(500));
+    const { attempts, calls } = await added(async () => {
+      const response = await POST(request("/sign-in/email", { email, password }));
+      expect(response.status).toBe(500);
+      expect(response.body).toBeNull();
+    });
     expect([attempts, calls]).toEqual([[], []]);
   });
 });

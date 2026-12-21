@@ -61,11 +61,12 @@ const routeFirst =
   "A route handler starts with a try, with no finally, whose first statement is await guardRoute(request) from @/lib/access/guard and whose catch first returns a caught Response (AD-4).";
 const literal = "An entry point exports each page, layout, action and route method as a function literal, so its guard can be checked (AD-4).";
 const serverDirective = 'A "use server" directive stands only first in an app/**/actions file or first in a function it exports, where the guard is checked (AD-4).';
+const streamWrite = "Only lib/log writes to stdout or stderr (AD-31, NFR-7).";
 const known = [
   add, subtract, multiply, other, coerce, toNumber, dynamic, raw, rawWrite, textFilter, ownerScope, startup, prisma, driver, climbing, sameFolder, entryCore, entryMoney, componentCore,
   componentFormat, repository, connectionTools, screens, tools, jobs, seed, modules, core, db, components,
   service("config"), service("log"), service("crypto"), date, prefetch, linkName, linkSpread, prefetchCall, prefetchOut, nextForm, useCache,
-  nextCache, wholeCache, guardFirst, routeFirst, literal, serverDirective,
+  nextCache, wholeCache, guardFirst, routeFirst, literal, serverDirective, streamWrite,
 ];
 
 const syntax = (message: string) => `no-restricted-syntax ${message}`;
@@ -542,6 +543,42 @@ const outside: Case[] = [
   ]),
 ];
 
+// NFR-7, AD-31: no console call in the four trees and the root entry files, test files included, and
+// stdout and stderr written there only in lib/log; files outside them keep both.
+const consoleCalls = "export const report = (line: string) => {\n  console.log(line);\n  console.error(line);\n};";
+const streamWrites = "export const report = (line: string) => [process.stdout.write(line), process.stderr.write(line)];";
+const consoleCall = "no-console Unexpected console statement.";
+const logging: Case[] = [
+  ...[
+    "app/(app)/ledger/page.tsx",
+    "app/(app)/dashboard/page.tsx",
+    "app/(auth)/__tests__/return-address.test.ts",
+    "app/api/accounts/refusal.ts",
+    "components/ledger/AmountCell.tsx",
+    "components/ui/button.tsx",
+    "lib/ledger/commands.ts",
+    "lib/ledger/__tests__/commands.test.ts",
+    "lib/core/text.ts",
+    "lib/db.ts",
+    "lib/db/ledger.ts",
+    "lib/access/auth.ts",
+    "lib/utils.ts",
+    "lib/log/index.ts",
+    "lib/log/__tests__/log.test.ts",
+    "worker/jobs/rates.ts",
+    "middleware.ts",
+    "proxy.ts",
+    "instrumentation.ts",
+  ].flatMap((path) => [
+    { name: "console calls", path, code: consoleCalls, expected: Array(2).fill(consoleCall) },
+    { name: "stdout and stderr writes", path, code: streamWrites, expected: path.startsWith("lib/log/") ? [] : Array(2).fill(`no-restricted-properties ${streamWrite}`) },
+  ]),
+  ...["__tests__/privacy-canary.int.test.ts", "prisma/seed/admin.ts"].flatMap((path) => [
+    { name: "console calls", path, code: consoleCalls, expected: [] },
+    { name: "stdout and stderr writes", path, code: streamWrites, expected: [] },
+  ]),
+];
+
 // AD-4's one guard, checked with the layer rules: fictional entry points, then the exempt ones.
 const fromGuard = 'import { guard, guardRoute } from "@/lib/access/guard";\n';
 const unguarded = "export default async function Entry() {\n  return null;\n}";
@@ -928,6 +965,10 @@ describe("lint rules", { timeout: 60_000 }, () => {
 
   it.each(guards)("one guard first, $path: $name", async ({ path, code, expected }) => {
     expect(await reports(path, code, [...rules, "access/guard-first"])).toEqual([...expected].sort());
+  });
+
+  it.each(logging)("one logger, $path: $name", async ({ path, code, expected }) => {
+    expect(await reports(path, code, [...rules, "no-console"])).toEqual([...expected].sort());
   });
 
   it("refuses a read of a table without owner_id that loads any owned relation the schema declares (FR-4, AD-2)", async () => {

@@ -10,6 +10,8 @@ const thresholds = {
   // The feature modules of AD-1, counted together.
   "lib/{access,connection,accounts,ledger,import,categorization,review,undo,planning,compute,alerts,rates,settings,ops}/**":
     { lines: 80 },
+  // NFR-7, AD-31: the one logger, every line and branch.
+  "lib/log/**": { lines: 100, branches: 100 },
 };
 
 export default defineConfig({
@@ -40,8 +42,6 @@ export default defineConfig({
       exclude: [
         // AD-5: the old JSON API retires with the old screens in Epic 3; remove this line then.
         "app/api/accounts/**",
-        // better-auth's handler, mounted in one line with no logic of ours; count it once it holds any.
-        "app/api/auth/**",
       ],
       thresholds,
     },
