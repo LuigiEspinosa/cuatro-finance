@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 02:45
-last_updated: 12-20-2026 22:46
+last_updated: 12-21-2026 09:55
 project: cuatro-finance
 project_key: NOKEY
 tracking_system: file-system
@@ -51,7 +51,7 @@ development_status:
   2-7-one-guard-at-every-entry-point: done
   2-8-one-write-path-with-its-audit: done
   2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-an: done
-  2-10-attempt-limits-counted: review
+  2-10-attempt-limits-counted: done
   2-11-the-logger-and-the-privacy-canary: backlog
   2-12-the-access-check-and-the-security-headers: backlog
   2-13-one-config-module-and-its-secrets: backlog
