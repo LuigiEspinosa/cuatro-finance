@@ -1,6 +1,7 @@
 import { createHmac, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "@/lib/config";
+import { stubProduction } from "@/lib/config/__tests__/env";
 
 // The Access check (AD-19) over fictional keys and assertions made for the run, every key fetch
 // stubbed, and module state fresh for each test. The logger's own tests read the line it writes; here
@@ -12,7 +13,13 @@ const fetched = vi.fn<typeof fetch>();
 const team = "equipo-prueba.cloudflareaccess.com";
 const certs = `https://${team}/cdn-cgi/access/certs`;
 const audience = randomBytes(32).toString("hex");
-const production: AppConfig = { env: "production", access: { teamDomain: team, audience } };
+const production: AppConfig = {
+  env: "production",
+  access: { teamDomain: team, audience },
+  release: 1,
+  publicAddress: "https://finanzas.example.test",
+  authSecrets: [{ version: 1, value: randomBytes(32).toString("base64url") }],
+};
 
 // The team's current key, and a next one for a rotation and for a signature by an unpublished key.
 const current = generateKeyPairSync("rsa", { modulusLength: 2048 });
@@ -304,7 +311,7 @@ describe("the Bypass set (AD-19)", () => {
 describe("outside production (AD-19)", () => {
   it.each(["development", "ci", "drill"] as const)("nothing is checked or fetched under %s", async (env) => {
     for (const token of [undefined, "no-es-una-asercion", assertion({ key: next.privateKey })]) {
-      expect(await check(token, "/dashboard", { env })).toBeNull();
+      expect(await check(token, "/dashboard", { env, release: 1, publicAddress: "http://localhost:3000", authSecrets: production.authSecrets })).toBeNull();
     }
     expect(log).not.toHaveBeenCalled();
     expect(fetched).not.toHaveBeenCalled();
@@ -354,9 +361,7 @@ describe("configured (AD-30)", () => {
   });
 
   it("is false for production without valid Access settings, one config_invalid line per variable", () => {
-    vi.stubEnv("APP_ENV", "production");
-    vi.stubEnv("ACCESS_TEAM_DOMAIN", "No es un dominio");
-    vi.stubEnv("ACCESS_AUD", undefined);
+    stubProduction({ ACCESS_TEAM_DOMAIN: "No es un dominio", ACCESS_AUD: undefined });
     expect(ingress.configured()).toBe(false);
     expect(log.mock.calls).toEqual([
       ["config_invalid", { code: "access_team_domain" }],

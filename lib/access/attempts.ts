@@ -2,6 +2,7 @@ import { isIP } from "node:net";
 import { APIError, createAuthMiddleware, isAPIError } from "better-auth/api";
 import { z } from "zod";
 import type { AttemptKind } from "@/generated/prisma/client";
+import { appConfig } from "@/lib/config";
 import { Refusal } from "@/lib/core/errors";
 import { attemptsRefused, errorStrings } from "@/lib/core/strings";
 import { db, runWrite, type Actor, type Command, type Write } from "@/lib/db";
@@ -104,9 +105,9 @@ function callerOf(address: string): string {
 
 // AD-16, AD-19: where an attempt comes from. In production, Cloudflare's connecting address, trusted
 // because cloudflared is the app's one way in, and never a forwarding header; elsewhere one fixed local
-// source. This read of APP_ENV moves onto appConfig() in Story 2.13.
+// source.
 function sourceOf(headers: Headers | undefined): string {
-  switch (process.env.APP_ENV) {
+  switch (appConfig().env) {
     case "production": {
       const address = headers?.get("cf-connecting-ip") ?? "";
       if (isIP(address) === 0) throw new APIError("BAD_REQUEST", { code: "invalid_input", message: errorStrings.invalid_input });
@@ -116,8 +117,6 @@ function sourceOf(headers: Headers | undefined): string {
     case "ci":
     case "drill":
       return "local";
-    default:
-      throw new Error("APP_ENV names no environment lib/access counts attempts in, so the attempt is refused.");
   }
 }
 

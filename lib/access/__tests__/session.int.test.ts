@@ -65,8 +65,6 @@ const refused = async (cookie: string) => {
 };
 
 beforeAll(async () => {
-  // better-auth reads its secret once, when lib/access loads: one made for this run.
-  vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(32).toString("base64url"));
   ({ auth } = await import("@/lib/access/auth"));
   ({ guardRoute } = await import("@/lib/access/guard"));
   context = await auth.$context;

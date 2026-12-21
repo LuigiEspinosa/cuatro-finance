@@ -1,0 +1,8 @@
+# Credentials
+
+AD-30: each credential the deployment holds, the service it reaches, whether it expires, and its rotation steps. Each is at least 32 random characters, lives in its service's env file on the host (owned by root, outside any checkout, mounted read only into that service alone), and is never committed or written into a backup. A story that adds a credential adds its row.
+
+| Credential | Service | Expires | Rotation steps |
+|---|---|---|---|
+| The auth secret list, `BETTER_AUTH_SECRETS` | app (and the worker, from Story 4.1) | never | 1. Mint a secret with `openssl rand -base64 32`. 2. Put it first in the list as the next version, keeping every older entry, and store the new list in the restore set. 3. Restart the app: every open session ends, and every trusted device passes TOTP again. 4. Sign in, and on Story 4.10's Seguridad screen move TOTP to a new authenticator and regenerate the backup codes (FR-63), which writes both under the new version. 5. With psql on the host, run `select count(*) from auth_two_factor where secret like '$ba$<old>$%' or "backupCodes" like '$ba$<old>$%';` and expect 0; while it is not, repeat step 4. 6. Thirty days after step 4, when no backup under retention holds a value made under the old version (AD-29), remove the old entry from the list and from the restore set; until then, keep that date beside the list in the restore set. |
+| The app's database login, in `DATABASE_URL` | app | never | 1. Mint a password with `openssl rand -hex 32`. 2. Put it in `DATABASE_URL` in the app's env file. 3. Set it as the app's database login's password with psql's `\password <login>` on the host, which prompts for it. 4. Restart the app. |

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { admin, removeOwners } from "@/lib/db/__tests__/roles";
+import { stubProduction } from "@/lib/config/__tests__/env";
 import { db, installEffects } from "@/lib/db";
 
 // FR-64, A-13, AD-3, AD-16: attempt limits against a real database, through better-auth's own
@@ -60,8 +61,6 @@ const refused = async (response: Response) => {
 };
 
 beforeAll(async () => {
-  // better-auth reads its secret once, when lib/access loads: one made for this run.
-  vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(32).toString("base64url"));
   ({ auth } = await import("@/lib/access/auth"));
   ({ POST } = await import("@/app/api/auth/[...all]/route"));
   context = await auth.$context;
@@ -70,7 +69,7 @@ beforeAll(async () => {
 });
 
 afterEach(() => {
-  vi.stubEnv("APP_ENV", "ci");
+  vi.unstubAllEnvs();
 });
 
 afterAll(async () => {
@@ -95,7 +94,7 @@ describe("while no owner row exists", () => {
   });
 
   it("still refuses a production attempt without its connecting address with 400", async () => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     at(-48 * 60);
     const { attempts, calls } = await added(async () => {
       const response = await signIn(wrong, { "x-forwarded-for": "198.51.100.23" });
@@ -263,7 +262,7 @@ describe("an owner's attempts", { timeout: 60_000 }, () => {
   });
 
   it("refuses every attempt once the account has 20 failures within an hour from any sources, until 15 minutes after the 20th", async () => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     const sources = ["192.0.2.11", "192.0.2.12", "198.51.100.13", "198.51.100.14", "203.0.113.15"];
     // Minutes 240 to 297: one failure every 3 minutes, each source's four of them 15 minutes apart.
     for (let failure = 0; failure < 20; failure++) {
@@ -303,7 +302,7 @@ describe("an owner's attempts", { timeout: 60_000 }, () => {
   });
 
   it("takes Cloudflare's connecting address as the source in production, and no forwarding header", async () => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     at(480);
     const { attempts, calls } = await added(async () => {
       expect((await signIn(wrong, { "cf-connecting-ip": "192.0.2.21", "x-forwarded-for": "198.51.100.22" })).status).toBe(401);
@@ -313,7 +312,7 @@ describe("an owner's attempts", { timeout: 60_000 }, () => {
   });
 
   it("gives better-auth's own address read the same header: a session from production keeps the connecting address", async () => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     at(485);
     const addresses = { "cf-connecting-ip": "203.0.113.25", "x-forwarded-for": "198.51.100.26" };
     const pending = await signIn(password, addresses);
@@ -328,7 +327,7 @@ describe("an owner's attempts", { timeout: 60_000 }, () => {
     ["no connecting address", { "x-forwarded-for": "198.51.100.22" }],
     ["text for one", { "cf-connecting-ip": "no-es-una-direccion" }],
   ])("refuses a production attempt with %s as invalid_input, writing nothing", async (_, headers) => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     at(490);
     const { attempts, calls } = await added(async () => {
       const response = await signIn(password, headers);
@@ -339,7 +338,8 @@ describe("an owner's attempts", { timeout: 60_000 }, () => {
   });
 
   it.each(["development", "drill"])("counts one fixed local source under %s", async (environment) => {
-    vi.stubEnv("APP_ENV", environment);
+    // A complete fictional config, since drill holds production's database password rule.
+    stubProduction({ APP_ENV: environment });
     at(500);
     const { attempts } = await added(async () => expect((await signIn(wrong, { "cf-connecting-ip": "192.0.2.31" })).status).toBe(401));
     expect(attempts).toMatchObject([{ source: "local" }]);

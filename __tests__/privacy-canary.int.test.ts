@@ -93,8 +93,6 @@ beforeAll(async () => {
       captured.push(formatWithOptions({ depth: Infinity }, ...args));
     });
   }
-  // better-auth reads its secret and base URL once, when lib/access loads: made for this run.
-  vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(32).toString("base64url"));
   vi.stubEnv("BETTER_AUTH_URL", origin);
   app = await load();
   app.installEffects();

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/access/auth";
 import { sessionCookie } from "@/lib/access/session";
@@ -47,16 +48,47 @@ describe("the session window", () => {
     expect(sessionCookie).toEqual((await auth.$context).authCookies.sessionToken);
     expect(sessionCookie.attributes.maxAge).toBe(1800);
   });
+});
 
-  it("names the session cookie as better-auth does when only a fallback variable sets the base URL", async () => {
-    vi.stubEnv("BETTER_AUTH_URL", undefined);
-    vi.stubEnv("NEXT_PUBLIC_BETTER_AUTH_URL", "https://finanzas.example.test");
+// AD-30: better-auth is made from the config at its first use, each case from a fresh module.
+describe("better-auth's config (AD-30, FR-16)", () => {
+  const secret = () => randomBytes(32).toString("base64url");
+  const fresh = async () => {
     vi.resetModules();
-    const context = await (await import("@/lib/access/auth")).auth.$context;
-    const { sessionCookie: named } = await import("@/lib/access/session");
-    // better-auth took the https base URL from the fallback, yet both sides read the one flag.
+    return { ...(await import("@/lib/access/auth")), ...(await import("@/lib/config")) };
+  };
+
+  it("is made at its first use: importing it reads no config, and a first use without one throws ConfigError", async () => {
+    vi.stubEnv("APP_ENV", undefined);
+    const { auth: unmade, ConfigError } = await fresh();
+    expect(() => unmade.api).toThrow(ConfigError);
+    // A refused first use keeps nothing: the next one, with a config, makes it.
+    vi.stubEnv("APP_ENV", "ci");
+    await expect(unmade.$context).resolves.toMatchObject({ options: { baseURL: "http://localhost:3000" } });
+  });
+
+  it("takes the public address as its base URL and that origin as its one trusted origin", async () => {
+    vi.stubEnv("BETTER_AUTH_URL", "https://finanzas.example.test");
+    const context = await (await fresh()).auth.$context;
     expect(context.options.baseURL).toBe("https://finanzas.example.test");
-    expect(named).toEqual(context.authCookies.sessionToken);
+    expect(context.trustedOrigins).toEqual(["https://finanzas.example.test"]);
+    // An https address outside production: the middleware still names the cookie as better-auth does.
+    expect((await import("@/lib/access/session")).sessionCookie).toEqual(context.authCookies.sessionToken);
+  });
+
+  it("signs and encrypts with the first entry of the secret list, and keeps every entry by its version", async () => {
+    const [newest, middle, oldest] = [secret(), secret(), secret()];
+    vi.stubEnv("BETTER_AUTH_SECRETS", `3:${newest},2:${middle},1:${oldest}`);
+    const context = await (await fresh()).auth.$context;
+    expect(context.secret).toBe(newest);
+    expect(context.secretConfig).toMatchObject({
+      currentVersion: 3,
+      keys: new Map([
+        [3, newest],
+        [2, middle],
+        [1, oldest],
+      ]),
+    });
   });
 });
 

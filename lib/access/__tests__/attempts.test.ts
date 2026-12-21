@@ -2,6 +2,8 @@ import { APIError } from "better-auth/api";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import { after, before } from "@/lib/access/attempts";
+import { ConfigError } from "@/lib/config";
+import { stubProduction } from "@/lib/config/__tests__/env";
 import { Refusal } from "@/lib/core/errors";
 import { attemptsRefused, errorStrings } from "@/lib/core/strings";
 import { db, runWrite, type Actor, type Command } from "@/lib/db";
@@ -107,13 +109,14 @@ describe("the attempt before its credential check", () => {
 
 describe("the source (AD-16, AD-19)", () => {
   it.each(["development", "ci", "drill"])("is one fixed local source under %s", async (environment) => {
-    vi.stubEnv("APP_ENV", environment);
+    // A complete fictional config, since drill holds production's database password rule.
+    stubProduction({ APP_ENV: environment });
     await signIn({ "cf-connecting-ip": "192.0.2.10" });
     expect(runWrite).toHaveBeenCalledWith(owner, expect.anything(), expect.anything());
   });
 
   it("is Cloudflare's connecting address in production, and never a forwarding header", async () => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     await signIn({ "cf-connecting-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.9", "x-real-ip": "198.51.100.10" });
     expect(runWrite).toHaveBeenCalledWith({ ...owner, ref: "203.0.113.7" }, expect.anything(), expect.anything());
     expect(write.create).toHaveBeenCalledWith("accessAttempt", [expect.objectContaining({ source: "203.0.113.7" })]);
@@ -131,7 +134,7 @@ describe("the source (AD-16, AD-19)", () => {
     ["an IPv4 mapped address, in full, as its IPv4", "0:0:0:0:0:ffff:cb00:7107", "203.0.113.7"],
     ["an IPv4 mapped address with a zone index as its IPv4", "::ffff:203.0.113.7%eth0", "203.0.113.7"],
   ])("counts %s in production", async (_, address, source) => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     await signIn({ "cf-connecting-ip": address });
     expect(runWrite).toHaveBeenCalledWith({ ...owner, ref: source }, expect.anything(), expect.anything());
     expect(write.create).toHaveBeenCalledWith("accessAttempt", [expect.objectContaining({ source })]);
@@ -146,7 +149,7 @@ describe("the source (AD-16, AD-19)", () => {
     ["two addresses", { "cf-connecting-ip": "192.0.2.1, 198.51.100.2" }],
     ["an octet past 255", { "cf-connecting-ip": "192.0.2.256" }],
   ])("refuses a production attempt with %s as invalid_input, writing nothing", async (_, headers) => {
-    vi.stubEnv("APP_ENV", "production");
+    stubProduction();
     const refusal = await signIn(headers).catch((thrown: unknown) => thrown);
     expect(refusal).toBeInstanceOf(APIError);
     expect(refusal).toMatchObject({ statusCode: 400, body: { code: "invalid_input", message: errorStrings.invalid_input } });
@@ -155,11 +158,11 @@ describe("the source (AD-16, AD-19)", () => {
     expect(runWrite).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, "", "staging", "test", "PRODUCTION"])("fails closed under APP_ENV %s, writing nothing", async (environment) => {
+  it.each([undefined, "", "staging", "test", "PRODUCTION"])("fails closed under APP_ENV %s with the config's ConfigError, writing nothing", async (environment) => {
     vi.stubEnv("APP_ENV", environment);
     const failure = await signIn({ "cf-connecting-ip": "192.0.2.10" }).catch((thrown: unknown) => thrown);
-    expect(failure).toBeInstanceOf(Error);
-    expect(failure).not.toBeInstanceOf(APIError);
+    expect(failure).toBeInstanceOf(ConfigError);
+    expect(failure).toMatchObject({ variables: ["APP_ENV"] });
     expect(db.user.findFirst).not.toHaveBeenCalled();
     expect(runWrite).not.toHaveBeenCalled();
   });

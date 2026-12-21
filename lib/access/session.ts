@@ -7,8 +7,9 @@ import { getCookies } from "better-auth/cookies";
 // plus 30 minutes, and with the cookie cache off every call reads the session row.
 export const session = { expiresIn: 1800, updateAge: 0, cookieCache: { enabled: false } };
 
-// NFR-4: the secure cookie flag, set here because better-auth would otherwise take it from a base
-// URL it can resolve through other variables, so the middleware names the cookie as it does.
+// NFR-4: the secure cookie flag, set here from NODE_ENV because the cookie's name is fixed when this
+// module loads, before any config is read, and better-auth would otherwise take it from its base URL's
+// scheme.
 // AD-16, AD-19: better-auth's own address read takes Cloudflare's connecting-address header, the one
 // the attempt count trusts, and no forwarding header.
 export const advanced = { useSecureCookies: process.env.NODE_ENV === "production", ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } };

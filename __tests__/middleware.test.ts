@@ -2,6 +2,7 @@ import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { returnToHeader, sessionCookie } from "@/lib/access/session";
+import { stubProduction } from "@/lib/config/__tests__/env";
 import { config, middleware } from "@/middleware";
 
 // The request entry point (AD-4, AD-19). The logger's own tests read the line it writes; here its event
@@ -23,9 +24,7 @@ const assertion = () => {
   return `${input}.${sign("sha256", Buffer.from(input), privateKey).toString("base64url")}`;
 };
 const inProduction = () => {
-  vi.stubEnv("APP_ENV", "production");
-  vi.stubEnv("ACCESS_TEAM_DOMAIN", team);
-  vi.stubEnv("ACCESS_AUD", audience);
+  stubProduction({ ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: audience });
   fetched.mockImplementation(async () => Response.json({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "llave-prueba", alg: "RS256" }] }));
 };
 

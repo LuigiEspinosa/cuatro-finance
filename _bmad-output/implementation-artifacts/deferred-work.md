@@ -291,3 +291,33 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-12-the-access-check-and-the-security-headers.md`
   summary: security finding, tracked privately
   evidence: details in the local assessment; unverified, medium if true
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 2.14's provisioning command gets its own schema in `lib/config`, validated when it starts (AD-30).
+  evidence: Story 2.13 built the app process's schema only; the command does not exist yet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 4.1's worker gets its own schema in `lib/config`, over the variables AD-30 gives it, validated when it starts (AD-30).
+  evidence: Story 2.13 built the app process's schema only; `worker/` does not exist yet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 13.2's deploy gate commands get their own schema in `lib/config` (AD-28, AD-30).
+  evidence: Story 2.13 built the app process's schema only; the commands do not exist yet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 4.1's runner filters the job list's release field against `appConfig().release` from its first entry (AD-25).
+  evidence: Story 2.13 added `RELEASE` to the config module; no job list exists yet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 7.3's tool registration filters the tool list's release field against `appConfig().release` from its first entry (AD-25).
+  evidence: Story 2.13 added `RELEASE` to the config module; no tool list exists yet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 14.1's Release 2 route group, navigation, sections, links, review item and alert types, and post-write effects read `appConfig().release` (AD-25).
+  evidence: Story 2.13 added `RELEASE` to the config module; no Release 2 code exists yet.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: The first field stored through `lib/crypto` brings AD-30's shape: associated data binding table, column and record id, a key id stored with each value, a versioned field key list with its config variable and restore-set entry, and the field's export form.
+  evidence: Story 2.13 kept `lib/crypto` available with its key passed by the caller and no field.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: Story 2.14's split of the admin seed reads the app's config: through `lib/access/auth` the seed needs every app variable in `.env.example`, and its prerequisites comment names variables the app no longer reads.
+  evidence: Story 2.13 left `prisma/seed/**` alone (review triage rows 25, 29 and 40).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: NFR-10's counted paths take in `lib/crypto/**` at 100 percent of lines and branches once the owner rules it (FR-7).
+  evidence: Story 2.13 moved `lib/crypto` into its own folder beside the counted `lib/config` and `lib/log`; its checkpoint ruled the `vitest.config.ts` edits, so a deleted case among its tests fails no gate (review triage row 13).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
+  summary: The privacy canary also looks for the auth secret list's values and the decrypted TOTP secret in every line it captures (NFR-7).
+  evidence: Story 2.13 made the auth secret a list read through the config; its sought set dates from Story 2.11 (review triage row 14).

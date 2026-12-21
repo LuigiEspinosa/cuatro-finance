@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { configDefaults, defineConfig } from "vitest/config";
 import path from "path";
 
@@ -12,6 +13,10 @@ const thresholds = {
     { lines: 80 },
   // NFR-7, AD-31: the one logger, every line and branch.
   "lib/log/**": { lines: 100, branches: 100 },
+  // AD-30, AD-19: the config module and the two root files holding the start check and the Access check.
+  "lib/config/**": { lines: 100, branches: 100 },
+  "middleware.ts": { lines: 100, branches: 100 },
+  "instrumentation.ts": { lines: 100, branches: 100 },
 };
 
 export default defineConfig({
@@ -22,14 +27,16 @@ export default defineConfig({
     // material is never scripted over (see AGENTS.md): never collect either.
     exclude: [...configDefaults.exclude, ".claude/**", ".private/**"],
     env: {
-      // Provides a valid key for all tests that import lib/crypto.ts
-      ENCRYPTION_KEY:
-        "b2c80087a045112453054a988336ff2b1a26fe0a892fca07a64a9a4e802f8a34",
       // AD-16: the environment lib/access counts attempts in, with its one fixed local source.
       APP_ENV: "ci",
+      // AD-30: the rest of the app's config, its secret list made when this file loads.
+      RELEASE: "1",
+      BETTER_AUTH_URL: "http://localhost:3000",
+      BETTER_AUTH_SECRETS: `1:${randomBytes(32).toString("base64url")}`,
     },
     projects: [
-      { extends: true, test: { name: "unit", exclude: ["**/*.int.test.ts"] } },
+      // A database address no unit test connects to; the int project takes its own from the shell.
+      { extends: true, test: { name: "unit", exclude: ["**/*.int.test.ts"], env: { DATABASE_URL: "postgresql://ficticio@127.0.0.1:1/ninguna" } } },
       {
         extends: true,
         test: { name: "int", include: ["**/*.int.test.ts"], globalSetup: ["__tests__/throwaway-database.ts"] },

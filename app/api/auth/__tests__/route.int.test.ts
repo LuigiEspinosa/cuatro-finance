@@ -1,5 +1,4 @@
-import { randomBytes } from "node:crypto";
-import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
 import "@/lib/db/__tests__/roles";
 import { db } from "@/lib/db";
 
@@ -9,13 +8,10 @@ type Post = (typeof import("@/app/api/auth/[...all]/route"))["POST"];
 let POST: Post;
 
 beforeAll(async () => {
-  // better-auth reads its secret once, when lib/access loads: one made for this run.
-  vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(32).toString("base64url"));
   ({ POST } = await import("@/app/api/auth/[...all]/route"));
 });
 
 afterAll(async () => {
-  vi.unstubAllEnvs();
   await db.$disconnect();
 });
 

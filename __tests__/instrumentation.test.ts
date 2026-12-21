@@ -1,5 +1,7 @@
+import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest";
 import { register } from "@/instrumentation";
+import { stubProduction } from "@/lib/config/__tests__/env";
 import { log } from "@/lib/log";
 import { installEffects } from "@/lib/ops/effects";
 
@@ -21,9 +23,7 @@ afterEach(() => {
 });
 
 it("ends a production start without the Access settings with exit code 1, before the effects install", async () => {
-  vi.stubEnv("APP_ENV", "production");
-  vi.stubEnv("ACCESS_TEAM_DOMAIN", undefined);
-  vi.stubEnv("ACCESS_AUD", undefined);
+  stubProduction({ ACCESS_TEAM_DOMAIN: undefined, ACCESS_AUD: undefined });
   await expect(register()).rejects.toThrow("process.exit");
   expect(exit).toHaveBeenCalledExactlyOnceWith(1);
   expect(vi.mocked(log).mock.calls).toEqual([
@@ -33,10 +33,35 @@ it("ends a production start without the Access settings with exit code 1, before
   expect(installEffects).not.toHaveBeenCalled();
 });
 
+it.each(["RELEASE", "BETTER_AUTH_URL", "BETTER_AUTH_SECRETS", "DATABASE_URL"])("ends a start without %s with exit code 1, one config_invalid line naming it", async (name) => {
+  vi.stubEnv(name, undefined);
+  await expect(register()).rejects.toThrow("process.exit");
+  expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+  expect(vi.mocked(log).mock.calls).toEqual([["config_invalid", { code: name.toLowerCase() }]]);
+  expect(installEffects).not.toHaveBeenCalled();
+});
+
+it("ends a start with BETTER_AUTH_SECRET set with exit code 1, one config_invalid line naming it", async () => {
+  vi.stubEnv("BETTER_AUTH_SECRET", randomBytes(32).toString("base64url"));
+  await expect(register()).rejects.toThrow("process.exit");
+  expect(exit).toHaveBeenCalledExactlyOnceWith(1);
+  expect(vi.mocked(log).mock.calls).toEqual([["config_invalid", { code: "better_auth_secret" }]]);
+  expect(installEffects).not.toHaveBeenCalled();
+});
+
 it("installs the effects under ci, and does not exit", async () => {
   vi.stubEnv("APP_ENV", "ci");
   await register();
   expect(installEffects).toHaveBeenCalledTimes(1);
   expect(exit).not.toHaveBeenCalled();
+  expect(log).not.toHaveBeenCalled();
+});
+
+it("does nothing in the Edge runtime, where the config and lib/db never load", async () => {
+  vi.stubEnv("NEXT_RUNTIME", "edge");
+  vi.stubEnv("APP_ENV", undefined);
+  await register();
+  expect(exit).not.toHaveBeenCalled();
+  expect(installEffects).not.toHaveBeenCalled();
   expect(log).not.toHaveBeenCalled();
 });
