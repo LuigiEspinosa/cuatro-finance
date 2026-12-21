@@ -1,7 +1,7 @@
-import { afterAll, describe, expect, it } from "vitest";
-import { admin } from "@/lib/db/__tests__/roles";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { admin, removeOwners } from "@/lib/db/__tests__/roles";
 import { auth } from "@/lib/access/auth";
-import { db } from "@/lib/db";
+import { db, installEffects } from "@/lib/db";
 
 // U2 on a new TOTP enrollment, through SetupMFAForm's two calls: enable with the password, then
 // verify a code from the authenticator. better-auth 1.7 stores the enrollment unverified and turns
@@ -21,9 +21,12 @@ const secretFrom = (totpURI: string) => {
 const enrollment = () =>
   db.user.findUnique({ where: { email }, select: { twoFactorEnabled: true, twofactors: { select: { verified: true } } } });
 
+// The verify step counts its attempt through runWrite (FR-64).
+beforeAll(() => installEffects([]));
+
 afterAll(async () => {
   try {
-    await admin.user.deleteMany({ where: { email } });
+    await removeOwners((await admin.user.findMany({ where: { email }, select: { id: true } })).map(({ id }) => id));
   } finally {
     await db.$disconnect();
   }

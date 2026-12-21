@@ -28,6 +28,8 @@ export async function removeOwners(owners: string[]): Promise<void> {
   const owned = { where: { owner_id: { in: owners } } };
   await admin.auditChange.deleteMany({ where: { call: owned.where } });
   await admin.auditCall.deleteMany(owned);
+  await admin.securityEvent.deleteMany(owned);
+  await admin.accessAttempt.deleteMany(owned);
   await admin.transaction.deleteMany(owned);
   await admin.financialAccount.deleteMany(owned);
   await admin.user.deleteMany({ where: { id: { in: owners } } });

@@ -14,3 +14,6 @@ export const errorStrings: Record<ErrorCode, string> = {
 
 // FR-10: the reason a request body that is not JSON gets beside invalid_input.
 export const notJsonReason = "La solicitud no trae un JSON válido.";
+
+// FR-64: the sign-in screens' answer to an attempt refused past a limit (EXPERIENCE.md, Iniciar sesión).
+export const attemptsRefused = "Demasiados intentos. Intenta de nuevo en 15 minutos.";

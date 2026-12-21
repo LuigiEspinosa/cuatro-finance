@@ -249,3 +249,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-9-owner-scoped-reads-bounded-and-stable-lists-and-bad-input-answered.md`
   summary: pre-existing security finding, tracked privately
   evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-attempt-limits-counted.md`
+  summary: Story 2.13's config module takes over the `APP_ENV` read in `lib/access/attempts.ts` and requires it at startup in every process, and `.env.example` documents it; until then every process that serves sign-in sets `APP_ENV` to development, ci, drill or production.
+  evidence: Story 2.10 reads `APP_ENV` in `lib/access` and fails closed as the owner ruled, so each counted sign-in and TOTP attempt answers 500 while it is unset; only `vitest.config.ts` sets it, and the story kept `.env.example` out (spec triage rows 7, 14, 18, 26, 34 and 40).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-attempt-limits-counted.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-attempt-limits-counted.md`
+  summary: pre-existing security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-attempt-limits-counted.md`
+  summary: security finding, tracked privately
+  evidence: details in the local assessment
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-10-attempt-limits-counted.md`
+  summary: Story 4.5 queues the always-on alert for repeated failed attempts from each attempt refused past a limit, in the refusal's own transaction beside its call and kept rows (FR-64, AD-3).
+  evidence: Story 2.10 keeps a refused attempt and its LIMITED event with the call in `runWrite`'s refusal transaction, and AD-3 runs post-write effects inside an applied write's transaction, so the alert needs its own place there.

@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { twoFactor } from "better-auth/plugins";
 import { db } from "@/lib/db";
+import { after, before } from "./attempts";
 import { advanced, session } from "./session";
 
 // FR-2: the TOTP step's two endpoints. Only a session one of them creates has passed the step.
@@ -31,6 +32,8 @@ export const auth = betterAuth({
   ],
   // FR-2: each session's own TOTP mark, which no endpoint takes as input.
   session: { ...session, additionalFields: { twoFactorVerified: { type: "boolean", input: false, defaultValue: false } } },
+  // FR-64: each sign-in and TOTP attempt counted before its credential is checked, and its result.
+  hooks: { before, after },
   databaseHooks: {
     session: {
       create: {

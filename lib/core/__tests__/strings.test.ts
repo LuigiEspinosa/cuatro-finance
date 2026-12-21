@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { errorStrings, notJsonReason } from "@/lib/core/strings";
+import { attemptsRefused, errorStrings, notJsonReason } from "@/lib/core/strings";
 
 // AD-6's table as reviewed, written out by hand.
 it("gives each error code its one fixed es-CO string", () => {
@@ -17,4 +17,8 @@ it("gives each error code its one fixed es-CO string", () => {
 
 it("gives a body that is not JSON its own reason (FR-10)", () => {
   expect(notJsonReason).toBe("La solicitud no trae un JSON válido.");
+});
+
+it("gives an attempt refused past a limit the sign-in screens' own answer (FR-64)", () => {
+  expect(attemptsRefused).toBe("Demasiados intentos. Intenta de nuevo en 15 minutos.");
 });

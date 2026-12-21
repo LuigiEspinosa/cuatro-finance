@@ -319,6 +319,8 @@ model User {
   transfers              Transfer[]
   budgetLimits           BudgetLimit[]
   auditCalls             AuditCall[]
+  accessAttempts         AccessAttempt[]
+  securityEvents         SecurityEvent[]
 
   @@unique([email])
   @@map("auth_user")
@@ -433,4 +435,56 @@ model AuditChange {
   @@id([call_id, position])
   @@index([record_id, version])
   @@map("audit_changes")
+}
+
+// The path an attempt came through: the sign-in, a TOTP code, or a backup code (FR-64).
+enum AttemptKind {
+  SIGN_IN
+  TOTP
+  BACKUP_CODE
+}
+
+// What a security event records (AD-3); for now, the result of each kind of attempt.
+enum SecurityEventKind {
+  SIGN_IN
+  TOTP
+  BACKUP_CODE
+}
+
+// An attempt's result: its credential accepted or refused, or the attempt refused past a limit.
+enum AttemptOutcome {
+  ACCEPTED
+  REFUSED
+  LIMITED
+}
+
+// One sign-in or TOTP attempt, counted before its credential is checked (FR-64, AD-16). The runtime
+// role only reads and adds these rows, and its owner's id never changes while one names it.
+model AccessAttempt {
+  id           String         @id @default(cuid())
+  owner_id     String
+  owner        User           @relation(fields: [owner_id], references: [id], onUpdate: Restrict)
+  source       String
+  kind         AttemptKind
+  attempted_at DateTime       @db.Timestamptz(3)
+  event        SecurityEvent?
+
+  @@index([owner_id, source, attempted_at])
+  @@index([owner_id, attempted_at])
+  @@map("access_attempts")
+}
+
+// One security event, append-only like the attempts (AD-3): for now, an attempt's result, its one
+// event, so an attempt and its result are one to one.
+model SecurityEvent {
+  id          String            @id @default(cuid())
+  owner_id    String
+  owner       User              @relation(fields: [owner_id], references: [id], onUpdate: Restrict)
+  kind        SecurityEventKind
+  outcome     AttemptOutcome
+  attempt_id  String?           @unique
+  attempt     AccessAttempt?    @relation(fields: [attempt_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  occurred_at DateTime          @db.Timestamptz(3)
+
+  @@map("security_events")
 }

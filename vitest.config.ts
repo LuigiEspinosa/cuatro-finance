@@ -23,6 +23,8 @@ export default defineConfig({
       // Provides a valid key for all tests that import lib/crypto.ts
       ENCRYPTION_KEY:
         "b2c80087a045112453054a988336ff2b1a26fe0a892fca07a64a9a4e802f8a34",
+      // AD-16: the environment lib/access counts attempts in, with its one fixed local source.
+      APP_ENV: "ci",
     },
     projects: [
       { extends: true, test: { name: "unit", exclude: ["**/*.int.test.ts"] } },

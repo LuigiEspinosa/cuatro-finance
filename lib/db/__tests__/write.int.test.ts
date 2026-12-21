@@ -5,6 +5,7 @@ import { z } from "zod";
 import { admin, migrationUrl, removeOwners } from "./roles";
 import { createAccount, deleteAccount, updateAccount } from "@/lib/accounts/commands";
 import type { BusinessDate } from "@/lib/core/dates";
+import { Refusal } from "@/lib/core/errors";
 import { db, installEffects, runWrite, toDateColumn, type Command, type Effect, type Write, type WriteResult } from "@/lib/db";
 import { findAccount, listAccounts, loadAccount } from "@/lib/db/accounts";
 import { balances, insertTransactions } from "@/lib/db/ledger";
@@ -14,6 +15,9 @@ import { createTransaction } from "@/lib/ledger/commands";
 // records, removed after the run. Every expected value is written by hand (NFR-10).
 const ownerId = "int-owner-2-8";
 const otherId = "int-owner-2-8-other";
+// Owners of one access attempt alone, and of one security event alone, for the owner key probes.
+const attemptOwnerId = "int-owner-2-10-attempt";
+const eventOwnerId = "int-owner-2-10-event";
 const actor = { kind: "session", ownerId } as const;
 const other = { kind: "session", ownerId: otherId } as const;
 // Built from char codes, since an escape typed into a file can turn into the character itself.
@@ -54,7 +58,7 @@ beforeAll(async () => {
 beforeEach(() => installEffects([]));
 afterAll(async () => {
   try {
-    await removeOwners([ownerId, otherId]);
+    await removeOwners([ownerId, otherId, attemptOwnerId, eventOwnerId]);
   } finally {
     await db.$disconnect();
   }
@@ -205,6 +209,21 @@ describe("a refused write", () => {
     expect(recorded).toHaveLength(9);
     for (const call of recorded) expect(call).toMatchObject({ refusal_code: "not_found", input_bytes: null, changes: [] });
     expect(await stored(theirs.id)).toMatchObject({ name: "Ahorros de prueba", version: 1, voided_at: null });
+  });
+
+  it("keeps a refused command's rows of a kept table with their changes, and rolls back every other row (AD-3)", async () => {
+    let [accountId, attemptId] = ["", ""];
+    const refusing = probe("refusing", async (write) => {
+      const [account] = await write.create("financialAccount", [{ name: "Revertida de prueba", institution: "Entidad de prueba", type: "SAVINGS", currency: "COP" }]);
+      const [attempt] = await write.create("accessAttempt", [{ source: "192.0.2.40", kind: "SIGN_IN", attempted_at: write.at }]);
+      [accountId, attemptId] = [account!.id, attempt!.id];
+      throw new Refusal("refused");
+    });
+    const [call] = await added(async () => expect(await runWrite(actor, refusing, {})).toMatchObject({ ok: false, code: "refused" }));
+    expect(await admin.financialAccount.findUnique({ where: { id: accountId } })).toBeNull();
+    expect(await admin.accessAttempt.findUniqueOrThrow({ where: { id: attemptId } })).toMatchObject({ owner_id: ownerId, source: "192.0.2.40" });
+    // Only the kept row's change, at the call's first position.
+    expect(call).toMatchObject({ refusal_code: "refused", changes: [{ position: 0, table_name: "access_attempts", record_id: attemptId, version: 1 }] });
   });
 
   it("checks the owner in the statement that changes the record", async () => {
@@ -425,6 +444,20 @@ describe("contention", () => {
     expect(instants).toHaveLength(4);
     expect(recorded).toMatchObject([{ refusal_code: "conflict", submission_key: null, changes: [] }]);
     expect(await stored(made.id)).toMatchObject({ name: "Ahorros de prueba", version: 1 });
+  });
+
+  it("keeps no row of a kept table after a fourth failure, since the database rejected each attempt", async () => {
+    const made = await open();
+    const [instants, attempts]: [Date[], string[]] = [[], []];
+    const interruptedAfterAnAttempt = probe("interrupted_after_an_attempt", async (write) => {
+      const [attempt] = await write.create("accessAttempt", [{ source: "192.0.2.41", kind: "SIGN_IN", attempted_at: write.at }]);
+      attempts.push(attempt!.id);
+      await interrupted(made.id, 4, instants).run(write, {});
+    });
+    const recorded = await added(async () => expect(await runWrite(actor, interruptedAfterAnAttempt, {})).toMatchObject({ ok: false, code: "conflict" }));
+    expect(attempts).toHaveLength(4);
+    expect(await admin.accessAttempt.count({ where: { id: { in: attempts } } })).toBe(0);
+    expect(recorded).toMatchObject([{ refusal_code: "conflict", changes: [] }]);
   });
 
   // Runs two commands whose first attempts wait for each other at meet().
@@ -657,9 +690,13 @@ describe("the roles (AD-30)", () => {
     expect(rows).toEqual([{ rolcanlogin: false, rolsuper: false, rolcreaterole: false, rolpassword: null }]);
   });
 
-  it.each(["audit_calls", "audit_changes"])("only reads and adds to %s", async (table) => {
+  it.each([
+    ["audit_calls", "command"],
+    ["audit_changes", "table_name"],
+    ["access_attempts", "source"],
+    ["security_events", "attempt_id"],
+  ])("only reads and adds to %s", async (table, column) => {
     await expect(runtime.query(`select count(*) from ${table}`)).resolves.toMatchObject({ rowCount: 1 });
-    const column = table === "audit_calls" ? "command" : "table_name";
     for (const statement of [`update ${table} set ${column} = 'x'`, `delete from ${table}`, `truncate ${table}`, `select 1 from ${table} for update`]) {
       await expect(runtime.query(statement), statement).rejects.toMatchObject({ code: "42501" });
     }
@@ -674,6 +711,29 @@ describe("the roles (AD-30)", () => {
       constraint: "audit_calls_owner_id_fkey",
     });
     expect(await admin.auditCall.findUniqueOrThrow({ where: { id: call.id } })).toEqual(call);
+  });
+
+  it("keeps the owner of an access attempt and of a security event, whose id never changes", async () => {
+    const at = new Date("2026-03-11T15:00:00.000Z");
+    await admin.user.createMany({
+      data: [
+        { id: attemptOwnerId, name: "Valeria Prueba", email: "valeria.intento.2-10@example.test" },
+        { id: eventOwnerId, name: "Valeria Prueba", email: "valeria.evento.2-10@example.test" },
+      ],
+    });
+    // Each owner's one row, so the refusal names that row's key alone.
+    await admin.accessAttempt.create({ data: { owner_id: attemptOwnerId, source: "192.0.2.42", kind: "SIGN_IN", attempted_at: at } });
+    await admin.securityEvent.create({ data: { owner_id: eventOwnerId, kind: "SIGN_IN", outcome: "REFUSED", occurred_at: at } });
+    for (const [owner, constraint] of [
+      [attemptOwnerId, "access_attempts_owner_id_fkey"],
+      [eventOwnerId, "security_events_owner_id_fkey"],
+    ] as const) {
+      // PostgreSQL 18 reports a refused RESTRICT action as restrict_violation (23001), and 17 as foreign_key_violation (23503).
+      await expect(runtime.query(`update auth_user set id = $2 where id = $1`, [owner, `${owner}-moved`]), constraint).rejects.toMatchObject({
+        code: expect.stringMatching(/^23(?:001|503)$/),
+        constraint,
+      });
+    }
   });
 
   it("refuses each case its constraints exist for", async () => {

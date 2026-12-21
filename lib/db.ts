@@ -31,12 +31,16 @@ export const fromDateColumn = (column: Date): BusinessDate => column.toISOString
 
 // ---- The one write path (AD-3) ----
 
-// Every table a command writes, by Prisma model: its name in the audit and each NUMERIC column's scale.
+// Every table a command writes, by Prisma model: its name in the audit, each NUMERIC column's scale,
+// and whether the rows a refused command created stay, kept with its call (AD-3).
 const audited = {
   financialAccount: { table: "accounts", scales: { uvr_balance: 6 } },
   openingValue: { table: "opening_values", scales: { quantity: 18 } },
   transaction: { table: "transactions", scales: {} },
-} as const satisfies Partial<Record<Uncapitalize<Prisma.ModelName>, { table: string; scales: Record<string, number> }>>;
+  // FR-64: a refused attempt keeps its count and its LIMITED event.
+  accessAttempt: { table: "access_attempts", scales: {}, kept: true },
+  securityEvent: { table: "security_events", scales: {}, kept: true },
+} as const satisfies Partial<Record<Uncapitalize<Prisma.ModelName>, { table: string; scales: Record<string, number>; kept?: true }>>;
 type Model = keyof typeof audited;
 type Tx = Prisma.TransactionClient;
 type Row<M extends Model> = Prisma.Result<Tx[M], object, "findFirstOrThrow">;
@@ -50,6 +54,7 @@ type Edit<M extends Model> = Partial<Omit<NewRow<M>, "account_id" | "currency" |
 type Columns = Record<string, unknown> & { id: string; version: number };
 type Delegate = {
   findFirst(args: object): Promise<Columns | null>;
+  createMany(args: object): Promise<unknown>;
   createManyAndReturn(args: object): Promise<Columns[]>;
   updateManyAndReturn(args: object): Promise<Columns[]>;
 };
@@ -78,8 +83,10 @@ class Conflict extends Refusal {
 }
 
 type Change = Omit<Prisma.AuditChangeCreateManyInput, "call_id">;
+// A row of a kept table the attempt created, with its audit change.
+type Kept = { model: Model; row: Columns; change: Change };
 // What one attempt did, kept outside the handle so that a command cannot set it.
-type Attempt = { changes: Change[]; target: Columns | null; inEffect: boolean };
+type Attempt = { changes: Change[]; target: Columns | null; inEffect: boolean; kept: Kept[] };
 
 // The handle every repository write function takes. Only runWrite constructs one, and it is exported
 // as a type only, so no other caller has one, and what it writes is always audited.
@@ -108,7 +115,10 @@ class Write {
   }
   async create<M extends Model>(model: M, rows: NewRow<M>[]): Promise<Row<M>[]> {
     const created = await this.#delegate(model).createManyAndReturn({ data: rows.map((row) => ({ ...row, owner_id: this.actor.ownerId })) });
-    for (const row of created) this.#record(model, null, row, valuesOf(model, row));
+    for (const row of created) {
+      const change = this.#record(model, null, row, valuesOf(model, row));
+      if ("kept" in audited[model]) this.#attempt.kept.push({ model, row, change });
+    }
     return created as Row<M>[];
   }
   // FR-4, A6: the one statement that changes the record checks its owner and the version the caller
@@ -134,21 +144,24 @@ class Write {
     }
     return after as Row<M>;
   }
-  #record(model: Model, before: Columns | null, after: Columns, values: Values, old?: Values) {
+  #record(model: Model, before: Columns | null, after: Columns, values: Values, old?: Values): Change {
     // Both placement dates are the transaction's own date until Epic 12 clears rows.
     const placed = (row: Columns | null) => (model === "transaction" && row ? (row.transaction_date as Date) : null);
-    this.#attempt.changes.push({
+    const change: Change = {
       position: this.#attempt.changes.length,
       table_name: audited[model].table,
       record_id: after.id,
-      version: after.version,
+      // A row without a version, an insert-only table's, is at version 1.
+      version: after.version ?? 1,
       before: old,
       after: values,
       is_effect: this.#attempt.inEffect,
       account_id: model === "transaction" ? (after.account_id as string) : null,
       placement_date_before: placed(before),
       placement_date_after: placed(after),
-    });
+    };
+    this.#attempt.changes.push(change);
+    return change;
   }
 }
 export type { Write };
@@ -221,10 +234,22 @@ export async function runWrite<Input extends z.ZodObject>(actor: Actor, command:
   const inputs = issues.length === 0 ? (JSON.parse(toJson(parsed.data)) as Prisma.InputJsonObject) : undefined;
 
   // A refusal's call, in a transaction of its own and without the key, which stays free. Input that
-  // was refused as invalid leaves its size and never its content (FR-55).
-  const refuse = async (code: ErrorCode, found: { version?: number; issues?: Issue[]; changedBy?: string | null; current?: Values } = {}): Promise<WriteResult> => {
+  // was refused as invalid leaves its size and never its content (FR-55). The rows of a kept table
+  // the refused command created go in again beside the call, each with its audit change (AD-3).
+  const refuse = async (
+    code: ErrorCode,
+    found: { version?: number; issues?: Issue[]; changedBy?: string | null; current?: Values } = {},
+    kept: Kept[] = [],
+  ): Promise<WriteResult> => {
     const recorded = code !== "invalid_input" && inputs ? { inputs } : { input_bytes: Buffer.byteLength(toJson(input)) };
-    await client.auditCall.create({ data: { ...call, ...recorded, refusal_code: code } });
+    await client.$transaction(
+      async (tx) => {
+        const { id } = await tx.auditCall.create({ data: { ...call, ...recorded, refusal_code: code }, select: { id: true } });
+        for (const { model, row } of kept) await (tx[model] as unknown as Delegate).createMany({ data: [row] });
+        await tx.auditChange.createMany({ data: kept.map(({ change }, position) => ({ ...change, position, call_id: id })) });
+      },
+      { maxWait: timeLimitMs, timeout: timeLimitMs },
+    );
     return { ok: false, code, key: randomUUID(), ...found, version: found.version ?? null };
   };
   if (!command.actors.includes(actor.kind)) return refuse("refused");
@@ -232,7 +257,7 @@ export async function runWrite<Input extends z.ZodObject>(actor: Actor, command:
   if (key !== undefined && !z.uuid().safeParse(key).success) return refuse("invalid_input", { issues: [{ path: "key", message: "Must be a UUID" }] });
 
   for (let retry = 0; ; retry++) {
-    const attempt: Attempt = { changes: [], target: null, inEffect: false };
+    const attempt: Attempt = { changes: [], target: null, inEffect: false, kept: [] };
     try {
       const result = await client.$transaction(
         async (tx): Promise<WriteResult | null> => {
@@ -259,10 +284,11 @@ export async function runWrite<Input extends z.ZodObject>(actor: Actor, command:
       );
       return result ?? refuse("invalid_input", { issues: [{ path: "key", message: "Must be a key no other command has used" }] });
     } catch (error) {
-      if (error instanceof Conflict) return refuse("conflict", error.found);
+      if (error instanceof Conflict) return refuse("conflict", error.found, attempt.kept);
       // One and the same not_found, whatever was read before it (FR-4).
-      if (error instanceof Refusal) return refuse(error.code, error.code === "not_found" ? {} : { version: attempt.target?.version });
+      if (error instanceof Refusal) return refuse(error.code, error.code === "not_found" ? {} : { version: attempt.target?.version }, attempt.kept);
       if (!mustRetry(error)) throw error;
+      // Only a command's own refusal keeps rows: a transaction the database rejected keeps none.
       if (retry === retries) return refuse("conflict", { version: attempt.target?.version });
       // The write it met may still be on its way to the disk, and refuses every attempt until it is there.
       await wait(50 * 2 ** retry);

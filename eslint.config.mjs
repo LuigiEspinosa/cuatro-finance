@@ -313,7 +313,7 @@ const textFilter = {
 const reads = "/^(?:findUnique|findUniqueOrThrow|findFirst|findFirstOrThrow|findMany|count|aggregate|groupBy)$/";
 const exemptTables = "category|trmRate|assetPrice|uvrValue|holidayOverride|user|session|account|verification|twoFactor|auditChange";
 const ownedRelations =
-  "transactions|budget_limits|financialAccounts|confirmedTransactions|openingValues|confirmedOpeningValues|accountTerms|confirmedAccountTerms|transfers|budgetLimits|auditCalls|call";
+  "transactions|budget_limits|financialAccounts|confirmedTransactions|openingValues|confirmedOpeningValues|accountTerms|confirmedAccountTerms|transfers|budgetLimits|auditCalls|accessAttempts|securityEvents|call";
 const ownedRead = `CallExpression[callee.property.name=${reads}][callee.object.property.name=/^(?!(?:${exemptTables})$)/]`;
 const readArgs = `${ownedRead} > ObjectExpression:first-child`;
 const readWhere = `${readArgs}:not(:has(> SpreadElement)) > Property[key.name="where"]`;

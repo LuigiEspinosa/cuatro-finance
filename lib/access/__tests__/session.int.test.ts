@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { admin } from "@/lib/db/__tests__/roles";
-import { db } from "@/lib/db";
+import { admin, removeOwners } from "@/lib/db/__tests__/roles";
+import { db, installEffects } from "@/lib/db";
 
 // FR-2, NFR-4, AD-4, AD-27: the session window against a real database, through better-auth and
 // the guard. Valeria Prueba is fictional, her password is made per run, and her rows go after it.
@@ -70,6 +70,8 @@ beforeAll(async () => {
   ({ auth } = await import("@/lib/access/auth"));
   ({ guardRoute } = await import("@/lib/access/guard"));
   context = await auth.$context;
+  // Each sign-in and TOTP step counts its attempt through runWrite (FR-64).
+  installEffects([]);
   vi.useFakeTimers({ toFake: ["Date"] });
   at(0);
   // better-auth 1.7 asks createUser where the user came from and runs the validateUserInfo gate on it.
@@ -84,8 +86,9 @@ afterAll(async () => {
   try {
     if (userId) {
       await admin.verification.deleteMany({ where: { value: userId } });
-      // Her sessions, accounts, and TOTP row go with her by cascade.
-      await admin.user.delete({ where: { id: userId } });
+      // Her attempts, their events and audit go first; her sessions, accounts, and TOTP row go with
+      // her by cascade.
+      await removeOwners([userId]);
     }
   } finally {
     await db.$disconnect();
