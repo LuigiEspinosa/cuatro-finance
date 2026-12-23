@@ -25,6 +25,7 @@ Personal finance app for Colombia. One owner, public repository. Next.js 16 (App
 - `pnpm lint` exits 0 on warnings, but NFR-10 allows none beyond those the owner accepted (listed in `deferred-work.md`): treat any new warning as a failure.
 - CI's `build` job installs from a clean checkout with the frozen lockfile and builds on every push, outside the pre-push checks. Judge a build by its exit code: it logs errors while collecting page data and still exits 0.
 - A story is done only once its push's CI run passes: find the run with `gh run list --branch main --limit 1` and wait on it with `gh run watch <id> --exit-status`. If a run fails, fix `main` with a new commit.
+- An epic is done only once its retrospective has run: when its last story is done, run `bmad-retrospective` for it before marking the epic `done` in `sprint-status.yaml` or starting the next epic. Never skip one, even where the file marks it `optional`.
 
 ## Conventions that differ from defaults
 
