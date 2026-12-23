@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 02:45
-last_updated: 12-23-2026 12:13
+last_updated: 12-23-2026 13:40
 project: cuatro-finance
 project_key: NOKEY
 tracking_system: file-system
@@ -56,7 +56,7 @@ development_status:
   2-12-the-access-check-and-the-security-headers: done
   2-13-one-config-module-and-its-secrets: done
   2-14-one-way-to-load-the-environment-the-owner-provisioning-comma: done
-  epic-2-retrospective: optional
+  epic-2-retrospective: done
 
   epic-3: backlog
   3-1-adopt-the-cuatro-design-contract: backlog
@@ -325,8 +325,68 @@ exceptions:
   # script drops comments inside development_status.
   - id: EX-1
     story: 5-1-u2-better-auth-1-7-28-with-its-two-factor-migration
-    summary: "Shipped 2026-12-20 in a4e8bd5, ahead of AD-33's order: the owner waived the backups,
-      restore check and FR-63 drill that gate U2, because two production criticals in better-auth
-      1.5.6 were open and this app serves no traffic yet (ci.yml is the only workflow, finance.cuatro.dev
-      does not resolve). The migration adds three nullable columns with defaults. 34f6b7f records the
-      exception in the spine."
+    summary: "Shipped 2026-12-20 in a4e8bd5, ahead of AD-33's order: the owner waived
+      the backups, restore check and FR-63 drill that gate U2, because two production
+      criticals in better-auth 1.5.6 were open and this app serves no traffic yet
+      (ci.yml is the only workflow, finance.cuatro.dev does not resolve). The migration
+      adds three nullable columns with defaults. 34f6b7f records the exception in
+      the spine."
+action_items:
+  - id: "epic-2-retro-item-1-make-rates-and-planning-tables-migration"
+    epic: 2
+    action: "Make rates-and-planning-tables-migration.int.test.ts take the int lock
+      through roles.ts, its clients on migrationUrl (retrospective finding 1)"
+    owner: "next Build run"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-2-break-the-module-cycle-between-lib-accou"
+    epic: 2
+    action: "Break the module cycle between lib/accounts and lib/ledger as AD-1 says,
+      and make the cycle lint rule check modules, with a two-file cycle case (retrospective
+      finding 2)"
+    owner: "a story before the next one touching accounts or ledger"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-3-plan-and-run-a-hardening-story-before-ep"
+    epic: 2
+    action: "Plan and run a hardening story before Epic 3 that fixes the eight security
+      findings tracked privately under the 2026-12-23 heading, each with its test"
+    owner: "Luigi, then the next Build run"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-4-carry-the-retrospective-s-deferred-findi"
+    epic: 2
+    action: "Carry the retrospective's deferred findings into deferred-work.md entries
+      naming their stories"
+    owner: "next Build run"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-5-decide-a-resolution-convention-for-defer"
+    epic: 2
+    action: "Decide a resolution convention for deferred-work.md entries a later story
+      settles"
+    owner: "Luigi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-6-point-the-security-review-layer-s-trigge"
+    epic: 2
+    action: "Point the security review layer's trigger paths in _bmad/custom/bmad-build.toml
+      at lib/access/**, lib/config/** and lib/db.ts (deferred-work.md L228)"
+    owner: "next Build run"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-7-make-fr-17-s-notification-to-the-owner-o"
+    epic: 2
+    action: "Make FR-17's notification to the owner on a failed CI run a story or
+      an owner task"
+    owner: "Luigi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-2-retro-item-8-add-to-the-build-checklist-a-story-that"
+    epic: 2
+    action: "Add to the Build checklist: a story that adds a database-wide invariant
+      sweeps every test writing the public schema, and a story that adds a control
+      beside a library's own pins the library's defaults in a test"
+    owner: "Build workflow"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
