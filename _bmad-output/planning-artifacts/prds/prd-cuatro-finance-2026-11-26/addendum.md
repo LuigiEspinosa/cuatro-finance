@@ -71,7 +71,7 @@ The owner's calls on the post-final review of 2026-11-27 and on its reviewer gat
 - **PF-12. Crypto fees.** A fee paid in the asset lowers the quantity and keeps the total COP cost, so the average cost per unit rises. Rejected: posting it as spending, which needs a price at the fee's moment and a rule for the gain or loss on the fee's units.
 - **PF-13. Subscription detection.** The definitions are set now; price steps, skipped months, and currency drift wait for the FR-42 epic, which records, with fictional examples only, what it learns from real descriptors (`prd.md` §7.1, C-4). Rejected: deferring every definition to that epic.
 - **PF-14. Corrections.** SM-C1 counts voids and changes to amount or date. Rejected: letting FR-25 move a transaction between accounts or change its direction, which widens the write surface.
-- **PF-15. Advisory fixes.** The version an advisory names as its fix may skip the 7-day delay after the owner reviews its changes. Rejected: the delay for every version, which keeps a known advisory open for up to a week.
+- **PF-15. Advisory fixes.** The version a known advisory names as its fix, with any dependency version that release requires and the 7-day delay would otherwise refuse, may skip the delay after the owner reviews their changes (NFR-6). Rejected: the delay for every version, which keeps a known advisory open for up to a week.
 - **PF-16. Runaway clients.** A per-client write limit with an alert, and an undo of one client's writes over a time range. Rejected: relying on revocation, single undos, and restores.
 - **PF-17. Host upkeep.** NFR-13 sets unattended host updates, monthly rebuilds, and an away rule. Rejected: upkeep by hand alone.
 - **Lows.** Rejected: L-3's capture stop rule, since the planning features do not depend on Claude capture, and L-5, since SM-1 already counts only closing balances the owner entered or confirmed. Deferred: L-2 to the epic that builds FR-48, L-3's effort estimate to the epics step, and L-21 to the architecture step's §3.3 re-check, resolved on 2026-11-28 by architecture AD-16 and AD-17 (a connected client is one grant).
@@ -181,7 +181,7 @@ One person runs the app (adversarial M4). The recurring work is the owner's: dep
 
 ## 4. Upgrade plan
 
-The steps follow the order of assessment §4. Run typecheck and tests after each step. Adopt a release only after it has been public for 7 days, unless a known advisory names it as its fix and the owner has reviewed its changes, recorded with the advisory ID (NFR-6). A package nothing uses is deleted, never upgraded (scope F15): U3 waits until its shadcn and storybook question is settled, and the unused testing-library packages (deferred item 3) are removed before the upgrade steps, to return only with component tests.
+The steps follow the order of assessment §4. Run typecheck and tests after each step. Adopt a release only after it has been public for 7 days, unless a known advisory names it as its fix, or that fix release requires it and the delay would otherwise refuse it, and the owner has reviewed the changes, recorded with the advisory ID (NFR-6). A package nothing uses is deleted, never upgraded (scope F15): U3 waits until its shadcn and storybook question is settled, and the unused testing-library packages (deferred item 3) are removed before the upgrade steps, to return only with component tests.
 
 - **U0.** Unarchive the repository. Done 2026-11-26.
 - **U1.** next and eslint-config-next to 16.4.6 (exact pins); react and react-dom to 19.3.1. Next.js is at 16.4.5 today.

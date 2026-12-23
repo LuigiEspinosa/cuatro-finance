@@ -336,3 +336,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-14-one-way-to-load-the-environment-the-owner-provisioning-command-and-a-truthful-readme.md`
   summary: Story 13.1's production start runs the app in the folder Next reads its env files from, the folder its start check reads (AD-30).
   evidence: Unverified: it holds for `next start` as the package script runs it; a run of the deploy's own start command with a fictional env file beside the app, expecting one refused start, settles it (review triage row 2).
+
+## Resolution ledger
+
+The entries above stay as written. Each line below names a settled entry by its source story and the opening of its summary, and what settled it.
+
+### 2026-12-23, from the Epic 1 retrospective
+
+- Story 1.1, "Put the clean-checkout frozen-lockfile install and build on the normal check path": settled by Story 2.1, CI's build job (`00597c8`).
+- Story 1.1, "Word Story 1.3's criterion and AD-32's advisory exception the way NFR-6 does": settled by `cf03a0d` and `d4782b1`.
+- Story 1.3, "Add a test, run by `pnpm test`, that reads pnpm's effective config": settled by Story 2.1, `__tests__/repo-config.test.ts` (`00597c8`).
+- Story 1.3, "Decide whether NFR-6's advisory exception also admits the same-version sibling packages": settled by owner ruling 9 (`2cb998d`).
+- Story 1.2, "Decide whether NFR-6's advisory exception also admits a package the fix release requires at a different version": settled by owner ruling 11 (`ff41b8a`).

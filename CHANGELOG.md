@@ -3,7 +3,8 @@
 ## [0.4.0] - 2026-12-23
 
 This entry aligns the package version with the CHANGELOG and states what the repository holds; each
-entry below it stays as its release wrote it.
+entry below it stays as its release wrote it, except where AGENTS.md's Security rule has a line
+reworded as behavior.
 
 - Next.js 16.4.6 and React 19.3.1, Prisma 7 on PostgreSQL, better-auth 1.7.28 with TOTP, on Node 24 and pnpm 10.34.7.
 - Checks on every push to main: typecheck, unit tests at their coverage thresholds, lint, a build from a clean checkout, integration tests against PostgreSQL 18, and a secret scan.
@@ -30,14 +31,14 @@ entry below it stays as its release wrote it.
 - `components/molecules/AccountCard` - 2-column detail grid card with sync status, UVR dual balance, AFC chip.
 - `components/molecules/TransactionRow` - transaction row for grouped date list.
 - Storybook (`@storybook/nextjs`) with dark decorator and Tailwind v4 CSS import.
-- `app/(app)/layout.tsx` - labeled sidebar shell; added missing `twoFactorVerified` MFA guard.
+- `app/(app)/layout.tsx`: labeled sidebar shell; protected routes require the TOTP step (FR-2, NFR-4).
 - `app/(app)/accounts/page.tsx` - account grid with AddAccountModal.
 - `app/(app)/accounts/[id]/page.tsx` - account detail with grouped transaction list, AddTransactionModa, and EditAccountModal (with name-typed delete confirmation).
 - `app/(app)/dashboard/page.tsx` - net worth total and 4-account preview grid.
 
 ### Fixed
 
-- `app/(app)/layout.tsx`: protected routes now require the TOTP step.
+- Protected routes now require the TOTP step (FR-2, NFR-4).
 
 ## [0.2.0] - 2026-3-11
 

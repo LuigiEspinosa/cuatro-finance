@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 12-01-2026 02:45
-last_updated: 12-23-2026 14:04
+last_updated: 12-23-2026 16:00
 project: cuatro-finance
 project_key: NOKEY
 tracking_system: file-system
@@ -39,7 +39,7 @@ development_status:
   1-1-remove-the-unused-testing-library-packages: done
   1-2-u1-next-js-16-4-6-and-react-19-3-1: done
   1-3-hold-every-new-dependency-version-for-7-days: done
-  epic-1-retrospective: optional
+  epic-1-retrospective: done
 
   epic-2: done
   2-1-continuous-checks-on-every-push-to-main: done
@@ -325,12 +325,11 @@ exceptions:
   # script drops comments inside development_status.
   - id: EX-1
     story: 5-1-u2-better-auth-1-7-28-with-its-two-factor-migration
-    summary: "Shipped 2026-12-20 in a4e8bd5, ahead of AD-33's order: the owner waived
-      the backups, restore check and FR-63 drill that gate U2, because two production
-      criticals in better-auth 1.5.6 were open and this app serves no traffic yet
-      (ci.yml is the only workflow, finance.cuatro.dev does not resolve). The migration
-      adds three nullable columns with defaults. 34f6b7f records the exception in
-      the spine."
+    summary: "Shipped 2026-12-20 in a4e8bd5, ahead of AD-33's order, to clear two
+      critical advisories open on better-auth 1.5.6 (GHSA-965c-763c-88jm, GHSA-pw9m-5jxm-xr6h):
+      the owner waived the backups, restore check and FR-63 drill that gate U2, which
+      now come before the first deploy (AD-28, AD-29). The migration adds three nullable
+      columns with defaults. 34f6b7f records the exception in the spine."
 action_items:
   - id: "epic-2-retro-item-1-make-rates-and-planning-tables-migration"
     epic: 2
@@ -366,7 +365,7 @@ action_items:
     action: "Decide a resolution convention for deferred-work.md entries a later story
       settles"
     owner: "Luigi"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
   - id: "epic-2-retro-item-6-point-the-security-review-layer-s-trigge"
     epic: 2
@@ -390,3 +389,51 @@ action_items:
     owner: "Build workflow"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-2-retro-2026-12-23.md"
+  - id: "epic-1-retro-item-9-fold-the-twelve-security-findings-tracke"
+    epic: 1
+    action: "Fold the twelve security findings tracked privately under the 2026-12-23
+      Epic 1 heading of the local assessment into the hardening story planned before
+      Epic 3 (epic-2-retro-item-3), each with its test"
+    owner: "Luigi, then the next Build run"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-23.md"
+  - id: "epic-1-retro-item-10-keep-agents-md-s-hand-added-rules-throug"
+    epic: 1
+    action: "Keep AGENTS.md's hand-added rules through a bmad-project-context refresh
+      (run its audit and refresh and confirm it keeps them, or move them outside the
+      markers) and extend the --fresh repair note to the exceptions block (retrospective
+      finding 8)"
+    owner: "next session"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-23.md"
+  - id: "epic-1-retro-item-11-when-an-owner-exception-moves-an-upgrade"
+    epic: 1
+    action: "When an owner exception moves an upgrade step ahead of Story 3.5's journey
+      harness, give that step a served-request check (retrospective finding 3)"
+    owner: "Luigi, when ruling such an exception"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-23.md"
+  - id: "epic-1-retro-item-12-settle-the-range-and-update-command-for"
+    epic: 1
+    action: "Settle the range and update command for @types/react and @types/react-dom
+      in Story 5.4, so a 19.4 types release cannot move them past React 19.3 (retrospective
+      findings 4 and 10)"
+    owner: "Story 5.4's Build run"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-23.md"
+  - id: "epic-1-retro-item-13-check-the-state-of-the-four-security-fin"
+    epic: 1
+    action: "Check the state of the four security findings Epic 1's own reviews tracked
+      privately (deferred-work.md entries from Stories 1.1 and 1.3)"
+    owner: "Luigi"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-23.md"
+  - id: "epic-1-retro-item-14-add-to-the-build-checklist-record-a-post"
+    epic: 1
+    action: "Add to the Build checklist: record a post-commit check's result in the
+      story's next commit; walk one real release through an exception path before
+      the plan is final; name the stories a deferred check binds; sweep exception
+      records in the spine and sprint-status.yaml against the Security rule"
+    owner: "Build workflow"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-1-retro-2026-12-23.md"
