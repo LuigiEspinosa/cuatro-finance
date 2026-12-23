@@ -1,10 +1,12 @@
+import { migrationUrl } from "./roles";
 import { readdirSync, readFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // A-14's bound as a CHECK on every *_centavos column, read from the migrated throwaway database.
-// The fictional owner and account live in one transaction that is rolled back, so no owner stays.
-const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
+// The fictional owner and account live in one transaction that is rolled back, so no owner stays; the
+// int lock keeps that owner from meeting another file's under the one-owner index (AD-3).
+const client = new pg.Client({ connectionString: migrationUrl });
 
 // The 5 *_centavos columns today; a later one must bring its own CHECK.
 const columns = [
@@ -78,7 +80,7 @@ describe("the centavos bound", () => {
     const schema = "kept_rows_2_4";
     const before = readdirSync("prisma/migrations").filter((name) => name < "20261204043216").sort();
     const migration = (name: string) => readFileSync(`prisma/migrations/${name}/migration.sql`, "utf8");
-    const kept = new pg.Client({ connectionString: process.env.DATABASE_URL, options: `-c search_path=${schema}` });
+    const kept = new pg.Client({ connectionString: migrationUrl, options: `-c search_path=${schema}` });
     await kept.connect();
     try {
       await kept.query(`drop schema if exists ${schema} cascade; create schema ${schema};`);

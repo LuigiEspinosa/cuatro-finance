@@ -476,7 +476,7 @@ const outside: Case[] = [
   { name: "a Storybook file with a Date on a *_date value", path: ".storybook/preview.tsx", code: dateValue, expected: [syntax(date)] },
   { name: "an excluded old screen with a Date on a *_date value", path: "app/(app)/accounts/page.tsx", code: dateValue, expected: [syntax(date)] },
   { name: "the excluded currency display with a Date on a *_date value", path: "components/atoms/CurrencyDisplay/CurrencyDisplay.tsx", code: dateValue, expected: [syntax(date)] },
-  { name: "an old lib file importing anything", path: "lib/utils.ts", code: 'import { list } from "@/lib/db/accounts";\nimport { a } from "../prisma/seed/admin";\nexport const load = () => import("@/lib/auth");', expected: [] },
+  { name: "an old lib file importing anything", path: "lib/utils.ts", code: 'import { list } from "@/lib/db/accounts";\nimport { a } from "../prisma/seed/fictional";\nexport const load = () => import("@/lib/auth");', expected: [] },
   { name: "an old lib file with money arithmetic", path: "lib/utils.ts", code: feeSum, expected: [syntax(add)] },
   { name: "an old lib file with a Prisma value", path: "lib/utils.ts", code: prismaValue, expected: [imports(prisma)] },
   { name: "an old lib file with a raw query", path: "lib/utils.ts", code: rawQuery, expected: [rawCall] },
@@ -573,7 +573,7 @@ const logging: Case[] = [
     { name: "console calls", path, code: consoleCalls, expected: Array(2).fill(consoleCall) },
     { name: "stdout and stderr writes", path, code: streamWrites, expected: path.startsWith("lib/log/") ? [] : Array(2).fill(`no-restricted-properties ${streamWrite}`) },
   ]),
-  ...["__tests__/privacy-canary.int.test.ts", "prisma/seed/admin.ts"].flatMap((path) => [
+  ...["__tests__/privacy-canary.int.test.ts", "prisma/seed/fictional.ts"].flatMap((path) => [
     { name: "console calls", path, code: consoleCalls, expected: [] },
     { name: "stdout and stderr writes", path, code: streamWrites, expected: [] },
   ]),

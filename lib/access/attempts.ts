@@ -125,8 +125,8 @@ const attempts = new WeakMap<object, { id: string; actor: Actor }>();
 
 // FR-64: a counted attempt and its count commit before better-auth checks the credential, and an
 // attempt past a limit is refused without reaching the endpoint. The source comes first, so a request
-// without one is refused even with no owner row. The account is the one owner row whatever email the
-// attempt names, the earliest created until Story 2.14 allows one; with none, nothing is counted.
+// without one is refused even with no owner row. The account is the one owner row (AD-3's index allows
+// no other) whatever email the attempt names; with none, nothing is counted.
 export const before = createAuthMiddleware(async (ctx) => {
   if (!Object.hasOwn(counted, ctx.path)) return;
   const source = sourceOf(ctx.headers);

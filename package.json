@@ -1,6 +1,6 @@
 {
   "name": "cuatro-finance",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -13,7 +13,8 @@
     "typecheck": "prisma generate && tsc --noEmit",
     "lint": "eslint .",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "provision-owner": "tsx prisma/provision-owner.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",
@@ -47,7 +48,6 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^4.0.18",
-    "dotenv": "^17.3.1",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "eslint-plugin-storybook": "^10.2.17",

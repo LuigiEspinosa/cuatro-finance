@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { twoFactor } from "better-auth/plugins";
-import { appConfig } from "@/lib/config";
+import { provisioningConfig } from "@/lib/config";
 import { db } from "@/lib/db";
 import { errorCode, log } from "@/lib/log";
 import { after, before } from "./attempts";
@@ -12,11 +12,11 @@ const totpStep = ["/two-factor/verify-totp", "/two-factor/verify-backup-code"];
 
 // Postgres session storage is sufficient for a single-user app
 // Reject storing sessions in Redis for simplicity
-// TODO: Add social providers
 function create() {
   // FR-16, AD-30: the public address as the base URL, so better-auth never derives one and trusts that
   // origin alone, and the auth secret list, whose first entry signs and encrypts.
-  const { publicAddress, authSecrets } = appConfig();
+  // AD-30: better-auth reads only the provisioning command's variables; the app's start check validates the rest.
+  const { publicAddress, authSecrets } = provisioningConfig();
   return betterAuth({
     database: prismaAdapter(db, {
       provider: "postgresql",
@@ -24,12 +24,8 @@ function create() {
     baseURL: publicAddress,
     secrets: authSecrets,
     advanced,
-    emailAndPassword: {
-      enabled: true,
-      // No email verification
-      // Single admin user, seeded manually
-      autoSignIn: true,
-    },
+    // FR-2: one owner, made by the provisioning command; sign-up is unavailable in every environment.
+    emailAndPassword: { enabled: true, disableSignUp: true },
     // No nextCookies(): with it a Server Component's getSession skips sliding the window (AD-4).
     plugins: [
       twoFactor({

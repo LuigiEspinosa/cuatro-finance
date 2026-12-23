@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { auth } from "@/lib/access/auth";
 import { sessionCookie } from "@/lib/access/session";
+import { stubProduction } from "@/lib/config/__tests__/env";
 import { log } from "@/lib/log";
 import nextConfig from "@/next.config";
 
@@ -65,6 +66,11 @@ describe("better-auth's config (AD-30, FR-16)", () => {
     // A refused first use keeps nothing: the next one, with a config, makes it.
     vi.stubEnv("APP_ENV", "ci");
     await expect(unmade.$context).resolves.toMatchObject({ options: { baseURL: "http://localhost:3000" } });
+  });
+
+  it("is made from the provisioning command's variables alone, without the release and the Access settings", async () => {
+    stubProduction({ RELEASE: undefined, ACCESS_TEAM_DOMAIN: undefined, ACCESS_AUD: undefined });
+    await expect((await fresh()).auth.$context).resolves.toMatchObject({ options: { baseURL: "https://finanzas.example.test" } });
   });
 
   it("takes the public address as its base URL and that origin as its one trusted origin", async () => {

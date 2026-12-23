@@ -1,14 +1,16 @@
 import { z } from "zod";
 
-// AD-30, Consistency Conventions (Config): the app process's config. Modules read it through
-// appConfig(), lib/db aside, which reads DATABASE_URL itself when it loads (validated here at start).
-// The provisioning command (Story 2.14), the worker (Story 4.1) and the deploy gate commands
-// (Story 13.2) bring their own schemas to this module.
+// AD-30, Consistency Conventions (Config): one schema per process. The app process's config, which
+// modules read through appConfig(), lib/db aside, which reads DATABASE_URL itself when it loads
+// (validated here at start). The provisioning command's, read through provisioningConfig(), which
+// better-auth also reads. The worker (Story 4.1) and the deploy gate commands (Story 13.2) still bring
+// their own schemas to this module.
 export type AppConfig = {
   release: 1 | 2;
   publicAddress: string;
   authSecrets: { version: number; value: string }[];
 } & ({ env: "development" | "ci" | "drill" } | { env: "production"; access: { teamDomain: string; audience: string } });
+export type ProvisioningConfig = Pick<AppConfig, "env" | "publicAddress" | "authSecrets">;
 
 // A config that does not parse: the names of the variables that fail, never their values.
 export class ConfigError extends Error {
@@ -84,28 +86,45 @@ const everywhere = {
   AUTH_SECRET: z.undefined().optional(),
   BETTER_AUTH_TRUSTED_ORIGINS: z.undefined().optional(),
 };
-const schema = z.discriminatedUnion("APP_ENV", [
-  z.object({ APP_ENV: z.enum(["development", "ci"]), ...everywhere }),
-  z.object({ APP_ENV: z.literal("drill"), ...everywhere, DATABASE_URL: databaseAddress(true) }),
-  z.object({
-    APP_ENV: z.literal("production"),
-    ...everywhere,
-    BETTER_AUTH_URL: publicAddress(true),
-    DATABASE_URL: databaseAddress(true),
-    ACCESS_TEAM_DOMAIN: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$/),
-    ACCESS_AUD: z.string().regex(/^[0-9a-f]{64}$/),
-  }),
+const local = z.object({ APP_ENV: z.enum(["development", "ci"]), ...everywhere });
+const drill = z.object({ APP_ENV: z.literal("drill"), ...everywhere, DATABASE_URL: databaseAddress(true) });
+const production = z.object({
+  APP_ENV: z.literal("production"),
+  ...everywhere,
+  BETTER_AUTH_URL: publicAddress(true),
+  DATABASE_URL: databaseAddress(true),
+  ACCESS_TEAM_DOMAIN: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.cloudflareaccess\.com$/),
+  ACCESS_AUD: z.string().regex(/^[0-9a-f]{64}$/),
+});
+const schema = z.discriminatedUnion("APP_ENV", [local, drill, production]);
+// The provisioning command's: the app's under the same environment rules, without the release and the
+// Access settings, which it never reads.
+const provisioning = z.discriminatedUnion("APP_ENV", [
+  local.omit({ RELEASE: true }),
+  drill.omit({ RELEASE: true }),
+  production.omit({ RELEASE: true, ACCESS_TEAM_DOMAIN: true, ACCESS_AUD: true }),
 ]);
 
-// Parsed on every call and by no module when it loads: the start check, the middleware per request,
-// the attempt source per attempt and better-auth at its first use. A failure throws a ConfigError
-// naming each failing variable.
-export function appConfig(): AppConfig {
-  const parsed = schema.safeParse(process.env);
+// The parsed process environment, or a ConfigError naming each failing variable.
+function parse<Schema extends z.ZodType>(of: Schema): z.output<Schema> {
+  const parsed = of.safeParse(process.env);
   if (!parsed.success) throw new ConfigError([...new Set(parsed.error.issues.map(({ path }) => String(path[0])))]);
-  const { data } = parsed;
+  return parsed.data;
+}
+
+// Parsed on every call and by no module when it loads: the start check, the middleware per request
+// and the attempt source per attempt. A failure throws a ConfigError naming each failing variable.
+export function appConfig(): AppConfig {
+  const data = parse(schema);
   const settings = { release: data.RELEASE, publicAddress: data.BETTER_AUTH_URL, authSecrets: data.BETTER_AUTH_SECRETS };
   return data.APP_ENV === "production"
     ? { ...settings, env: "production", access: { teamDomain: data.ACCESS_TEAM_DOMAIN, audience: data.ACCESS_AUD } }
     : { ...settings, env: data.APP_ENV };
+}
+
+// Parsed on every call: the provisioning command at its start and better-auth at its first use. A
+// failure throws a ConfigError naming each failing variable.
+export function provisioningConfig(): ProvisioningConfig {
+  const data = parse(provisioning);
+  return { env: data.APP_ENV, publicAddress: data.BETTER_AUTH_URL, authSecrets: data.BETTER_AUTH_SECRETS };
 }

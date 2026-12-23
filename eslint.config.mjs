@@ -494,7 +494,6 @@ const layerExclusions = [
   "components/molecules/**", // Epic 3: leaves with the old screens (AD-21).
   "components/ui/**", // Epic 3: leaves with the old screens (AD-21).
   "components/layout/**", // Epic 3: leaves with the old screens (AD-21).
-  "prisma/seed/admin.ts", // Story 2.14 splits the seed.
 ];
 
 // One block per file pattern of each tree, each setting both rules' complete lists.

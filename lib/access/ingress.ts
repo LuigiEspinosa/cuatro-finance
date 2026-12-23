@@ -1,5 +1,6 @@
 import { createPublicKey, randomBytes, verify, type JsonWebKey, type KeyObject } from "node:crypto";
 import { appConfig, ConfigError, type AppConfig } from "@/lib/config";
+import { allEnvFiles } from "@/lib/config/files";
 import { errorCode, log } from "@/lib/log";
 
 // AD-19: what the request entry point checks and sets. In production a request outside the Bypass set
@@ -148,8 +149,12 @@ export function securityHeaders(production: boolean): Record<string, string> {
 // its name as the code and never its value.
 export function configured(): boolean {
   try {
-    appConfig();
-    return true;
+    if (appConfig().env !== "production") return true;
+    // AD-30: production reads only the process environment, so a production start beside an env file of
+    // any mode is refused, one line naming each: .env.production.local is coded env_production_local.
+    const files = allEnvFiles(process.cwd());
+    for (const name of files) log("config_invalid", { code: name.slice(1).replaceAll(".", "_") });
+    return files.length === 0;
   } catch (error) {
     if (!(error instanceof ConfigError)) throw error;
     for (const name of error.variables) log("config_invalid", { code: name.toLowerCase() });

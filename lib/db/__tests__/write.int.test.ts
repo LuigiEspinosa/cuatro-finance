@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { admin, migrationUrl, removeOwners } from "./roles";
+import { admin, liftOwnerLimit, migrationUrl, removeOwners } from "./roles";
 import { createAccount, deleteAccount, updateAccount } from "@/lib/accounts/commands";
 import type { BusinessDate } from "@/lib/core/dates";
 import { Refusal } from "@/lib/core/errors";
@@ -10,6 +10,8 @@ import { db, installEffects, runWrite, toDateColumn, type Command, type Effect, 
 import { findAccount, listAccounts, loadAccount } from "@/lib/db/accounts";
 import { balances, insertTransactions } from "@/lib/db/ledger";
 import { createTransaction } from "@/lib/ledger/commands";
+
+await liftOwnerLimit();
 
 // AD-3's one write path against a real database, as the runtime role (AD-30). Fictional owners and
 // records, removed after the run. Every expected value is written by hand (NFR-10).

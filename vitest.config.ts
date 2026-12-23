@@ -17,6 +17,10 @@ const thresholds = {
   "lib/config/**": { lines: 100, branches: 100 },
   "middleware.ts": { lines: 100, branches: 100 },
   "instrumentation.ts": { lines: 100, branches: 100 },
+  // FR-7: the authenticated cipher, every line and branch.
+  "lib/crypto/**": { lines: 100, branches: 100 },
+  // FR-2, AD-16: the provisioning command and its prompt.
+  "lib/access/provision.ts": { lines: 100, branches: 100 },
 };
 
 export default defineConfig({

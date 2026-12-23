@@ -28,12 +28,15 @@ const registryRange = new RegExp(String.raw`^\s*${comparatorSet}(?:\s*\|\|\s*${c
 const exactEntry = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*@\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?(?:\+[0-9a-z.-]+)?$/i;
 
 describe("repository config", () => {
-  it("loads prisma.config.ts without DATABASE_URL and names a seed script that exists", async () => {
+  it("loads prisma.config.ts through the env file loader without DATABASE_URL, and names a seed script that exists", async () => {
     vi.stubEnv("DATABASE_URL", undefined);
-    // A local .env must not refill the variable, or an env() regression would pass.
-    vi.doMock("dotenv/config", () => ({}));
+    // A local env file must not refill the variable, or an env() regression would pass.
+    const loadEnvFiles = vi.fn();
+    vi.doMock("../lib/config/files", () => ({ loadEnvFiles }));
     const { default: config } = await import("../prisma.config");
     vi.unstubAllEnvs();
+    // Deferred item 5: the Prisma CLI reads the env files the app reads.
+    expect(loadEnvFiles).toHaveBeenCalledOnce();
     const script = config.migrations?.seed?.split(" ").at(-1);
     if (!script) throw new Error("prisma.config.ts names no seed script");
     expect(existsSync(fromRoot(script))).toBe(true);

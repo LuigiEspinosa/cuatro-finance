@@ -321,3 +321,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-13-one-config-module-and-its-secrets.md`
   summary: The privacy canary also looks for the auth secret list's values and the decrypted TOTP secret in every line it captures (NFR-7).
   evidence: Story 2.13 made the auth secret a list read through the config; its sought set dates from Story 2.11 (review triage row 14).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-one-way-to-load-the-environment-the-owner-provisioning-command-and-a-truthful-readme.md`
+  summary: Story 4.5's outbox queues the always-on Recuperación de acceso desde el servidor alert in `provision_owner`'s write, the provisioning command's record (AD-3, FR-48).
+  evidence: No outbox exists yet; Story 2.14's acceptance defers the alert to Epic 4.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-one-way-to-load-the-environment-the-owner-provisioning-command-and-a-truthful-readme.md`
+  summary: Story 4.11's TOTP recovery command ends every session and trusted device (better-auth's `deleteUserSessions` and the owner's trust-device verification rows), and every grant once Epic 7's grant table exists (AD-3).
+  evidence: The provisioning command runs only while no user row exists, so no session, trusted device or grant exists for it to end; better-auth keys a trusted device to the user id in its verification table.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-one-way-to-load-the-environment-the-owner-provisioning-command-and-a-truthful-readme.md`
+  summary: Story 9.1 applies the category and rule seed in `provision_owner`, the owner's first write (AD-2, FR-30).
+  evidence: No seed list exists yet; Story 9.1's acceptance names the provisioning command's first write.
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-one-way-to-load-the-environment-the-owner-provisioning-command-and-a-truthful-readme.md`
+  summary: Story 13.1's deploy passes each service's host env file to it as its process environment (Compose `env_file`), never as a file in the app's folder, the migration step reading the migration role's credential the same way; its runbook names how the owner runs `pnpm provision-owner` in the app's container with the app's env file, the image carrying what the command needs (AD-26, AD-28, AD-30, deferred item 5).
+  evidence: No deploy, image or production Compose file exists; under `APP_ENV=production` every process refuses to start beside an env file, and the command runs through `tsx`, a devDependency today (review triage rows 15 and 31).
+- source_spec: `_bmad-output/implementation-artifacts/spec-2-14-one-way-to-load-the-environment-the-owner-provisioning-command-and-a-truthful-readme.md`
+  summary: Story 13.1's production start runs the app in the folder Next reads its env files from, the folder its start check reads (AD-30).
+  evidence: Unverified: it holds for `next start` as the package script runs it; a run of the deploy's own start command with a fictional env file beside the app, expecting one refused start, settles it (review triage row 2).

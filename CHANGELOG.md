@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.4.0] - 2026-12-23
+
+This entry aligns the package version with the CHANGELOG and states what the repository holds; each
+entry below it stays as its release wrote it.
+
+- Next.js 16.4.6 and React 19.3.1, Prisma 7 on PostgreSQL, better-auth 1.7.28 with TOTP, on Node 24 and pnpm 10.34.7.
+- Checks on every push to main: typecheck, unit tests at their coverage thresholds, lint, a build from a clean checkout, integration tests against PostgreSQL 18, and a secret scan.
+- A money layer with exact parsing, Bogotá dates and one business-day calendar, and lint rules for money arithmetic and module boundaries.
+- The ledger, rates and planning tables reshaped, one guard at every entry point, one write path with its audit, owner-scoped reads, and attempt limits.
+- One logger with its privacy canary, the Access check and the security headers, and one config module per process.
+- Sign-up is unavailable: `pnpm provision-owner` creates the one owner account, and a fictional seed serves development and CI.
+- Next.js, the Prisma CLI, the seed and the provisioning command read the same env files; production reads only the process environment.
+- The screens predate the plan and are rebuilt from Epic 3.
+
 ## [0.3.0] - 2026-3-31
 
 ### Added

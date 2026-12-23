@@ -1,12 +1,14 @@
 import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { admin, removeOwners } from "@/lib/db/__tests__/roles";
+import { admin, liftOwnerLimit, removeOwners } from "@/lib/db/__tests__/roles";
 import { DELETE, GET as getAccount, PATCH } from "@/app/api/accounts/[id]/route";
 import { GET as getTransactions, POST as postTransaction } from "@/app/api/accounts/[id]/transactions/route";
 import { errorResponse } from "@/app/api/accounts/refusal";
 import { GET as getAccounts, POST as postAccount } from "@/app/api/accounts/route";
 import { db, installEffects, toDateColumn } from "@/lib/db";
 import type { BusinessDate } from "@/lib/core/dates";
+
+await liftOwnerLimit();
 
 // The old JSON API's four writes, each through its command (FR-4, FR-5, AD-3), its reads, scoped and
 // paged (FR-4, FR-9, FR-10), and its one error body (AD-6). The guard is mocked, since its own tests

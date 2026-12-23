@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { admin, removeOwners } from "./roles";
+import { admin, liftOwnerLimit, removeOwners } from "./roles";
 import { createAccount, deleteAccount, updateAccount } from "@/lib/accounts/commands";
 import { db, fromDateColumn, installEffects } from "@/lib/db";
 import { findAccount, listAccounts } from "@/lib/db/accounts";
 import { createTransaction } from "@/lib/ledger/commands";
+
+await liftOwnerLimit();
 
 // The accounts repository against a real database. Fictional records, removed after the run.
 // Every expected amount below was computed outside the code, with Python 3.14's decimal module at

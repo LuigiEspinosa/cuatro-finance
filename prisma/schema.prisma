@@ -296,6 +296,8 @@ model BudgetLimit {
   @@map("budget_limits")
 }
 
+// better-auth's user. At most one row, the owner's (FR-2), is the migration's unique index
+// auth_user_one_owner (AD-3), which Prisma's schema cannot hold.
 model User {
   id               String      @id
   name             String
@@ -444,11 +446,13 @@ enum AttemptKind {
   BACKUP_CODE
 }
 
-// What a security event records (AD-3); for now, the result of each kind of attempt.
+// What a security event records (AD-3): the result of each kind of attempt, and the owner's
+// provisioning (AD-16).
 enum SecurityEventKind {
   SIGN_IN
   TOTP
   BACKUP_CODE
+  PROVISIONING
 }
 
 // An attempt's result: its credential accepted or refused, or the attempt refused past a limit.

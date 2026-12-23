@@ -34,7 +34,12 @@ afterAll(async () => {
 
 describe("a new TOTP enrollment", () => {
   it("stays unverified until its first code checks out, then turns two-factor on", async () => {
-    const { headers } = await auth.api.signUpEmail({ body: { name: "Valeria Prueba", email, password }, returnHeaders: true });
+    // FR-2: no sign-up, so the owner is made as the other int fixtures make one, then signs in.
+    const context = await auth.$context;
+    // better-auth 1.7 asks createUser where the user came from and runs the validateUserInfo gate on it.
+    const user = await context.internalAdapter.createUser({ name: "Valeria Prueba", email, emailVerified: true }, { method: "email-password" });
+    await context.internalAdapter.linkAccount({ userId: user.id, providerId: "credential", accountId: user.id, password: await context.password.hash(password) });
+    const { headers } = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
     const session = new Headers({ cookie: headers.getSetCookie().map((cookie: string) => cookie.split(";")[0]).join("; ") });
 
     const enabled = await auth.api.enableTwoFactor({ body: { password }, headers: session });

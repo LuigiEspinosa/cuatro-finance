@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { admin, migrationUrl, removeOwners } from "./roles";
+import { admin, liftOwnerLimit, migrationUrl, removeOwners } from "./roles";
 import type { Currency, FinancialAccount as Account } from "@/generated/prisma/client";
 import { db, installEffects, runWrite, toDateColumn, type Command } from "@/lib/db";
 import { balances, findTransaction, hasTransactions, listTransactions } from "@/lib/db/ledger";
@@ -8,6 +8,8 @@ import { createTransaction } from "@/lib/ledger/commands";
 import { bogotaDate, type BusinessDate } from "@/lib/core/dates";
 import { Refusal } from "@/lib/core/errors";
 import refuseKeptDatabase from "@/__tests__/throwaway-database";
+
+await liftOwnerLimit();
 
 // AD-8 and AD-9 against a real database, whose server zone CI sets to America/Bogota. Fictional
 // records, removed after the run. Every expected amount below was computed outside the code, with

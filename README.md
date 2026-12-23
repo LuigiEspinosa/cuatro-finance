@@ -1,191 +1,95 @@
 # Cuatro Finance
 
-A self-hosted personal finance web app for my personal finances.
+A personal finance app for Colombia with one owner. The plan lives in `_bmad-output/planning-artifacts`; the screens in this repository predate it and are rebuilt from Epic 3.
 
-- **Live:** [finance.cuatro.dev](https://finance.cuatro.dev)
-- **Demo (public, read-only):** [finance.cuatro.dev/demo](https://finance.cuatro.dev/demo)
-- **Design:** [Figma](https://www.figma.com/design/A6U0zXRsnRkzeCSevTc0mT/Cuatro-Finance?m=auto&t=NJ1NWELZaDxdanzU-1)
+## Stack
 
----
+From `package.json`:
 
-## Features
+- Next.js 16.4.6 (App Router) and React 19.3.1, in TypeScript 5
+- Prisma 7 with the pg adapter, on PostgreSQL
+- better-auth 1.7.28: email and password with TOTP
+- Zod 4 and Vitest 4
+- Node 24 and pnpm 10.34.7
 
-- Budget management with proactive overspending alerts
-- Expense tracking with automatic Colombian merchant categorization
-- Bank sync via Belvo + CSV/OFX import for all others
-- Subscription detection and unwanted charge flagging
-- Deb optimizer - avalance and snowball methods with payoff projections
-- UVR mortgage tracking + AFC tax benefit calculation
-- Multi-currency (COP, USD, crypto) with exchange rates locked at transaction time
-- Investment portfolio tracking (stocks, ETFs, mutual funds, crypto)
-- 90-day cash flow forecasting
-- MCP server - query your finances with natural language
-- n8n automations for Belvo webhocks and email alerts
-- Bank-level encryption (AES-256-GCM) + TOTP MFA
-- Demo mode with realistic seeded Colombian financial data
+## Development
 
-## Tech Stack
+You need Node 24 and pnpm through corepack (`corepack enable`).
 
-| Layer             | Technology                                      |
-| ----------------- | ----------------------------------------------- |
-| Framework         | Next.js 15 (App Router)                         |
-| Language          | TypeScript 5.7                                  |
-| UI                | shadcn/ui + Base UI + Tailwind v4               |
-| Charts            | Recharts                                        |
-| Auth              | Better Auth (TOTP 2FA)                          |
-| Database          | PostgreSQL 16 + Prisma 7                        |
-| Money arithmetic  | decimal.js (banker's rounding, BIGINT centavos) |
-| Background jobs   | BullMQ + Redis                                  |
-| Bank connectivity | Belvo                                           |
-| Email             | Resend                                          |
-| Reserve proxy     | Caddy (auto-HTTPS)                              |
-| Validation        | Zod                                             |
-| Tests             | Vitest + Playwright                             |
-| Deployment        | Docker Compose on Hezner CAX21                  |
+1. `pnpm install`
+2. `docker compose up -d postgres`
+3. Copy `.env.example` to `.env.local` and fill it.
+4. `pnpm exec prisma migrate deploy`
+5. Make the owner, either with `pnpm exec prisma db seed`, which creates a fictional owner and her ledger and prints her sign-in, or with `pnpm provision-owner` (see [The owner account](#the-owner-account)).
+6. `pnpm dev`
+7. Sign in at `http://localhost:3000/login` and set up TOTP when asked.
 
-## Architecture
+The seed and `pnpm provision-owner` both refuse once an owner exists. To start over in development, or after a migration or a seed that stopped partway, `pnpm exec prisma migrate reset` empties the database and applies every migration again. Prisma 7.10.1's reset runs no seed, so make the owner again as in step 5.
 
-```mermaid
-graph TD
-    Browser -->|HTTPS| Caddy
-    Caddy -->|:3000| App[Next.js App]
-    App --> PG[(PostgreSQL 16)]
-    App --> Redis[(Redis)]
-    App --> Belvo[Belvo API]
-    App --> Resend[Resend]
-    App --> FX[ExchangeRate-API]
+## Environment
 
-    Worker[BullMQ Worker] --> PG
-    Worker --> Redis
-    Worker --> Belvo
+Next.js, the Prisma CLI, the fictional seed and the provisioning command read the same env files in Next's order. A variable set in the process environment wins; then each variable comes from the first of `.env.development.local`, `.env.local`, `.env.development` and `.env` that sets it. That order is what `next dev` and the tools read. `next build` and `next start` read `.env.production.local` and `.env.production` in place of the two development files. Under `NODE_ENV=test`, `.env.test.local` and `.env.test` take their place and `.env.local` is skipped, so `.env.local` serves every mode but test, and `.env` every mode.
 
-    MCP[MCP Server :3100] --> PG
-    Claude[Claude Desktop] -->|tools| MCP
+Production reads only the process environment: with `APP_ENV=production`, the app and every tool refuse to start beside any env file, naming it, and each service's env file on the host reaches it as its process environment.
 
-    N8N[n8n :5678] --> Worker
-    Belvo -->|webhook| N8N
+Every variable is documented in `.env.example`. Credentials and their rotation are in `ops/credentials.md`.
+
+## The owner account
+
+The app has one account, the owner's, and sign-up is unavailable. `pnpm provision-owner` creates the account. It runs only in a terminal, asks for the email and then the password twice, and never reads either from its arguments or the environment. The password needs 15 to 128 characters. The command refuses once an owner exists, and it logs nothing. Then sign in and set up TOTP.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `pnpm dev` | Runs Next.js in development mode |
+| `pnpm build` | Generates the Prisma client, then builds the app |
+| `pnpm start` | Serves the build |
+| `pnpm test` | Runs the unit tests |
+| `pnpm test:watch` | Runs the unit tests in watch mode |
+| `pnpm test:coverage` | Runs the unit tests with their coverage thresholds |
+| `pnpm test:int` | Generates the Prisma client, then runs the integration tests against the database in `DATABASE_URL` |
+| `pnpm typecheck` | Generates the Prisma client, then type checks |
+| `pnpm lint` | Runs ESLint over the repository |
+| `pnpm storybook` | Runs Storybook on port 6006 |
+| `pnpm build-storybook` | Builds the static Storybook |
+| `pnpm provision-owner` | Creates the owner account (see [The owner account](#the-owner-account)) |
+
+## Checks before a push
+
+- `pnpm typecheck`
+- `pnpm test:coverage`
+- `pnpm lint --max-warnings 2`, which allows only the two warnings the owner accepted, listed in `_bmad-output/implementation-artifacts/deferred-work.md`
+- `pnpm build`
+
+Then, against a throwaway database, such as a `docker run --rm` PostgreSQL container and never the development one (the integration tests write rows, and they refuse a database that holds an owner). Set the throwaway's `DATABASE_URL` in the shell, which wins over `.env.local`. In bash:
+
+```bash
+export DATABASE_URL="postgresql://USER:PASSWORD@127.0.0.1:PORT/DATABASE"
 ```
 
----
+In PowerShell:
 
-## Local Development
-
-```shell
-# 1. Clone and install
-git clone https://github.com/LuigiEspinosa/cuatro-finance
-cd cuatro-finance
-pnpm install
-
-# 2. Environment
-cp .env.example .env.local
-# Fill in ENCRYPTION_KEY and BETTER_AUTH_SECRET at minimum
-
-# 3. Start services
-docker compose up -d
-
-# 4. Database
-pnpm prisma generate
-pnpm prisma migrate deploy
-pnpm prisma db seed
-
-# 5. Dev server
-pnpm dev
-
-# Open http://finance.localhost (Caddy proxies to :3000)
-
-pnpm test        # Vitest unit + integration tests
-pnpm test:e2e    # Playwright E2E (requires running app)
-pnpm typecheck   # tsc --noEmit
+```powershell
+$env:DATABASE_URL = "postgresql://USER:PASSWORD@127.0.0.1:PORT/DATABASE"
 ```
 
-## Deployment
+Then run:
 
-Runs on a single VPS via Docker Compose
+- `pnpm exec prisma migrate deploy`
+- the drift check, `pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code`
+- `pnpm test:int`
 
-```shell
-# First deploy
-git clone https://github.com/LuigiEspinosa/cuatro-finance
-cp .env.example .env.local       # Fill all values
-docker compose up -d
-docker compose exec pnpm prisma generate
-docker compose exec pnpm prisma migrate deploy
-docker compose exec pnpm tsx prisma/seed/demo.ts
-```
+CI runs these on every push to `main`, with a secret scan.
 
-Subsequent deploys are handled by Github Actions on push to `main`.
+## Services
 
-> [!IMPORTANT]
-> **Critical**: Back up the PostgreSQL volume daily - it is the only irreplaceable data.
+`docker-compose.yml` defines PostgreSQL 16, the app's database in development, and Redis and Caddy, which the app does not use. CI's integration job runs PostgreSQL 18.
 
-```shell
-docker compose exec postgres pg_dump -U finance > backup-$(data +%Y%m%d).sql
-```
+## Deploys
 
-## Environment Varialbes
+None exist yet.
 
-| Variable                    | Description                                         |
-| --------------------------- | --------------------------------------------------- |
-| DATABASE_URL                | PostgreSQL connection string                        |
-| REDIS_URL                   | Redis connection URL                                |
-| ENCRYPTION_KEY              | 32-byte hex (`openssl rand -hex 32`) - back this up |
-| BETTER_AUTH_URL             | Domain connection url                               |
-| NEXT_PUBLIC_BETTER_AUTH_URL | Domain connection url                               |
-| BETTER_AUTH_SECRET          | 32-char secret (`openssl rand -base64 32`)          |
-| ADMIN_EMAIL                 | Admin email                                         |
-| ADMIN_PASSWORD              | Admin password                                      |
+## License
 
----
-
-## Auth Flow
-
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant M as middleware.ts
-    participant L as (app)/layout.tsx
-    participant A as Better Auth
-
-    B->>M: GET /dashboard
-    M->>M: getSessionCookie() -- no cookie
-    M-->>B: redirect /login
-
-    B->>A: POST /api/auth/sign-in/email
-    A-->>B: Set session cookie
-
-    B->>M: GET /dashboard
-    M->>M: getSessionCookie() -- cookie found
-    M-->>L: pass through
-
-    L->>A: auth.api.getSession()
-    A-->>L: session (twoFactorVerified: false)
-    L-->>B: redirect /verify-mfa
-
-    B->>A: POST /api/auth/two-factor/verify-totp
-    A-->>B: session updated (twoFactorVerified: true)
-
-    B->>M: GET /dashboard
-    M-->>L: pass through
-    L->>A: auth.api.getSession()
-    A-->>L: session (twoFactorVerified: true)
-    L-->>B: render dashboard
-```
-
-## Account + Transaction Flow
-
-```mermaid
-sequenceDiagram
-    participant B as Browser
-    participant R as Route Handler
-    participant A as api-auth.ts
-    participant DB as Repository (lib/db/)
-
-    B->>R: POST /api/accounts/[id]/transactions
-    R->>A: requireAuth(request)
-    A-->>R: { user }
-    R->>DB: findAccount(id, user.id)
-    DB-->>R: account (ownership verified)
-    R->>DB: createTransaction(id, data)
-    DB-->>R: transaction
-    R->>DB: updateAccount(id, user.id, { balance_centavos })
-    R-->>B: 201 { transaction }
-```
+See `LICENSE`.

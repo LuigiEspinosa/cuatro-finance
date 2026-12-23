@@ -23,6 +23,20 @@ afterAll(async () => {
 url.searchParams.set("options", "-c TimeZone=UTC -c role=cuatro_finance_runtime");
 process.env.DATABASE_URL = url.href;
 
+// AD-3: at most one owner row. A file proving owner scope (FR-4) holds several fictional owners, so it
+// lifts the index under its lock, and the index comes back as it was after that file's own cleanup.
+// Called with top-level await right after the file's imports, so its hook runs after the file's own.
+export async function liftOwnerLimit(): Promise<void> {
+  const {
+    rows: [index],
+  } = await turn.query<{ indexdef: string }>("select indexdef from pg_indexes where schemaname = 'public' and indexname = 'auth_user_one_owner'");
+  if (!index) throw new Error("The database lacks auth_user_one_owner; start a new throwaway database with the migrations applied.");
+  await turn.query('drop index "public"."auth_user_one_owner"');
+  afterAll(async () => {
+    await turn.query(index.indexdef);
+  });
+}
+
 // A file's fictional owners with everything they own. An account's opening values go by cascade.
 export async function removeOwners(owners: string[]): Promise<void> {
   const owned = { where: { owner_id: { in: owners } } };

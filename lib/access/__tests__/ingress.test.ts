@@ -1,4 +1,7 @@
 import { createHmac, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AppConfig } from "@/lib/config";
 import { stubProduction } from "@/lib/config/__tests__/env";
@@ -367,6 +370,29 @@ describe("configured (AD-30)", () => {
       ["config_invalid", { code: "access_team_domain" }],
       ["config_invalid", { code: "access_aud" }],
     ]);
+  });
+
+  it.each([
+    [".env.local", "env_local"],
+    [".env.production", "env_production"],
+    [".env.production.local", "env_production_local"],
+    [".env.development", "env_development"],
+  ])("is false for production beside %s alone, one config_invalid line naming it, and true without it", (name, code) => {
+    const folder = mkdtempSync(join(tmpdir(), "inicio-prueba-"));
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(folder);
+    try {
+      stubProduction();
+      writeFileSync(join(folder, name), "CLAVE_PRUEBA=prueba\n");
+      expect(ingress.configured()).toBe(false);
+      expect(log).toHaveBeenCalledExactlyOnceWith("config_invalid", { code });
+      rmSync(join(folder, name));
+      log.mockClear();
+      expect(ingress.configured()).toBe(true);
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      cwd.mockRestore();
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it("is false for an unknown APP_ENV, naming it", () => {

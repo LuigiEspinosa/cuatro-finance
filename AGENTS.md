@@ -36,7 +36,6 @@ Personal finance app for Colombia. One owner, public repository. Next.js 16 (App
 
 - Review, reconcile, triage, and verification files and `deferred-work.md` entries leak weakness details more often than specs do: sweep every one against the Security rule before committing. An unfixed gap appears in them only as `pre-existing security finding, tracked privately`, its details appended under a dated heading to the re-entry assessment.
 - Never read `epics.md` (380 KB), `prd.md`, `DESIGN.md`, `EXPERIENCE.md`, or `ARCHITECTURE-SPINE.md` whole: grep the heading or id (`### Story 2.1:`, `### AD-13:`, `NFR-10`, `### Resumen`) and read that line range.
-- `README.md` is stale until Story 2.14 rewrites it: take commands from `package.json` and design from the plan, never from the README.
 
 <!-- /bmad:context -->
 

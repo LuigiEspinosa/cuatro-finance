@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appConfig, ConfigError } from "@/lib/config";
+import { appConfig, ConfigError, provisioningConfig } from "@/lib/config";
 import { stubProduction } from "./env";
 
 // AD-19, AD-25, AD-30, FR-6, FR-16: the app process's config, over fictional values made for the run.
@@ -276,5 +276,69 @@ describe("in production", () => {
   ])("refuses an audience with %s, naming the variable and never its value", (_, value) => {
     stubProduction({ ACCESS_AUD: value() });
     refused("ACCESS_AUD");
+  });
+});
+
+// AD-30: the provisioning command's config, which better-auth also reads: the app's variables under
+// the same rules, without the release and the Access settings.
+describe.each(environments)("the provisioning config under %s", (env) => {
+  const stub = (changes: Record<string, string | undefined> = {}) =>
+    stubProduction({ APP_ENV: env, RELEASE: undefined, ACCESS_TEAM_DOMAIN: undefined, ACCESS_AUD: undefined, ...changes });
+  const refusedHere = (...variables: string[]) => {
+    expect(provisioningConfig).toThrow(ConfigError);
+    expect(provisioningConfig).toThrow(expect.objectContaining({ variables, message: `The config does not parse: ${variables.join(", ")}.` }));
+  };
+
+  it("parses without RELEASE and the Access settings, which it never reads", () => {
+    const current = secret();
+    stub({ BETTER_AUTH_SECRETS: `3:${current}` });
+    expect(provisioningConfig()).toEqual({ env, publicAddress: "https://finanzas.example.test", authSecrets: [{ version: 3, value: current }] });
+  });
+
+  it.each([
+    ["APP_ENV", undefined],
+    ["APP_ENV", "staging"],
+    ["BETTER_AUTH_URL", undefined],
+    ["BETTER_AUTH_URL", "https://finanzas.example.test/"],
+    ["BETTER_AUTH_SECRETS", undefined],
+    ["BETTER_AUTH_SECRETS", "sin-version"],
+    ["DATABASE_URL", undefined],
+    ["DATABASE_URL", "mysql://finanzas@db.example.test:3306/finanzas"],
+  ])("refuses %s as %s, naming it", (name, value) => {
+    stub({ [name]: value });
+    refusedHere(name);
+  });
+
+  it("refuses an auth secret under 32 characters, naming it (FR-6)", () => {
+    stub({ BETTER_AUTH_SECRETS: `1:${secret().slice(0, 31)}` });
+    refusedHere("BETTER_AUTH_SECRETS");
+  });
+
+  it.each(["BETTER_AUTH_SECRET", "AUTH_SECRET", "BETTER_AUTH_TRUSTED_ORIGINS"])("refuses %s set, even empty, naming it", (name) => {
+    for (const set of ["", secret()]) {
+      stub({ [name]: set });
+      refusedHere(name);
+    }
+  });
+});
+
+describe.each(["drill", "production"] as const)("the provisioning config under %s", (env) => {
+  it("refuses a database password under 32 characters, naming it (FR-6)", () => {
+    stubProduction({ APP_ENV: env, DATABASE_URL: database(hex().slice(0, 31)) });
+    expect(provisioningConfig).toThrow(expect.objectContaining({ variables: ["DATABASE_URL"] }));
+  });
+});
+
+describe.each(["development", "ci"] as const)("the provisioning config under %s", (env) => {
+  it("takes a local origin over http and a database address with no password", () => {
+    stubProduction({ APP_ENV: env, BETTER_AUTH_URL: "http://localhost:3000", DATABASE_URL: "postgres://finanzas@db.example.test/finanzas" });
+    expect(provisioningConfig()).toMatchObject({ env, publicAddress: "http://localhost:3000" });
+  });
+});
+
+describe("the provisioning config in production", () => {
+  it("refuses a public address over http, naming it (FR-16)", () => {
+    stubProduction({ BETTER_AUTH_URL: "http://finanzas.example.test" });
+    expect(provisioningConfig).toThrow(expect.objectContaining({ variables: ["BETTER_AUTH_URL"] }));
   });
 });
