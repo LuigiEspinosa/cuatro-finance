@@ -179,3 +179,7 @@ Paste real output for each check.
 ## 6. Evidence
 
 The full reviews and verifier reports, one JSON result per agent, are in `~/.claude/projects/C--CuatroEcosystem-cuatro-finance/2fbe48b3-db37-41f3-b0e8-b4cfbab009e2/subagents/workflows/wf_fcfba5b9-602/journal.jsonl`. That file holds the complete per-skill wiring text this work order condenses.
+
+## Amendment (2026-12-30)
+
+Changed on 2026-12-30, at the owner's request: the Graphify step in bmad-architecture, bmad-build and bmad-code-review now always starts in the background, and the workflow goes on with the graph it already has. A foreground shell command stops after 10 minutes at most, and in another workspace this step took 809 seconds with no code changed. The time was not measured here.

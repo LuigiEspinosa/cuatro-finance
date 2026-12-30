@@ -10,7 +10,7 @@
 [workflow]
 
 activation_steps_prepend = [
-  """Graphify: run `graphify update .` from the repository root. It is incremental and AST only (no LLM), and it also builds the graph from nothing. Report its one-line node and edge count. In triage, follow a finding's callers with `graphify affected "<symbol>"` and `graphify path "A" "B"` before rendering a verdict, and read the files when the graph has nothing. If `graphify` is not on PATH, say so in one line and continue without the graph; it is an aid to investigation, not a gate.""",
+  """Graphify: run `graphify update .` from the repository root, in the background (`run_in_background`), and go on without waiting for it, so that a long refresh never hits the shell's time limit. Until it finishes, query the graph that is already in `graphify-out/`, and trust the file when the two disagree. If one is still running, do not start another. It is incremental and AST only (no LLM), and it also builds the graph from nothing. Report its one-line node and edge count when it finishes. In triage, follow a finding's callers with `graphify affected "<symbol>"` and `graphify path "A" "B"` before rendering a verdict, and read the files when the graph has nothing. If there is no graph yet, or `graphify` is not on PATH, say so in one line and continue without the graph; it is an aid to investigation, not a gate.""",
 ]
 
 persistent_facts = [
